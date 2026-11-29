@@ -1,4 +1,4 @@
-import {SLOT_TYPES,EVENT_TYPES,EXCEPTION_TYPES,activeYear,localToday,weekday,addDays,daySlots,daySessions,isHoliday,findExamSlots,saveSlot,removeSlot,saveEvent,saveLesson,carryLesson,saveHoliday,saveTask,saveException,deletePlannerItem,setActiveYear,addAcademicYear,updateAcademicYear,scheduleBands,saveTimetableBand,removeTimetableBand,setSummerSchedule,activeScheduleMode,slotsForMode,weeklySlotCount,plannerSlotColor,saveEvaluationSession,calendarEventIcs,upcomingExams} from './planner.js';
+import {SLOT_TYPES,EVENT_TYPES,EXCEPTION_TYPES,activeYear,localToday,weekday,addDays,daySlots,daySessions,isHoliday,findExamSlots,saveSlot,removeSlot,saveEvent,saveLesson,carryLesson,saveHoliday,saveTask,saveException,deletePlannerItem,setActiveYear,addAcademicYear,updateAcademicYear,scheduleBands,saveTimetableBand,removeTimetableBand,setSummerSchedule,activeScheduleMode,slotsForMode,weeklySlotCount,plannerSlotColor,saveEvaluationSession,calendarEventIcs,upcomingExams,palabraDiaCalendar} from './planner.js';
 import {timetableRows,timetableFileBase,timetableWordBlob,timetablePdfBytes} from './timetable-export.js';
 import {parsePatioXlsx,previewPatioRotation,addPatioRotationEvents} from './patio-rotation.js';
 import {renderSharedEvaluation,bindSharedEvaluation,openTutorshipSessionModal} from './evaluation-ui.js';
@@ -158,7 +158,7 @@ export function renderPlanner(doc,ui){
 
  <section class="panel panel-pad planner-content"><div class="planner-content-head"><h2>${mode==='schedule'?'Horario semanal'+(activeScheduleMode(y)==='summer'?' · verano':' · ordinario'):mode==='patio'?'Guardias rotatorias':mode==='week'?'Semana del '+dayText(start):mode==='month'?new Date(monthStart+'T12:00:00Z').toLocaleDateString('es-ES',{month:'long',year:'numeric',timeZone:'UTC'}):'Agenda del día'}</h2>${mode==='schedule'?'<p class="hint">El horario se repite de lunes a viernes, excepto festivos y cambios puntuales.</p>':''}</div>${body}</section>
  <section class="panel panel-pad planner-bottom"><div><h3>Festivos y vacaciones</h3>${y.holidays.length?y.holidays.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(h=>`<div class="planner-simple-row"><span>✦ ${esc(h.name)} · ${esc(h.start)}${h.end===h.start?'':' — '+esc(h.end)}</span>${action('Editar',`data-edit-holiday="${esc(h.id)}"`)}</div>`).join(''):'<p class="hint">Todavía no has señalado días no lectivos.</p>'}</div><div><h3>Tareas docentes pendientes</h3>${y.tasks.filter(t=>!t.done).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,12).map(t=>taskCard(doc,t)).join('')||'<p class="hint">Sin tareas pendientes.</p>'}</div></section>
- ${action('Exportar agenda a calendario (.ics)',`id="plan-export-ics"`)} ${action('Imprimir calendario',`id="plan-print"`)}<p class="hint">El registro de trabajo realizado solo se guarda cuando lo marcas o escribes expresamente. Todo forma parte de la misma copia cifrada .cdoc.</p></div>`;
+ ${action('Exportar agenda a calendario (.ics)',`id="plan-export-ics"`)} ${action('Exportar calendario para Palabra del día (.json)',`id="plan-export-palabra"`)} ${action('Imprimir calendario',`id="plan-print"`)}<p class="hint">El registro de trabajo realizado solo se guarda cuando lo marcas o escribes expresamente. Todo forma parte de la misma copia cifrada .cdoc.</p></div>`;
 }
 export function bindPlanner(doc,ui,ctx){
  const y=activeYear(doc),$=(selector)=>document.querySelector(selector),all=(selector)=>[...document.querySelectorAll(selector)];
@@ -263,6 +263,15 @@ export function bindPlanner(doc,ui,ctx){
  all('[data-edit-exception]').forEach(b=>b.onclick=()=>exceptionModal(y.exceptions.find(e=>e.id===b.dataset.editException)));
  $('#plan-edit-year').onclick=()=>ctx.fieldsModal('Fechas del curso académico',[{id:'name',label:'Nombre del curso',value:y.name},{id:'start',label:'Inicio de curso',type:'date',value:y.start},{id:'end',label:'Final de curso',type:'date',value:y.end}],v=>ctx.commit(d=>updateAcademicYear(d,y.id,v),'Fechas del curso'));
  $('#plan-new-year').onclick=()=>ctx.fieldsModal('Nuevo curso académico',[{id:'name',label:'Nombre (ej. 2027-2028)',value:`${Number(y.start.slice(0,4))+1}-${Number(y.start.slice(0,4))+2}`},{id:'start',label:'Fecha de inicio',type:'date',value:`${Number(y.start.slice(0,4))+1}-09-01`},{id:'end',label:'Fecha de fin',type:'date',value:`${Number(y.start.slice(0,4))+2}-06-30`},{id:'copyFrom',label:'Horario de referencia',type:'select',options:[{value:'',label:'Empezar sin horario'},...doc.planner.years.map(t=>({value:t.id,label:'Copiar horario de '+t.name}))]}],async v=>{await ctx.commit(d=>addAcademicYear(d,{...v,copyFrom:v.copyFrom||null}),'Crear curso académico');ui.plannerDate=v.start;redraw();});
+ $('#plan-export-palabra').onclick=()=>{
+  try{
+   const calendar=palabraDiaCalendar(doc);
+   const message='Latín I: '+calendar.dates.lat1.length+' días; Latín 4.º: '+calendar.dates.lat4.length+' días. Se exportan solo fechas del horario activo, sin datos del alumnado. Comprueba las fechas de fin de curso y los festivos. ¿Exportar?';
+   if(!window.confirm(message))return;
+   download(new Blob([JSON.stringify(calendar,null,2)],{type:'application/json'}),'calendario-palabra-del-dia-'+calendar.academicYear+'.json');
+   ctx.toast('Calendario lectivo exportado.');
+  }catch(e){ctx.toast(e.message);}
+ };
  $('#plan-export-ics').onclick=()=>exportIcs();$('#plan-print').onclick=()=>window.print();
  bindSharedEvaluation(doc,ui,ctx,exportSingleEvent);
  const groupOptions=()=>[{value:'',label:'Sin grupo (personal)'},...pickGroup(ctx.getDoc(),activeYear(ctx.getDoc()))];
