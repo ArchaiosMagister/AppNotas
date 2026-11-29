@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPlanner,activeYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveException} from '../src/planner.js';
+import {createPlanner,activeYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveException,saveGroupExamWeek,removeGroupExamWeek} from '../src/planner.js';
 const fixture=()=>{
  const doc={planner:createPlanner('2026-2027'),groups:[{id:'a',course:'2026-2027',subject:'Latín I',weeklyHours:3},{id:'b',course:'2026-2027',subject:'Griego II'}],updatedAt:''};
  const y=activeYear(doc);y.start='2026-11-23';y.end='2026-12-04';
@@ -60,4 +60,30 @@ test('último día inclusivo e independiente por grupo, reinicio y conservación
  setGroupLastClassDay(d,'a','');
  assert.equal(groupSessionProgress(d,'a',now).total,4);
  assert.equal(d.groups[0].sessionCalendar.start,'2026-11-23');
+});
+
+test('intervalo de exámenes inclusivo sin examen, con examen manual fuera de horario y aislamiento por grupo',()=>{
+ const d=fixture();d.periods=[{id:'p1'},{id:'p2'}];
+ saveGroupExamWeek(d,'a','p1',{start:'2026-11-23',end:'2026-11-24'});
+ let p=groupSessionProgress(d,'a',new Date(2026,10,24,12));
+ assert.deepEqual([p.total,p.done,p.excludedForExams,p.examCount],[1,0,3,0]);
+ saveGroupExamWeek(d,'a','p1',{start:'2026-11-23',end:'2026-11-24',examDate:'2026-11-24',examStart:'17:00',examEnd:'18:30'});
+ p=groupSessionProgress(d,'a',new Date(2026,10,24,18,29));
+ assert.deepEqual([p.total,p.done,p.examCount],[2,0,1]);
+ assert.equal(groupSessionProgress(d,'a',new Date(2026,10,24,18,30)).done,1);
+ assert.equal(groupSessionProgress(d,'b',new Date(2026,10,24,18,30)).total,1);
+ assert.throws(()=>toggleGroupSessionCancellation(d,'a','2026-11-24',null));
+ removeGroupExamWeek(d,'a','p1');
+ assert.equal(groupSessionProgress(d,'a').total,4);
+});
+test('examen coincidente con clase doble cuenta una sola vez; no se solapan intervalos',()=>{
+ const d=fixture();d.periods=[{id:'p1'},{id:'p2'}];
+ saveGroupExamWeek(d,'a','p1',{start:'2026-11-23',end:'2026-11-23',examDate:'2026-11-23',examStart:'08:00',examEnd:'09:55'});
+ assert.equal(groupSessionProgress(d,'a',new Date(2026,10,23,10)).done,1);
+ assert.equal(groupSessionProgress(d,'a').total,3);
+ assert.throws(()=>saveGroupExamWeek(d,'a','p2',{start:'2026-11-23',end:'2026-11-24'}),/solaparse/);
+ assert.throws(()=>saveGroupExamWeek(d,'a','p2',{start:'2026-11-24',end:'2026-11-24',examDate:'2026-11-25',examStart:'08:00',examEnd:'09:00'}));
+ assert.throws(()=>saveGroupExamWeek(d,'a','p2',{start:'2026-11-24',end:'2026-11-24',examStart:'08:00'}));
+ assert.throws(()=>saveGroupExamWeek(d,'a','p2',{start:'2026-11-24',end:'2026-12-05'}));
+ assert.equal(d.groups[0].examWeeks.length,1);
 });

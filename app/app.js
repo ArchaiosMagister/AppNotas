@@ -13,7 +13,7 @@ import {previewRubric,validateRubricDraft} from './src/rubric-ui.js';
 import {RELOAD_PROBE_KEY,makeReloadProbe,evaluateReloadProbe} from './src/diagnostics.js';
 import {CURRICULA} from './src/curriculum-data.js';
 import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,curriculumCompetenciesWithCriteria} from './src/official-competencies.js';
-import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation} from './src/planner.js';
+import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveGroupExamWeek,removeGroupExamWeek} from './src/planner.js';
 import {renderPlanner,bindPlanner} from './src/planner-ui.js';
 import {renderEvaluationWorkspace,bindEvaluationWorkspace} from './src/evaluation-workspace.js';
 import {renderNotebookEvaluationNotice} from './src/notebook-evaluation-notice.js';
@@ -1389,14 +1389,15 @@ function openSessionProgress(groupId){
  const p=groupSessionProgress(STATE.doc,groupId);
  const config=group.sessionCalendar||{};
  const summary=s=>'<p><strong>'+s.done+'/'+s.total+' sesiones</strong> · '+s.remaining+' restantes · '+s.cancelled+' canceladas o sustituidas · '+s.planned+' previstas inicialmente</p>';
- const configButton=p.year?'<button type="button" class="btn small" id="session-calendar-config">Personalizar último día de clase y otras fechas</button>':'';
- const editable=p.sessions.filter(s=>!s.exception||s.exception.type==='cancel');
+ const configButton=p.year?'<div class="tool-actions"><button type="button" class="btn small" id="session-calendar-config">Personalizar último día de clase y otras fechas</button><button type="button" class="btn small" id="session-exam-weeks">Semanas de exámenes</button></div>':'';
+ const editable=p.sessions.filter(s=>s.kind!=='exam'&&(!s.exception||s.exception.type==='cancel'));
  const displayDate=d=>d.split('-').reverse().join('/');
  const options=editable.map(s=>'<option value="'+esc(s.date+'|'+s.slotId)+'">'+esc(displayDate(s.date)+' · '+s.start+'–'+s.end+(s.cancelled?' · Cancelada':''))+'</option>').join('');
  showInfo('Sesiones · '+group.subject+' · '+group.name,
   (p.available?summary(p)+'<p class="subtitle">'+esc(displayDate(p.start)+' – '+displayDate(p.end))+
    ' · '+p.weekly+' sesiones semanales. Las sesiones se dan por impartidas cuando termina su horario, salvo cancelación o sustitución.</p>'+
    (p.incomplete?'<p>El horario está incompleto: las cifras son provisionales.</p>':'')+
+   (group.examWeeks?.length?'<p>'+p.excludedForExams+' clases excluidas por semanas de exámenes · '+p.examCount+' sesiones de examen incluidas.</p>':'')+
    (p.periods.length?p.periods.map((s,i)=>'<h3>'+ (i+1)+'.º trimestre</h3>'+summary(s)).join(''):'<p class="subtitle">Configura los dos finales de trimestre para ver el desglose.</p>')+
    (editable.length?'<div class="modal-fields"><label>Sesión de clase<select id="session-progress-select">'+options+'</select></label><button type="button" class="btn" id="session-progress-toggle">Cancelar / restaurar sesión</button></div>':'')+
    '<p class="subtitle">Los cambios de hora y las sustituciones se gestionan en la agenda.</p>':'<p>'+esc(p.reason)+'. Configura el calendario y asigna las clases en la agenda.</p>')+
@@ -1414,6 +1415,8 @@ function openSessionProgress(groupId){
    catch(e){fail(e);toggle.disabled=false;}
   };
  }
+ const weeks=$('#session-exam-weeks',dialog);
+ if(weeks)weeks.onclick=()=>{dialog.close();openExamWeeks(groupId);};
  const setup=$('#session-calendar-config',dialog);
  if(setup)setup.onclick=()=>{
   dialog.close();
@@ -1425,6 +1428,45 @@ function openSessionProgress(groupId){
   ],v=>commit(d=>saveGroupSessionCalendar(d,groupId,v),'Configurar calendario del grupo'),
   'Si dejas el inicio o el fin vacío, se usa el calendario general. Los dos cortes trimestrales son opcionales.');
  };
+}
+
+
+function openExamWeeks(groupId){
+ const g=STATE.doc.groups.find(x=>x.id===groupId);
+ const y=STATE.doc.planner?.years.find(x=>x.name===g?.course);
+ if(!g||!y)return toast('Configura primero el calendario del grupo.');
+ const periods=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
+ const fmt=d=>d.split('-').reverse().join('/');
+ const rows=periods.map(p=>{
+  const w=g.examWeeks?.find(x=>x.periodId===p.id);
+  return '<div class="panel panel-pad"><strong>'+esc(p.name)+'</strong><p class="subtitle">'+
+   (w?esc(fmt(w.start)+' – '+fmt(w.end)+(w.examDate?' · Examen: '+fmt(w.examDate)+' '+w.examStart+'–'+w.examEnd:' · Examen pendiente')):'Sin intervalo configurado')+
+   '</p><button type="button" class="btn small" data-exam-week-edit="'+esc(p.id)+'">'+(w?'Editar':'Añadir')+'</button>'+
+   (w?'<button type="button" class="btn small warn" data-exam-week-delete="'+esc(p.id)+'">Eliminar</button>':'')+'</div>';
+ }).join('');
+ showInfo('Semanas de exámenes · '+g.subject+' · '+g.name,
+  '<p class="subtitle">Durante cada intervalo no se cuentan las clases ordinarias. Solo cuenta el examen propio si introduces fecha y horas. Puedes dejarlo pendiente y añadirlo más adelante. Los cambios no modifican las notas ni los eventos ya guardados en la agenda.</p>'+rows);
+ dialog.querySelectorAll('[data-exam-week-edit]').forEach(btn=>btn.onclick=()=>{
+  const p=periods.find(x=>x.id===btn.dataset.examWeekEdit),w=g.examWeeks?.find(x=>x.periodId===p.id);
+  const min=g.sessionCalendar?.start||y.start,max=g.sessionCalendar?.end||y.end;
+  dialog.close();
+  fieldsModal('Semana de exámenes · '+p.name,[
+   {id:'start',label:'Primer día (incluido)',type:'date',value:w?.start||'',min,max},
+   {id:'end',label:'Último día (incluido)',type:'date',value:w?.end||'',min,max},
+   {id:'examDate',label:'Fecha de nuestro examen (opcional)',type:'date',value:w?.examDate||'',required:false,min,max},
+   {id:'examStart',label:'Hora de inicio del examen',type:'time',value:w?.examStart||'',required:false},
+   {id:'examEnd',label:'Hora de fin del examen',type:'time',value:w?.examEnd||'',required:false}
+  ],async v=>{
+   await commit(d=>saveGroupExamWeek(d,groupId,p.id,v),'Semana de exámenes del grupo');
+   dialog.close();openExamWeeks(groupId);
+  },'El intervalo puede durar uno o varios días. Deja los tres campos de examen vacíos si aún no conoces la convocatoria. El examen manual cuenta una vez, incluso fuera del horario habitual.');
+ });
+ dialog.querySelectorAll('[data-exam-week-delete]').forEach(btn=>btn.onclick=async()=>{
+  if(!window.confirm('¿Eliminar esta semana de exámenes? Se recuperará el cómputo ordinario de clases para esas fechas.'))return;
+  btn.disabled=true;
+  try{await commit(d=>removeGroupExamWeek(d,groupId,btn.dataset.examWeekDelete),'Eliminar semana de exámenes');dialog.close();openExamWeeks(groupId);}
+  catch(e){fail(e);btn.disabled=false;}
+ });
 }
 
 function render(){
@@ -2626,7 +2668,7 @@ function openGroupTools(){
   const calendarYear=STATE.doc.planner?.years.find(y=>y.name===g.course);
   const endDate=g.sessionCalendar?.end||calendarYear?.end;
   const endLabel=endDate?endDate.split('-').reverse().join('/')+(g.sessionCalendar?.end?'':' (general)'):'Sin calendario';
-  dialog.innerHTML=`<div class="modal-inner"><h2>Gestión de grupo</h2><p class="subtitle">${esc(g.name)} · ${esc(g.course)}. Los cambios conservan los IDs, las notas y los cálculos.</p><div class="tool-actions"><button type="button" class="btn primary" id="rename-group-btn">Editar nombre y curso escolar</button><button type="button" class="btn" id="group-weekly-hours">Horas semanales: ${g.weeklyHours??'Sin límite'}</button><button type="button" class="btn" id="group-last-class-day" ${calendarYear?'':'disabled'}>Último día de clase: ${esc(endLabel)}</button><button type="button" class="btn" id="group-orth-refund-btn">Devolución de faltas: ${groupOrthographyRefundable(STATE.doc,g.id)?'Sí':'No'}</button></div><p class="hint">Se aplica a las actividades con penalización de este grupo y a los exámenes nuevos. No altera otros grupos ni las notas originales.</p><div class="modal-actions"><button type="button" class="btn" id="close-group-tools">Cerrar</button></div></div>`;
+  dialog.innerHTML=`<div class="modal-inner"><h2>Gestión de grupo</h2><p class="subtitle">${esc(g.name)} · ${esc(g.course)}. Los cambios conservan los IDs, las notas y los cálculos.</p><div class="tool-actions"><button type="button" class="btn primary" id="rename-group-btn">Editar nombre y curso escolar</button><button type="button" class="btn" id="group-weekly-hours">Horas semanales: ${g.weeklyHours??'Sin límite'}</button><button type="button" class="btn" id="group-last-class-day" ${calendarYear?'':'disabled'}>Último día de clase: ${esc(endLabel)}</button><button type="button" class="btn" id="group-exam-weeks" ${calendarYear?'':'disabled'}>Semanas de exámenes (${g.examWeeks?.length||0})</button><button type="button" class="btn" id="group-orth-refund-btn">Devolución de faltas: ${groupOrthographyRefundable(STATE.doc,g.id)?'Sí':'No'}</button></div><p class="hint">Se aplica a las actividades con penalización de este grupo y a los exámenes nuevos. No altera otros grupos ni las notas originales.</p><div class="modal-actions"><button type="button" class="btn" id="close-group-tools">Cerrar</button></div></div>`;
   $('#close-group-tools',dialog).onclick=()=>dialog.close();
   $('#rename-group-btn',dialog).onclick=()=>{dialog.close();fieldsModal('Editar grupo · '+(COURSE_SUBJECTS[g.level]?.label||'Sin clasificar'),[{id:'name',label:'Nombre',value:g.name},{id:'course',label:'Curso escolar (año académico)',value:g.course}],async v=>commit(d=>updateGroupInfo(d,g.id,v.name,v.course)));};
   $('#group-weekly-hours',dialog).onclick=()=>{
@@ -2646,6 +2688,7 @@ function openGroupTools(){
     ],v=>commit(d=>setGroupLastClassDay(d,g.id,v.end),'Último día de clase del grupo'),
     'Deja vacío para usar el final general ('+calendarYear.end.split('-').reverse().join('/')+'). El día elegido se incluye si es lectivo y hay clase. Solo afecta a este grupo. Si hay cortes trimestrales incompatibles, revísalos desde el contador de sesiones.');
   };
+  $('#group-exam-weeks',dialog).onclick=()=>{dialog.close();openExamWeeks(g.id);};
   $('#group-orth-refund-btn',dialog).onclick=()=>{
     dialog.close();
     fieldsModal('Devolución de nota por faltas · '+g.name,[
@@ -2677,7 +2720,7 @@ function managePeriodFromTab(id){
   remove.onclick=async()=>{
     const assessments=STATE.doc.assessments.filter(a=>a.periodId===id).length;
     const sessions=(STATE.doc.planner?.years??[]).flatMap(y=>y.events).filter(e=>e.periodId===id).length;
-    const summary=`¿Eliminar «${p.name}» de todos los grupos? Se quitarán sus ajustes de cálculo, ${assessments} actividades con sus notas y observaciones, y ${sessions} sesiones de evaluación de la agenda. Puedes deshacerlo durante esta sesión.`;
+    const summary=`¿Eliminar «${p.name}» de todos los grupos? Se quitarán sus semanas de exámenes, ajustes de cálculo, ${assessments} actividades con sus notas y observaciones, y ${sessions} sesiones de evaluación de la agenda. Puedes deshacerlo durante esta sesión.`;
     if(!window.confirm(summary))return;
     remove.disabled=true;
     try{
@@ -3276,7 +3319,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v222-dev');
+      const cache=await caches.open('cuaderno-docente-static-v223-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
