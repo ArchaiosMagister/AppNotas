@@ -4441,6 +4441,12 @@ html[data-redesign] .grade-table th.final-col .class-stat-heading{white-space:no
 /* Agenda: navegación temporal y acciones independientes; preserve existing handlers. */
 .planner-view .planner-intro{padding:8px 12px}
 .planner-view .planner-controls{padding:8px 12px;gap:6px}
+/* El menú absoluto de Nuevo debe poder salir del panel sin quedar detrás del calendario. */
+.planner-view .planner-controls:has(.planner-create-menu[open]){
+  position:relative;
+  overflow:visible;
+  z-index:85;
+}
 .planner-view .planner-content-head{margin-bottom:6px}
 .planner-view .planner-date-controls :is(.btn,input){min-height:44px}
 .planner-view .planner-view-btn.active{border-bottom:3px solid var(--accent);font-weight:800}
