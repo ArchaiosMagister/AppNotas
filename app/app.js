@@ -13,7 +13,7 @@ import {previewRubric,validateRubricDraft} from './src/rubric-ui.js';
 import {RELOAD_PROBE_KEY,makeReloadProbe,evaluateReloadProbe} from './src/diagnostics.js';
 import {CURRICULA} from './src/curriculum-data.js';
 import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,curriculumCompetenciesWithCriteria} from './src/official-competencies.js';
-import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear} from './src/planner.js';
+import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,toggleGroupSessionCancellation} from './src/planner.js';
 import {renderPlanner,bindPlanner} from './src/planner-ui.js';
 import {renderEvaluationWorkspace,bindEvaluationWorkspace} from './src/evaluation-workspace.js';
 import {renderNotebookEvaluationNotice} from './src/notebook-evaluation-notice.js';
@@ -1341,6 +1341,92 @@ function renderPeriodButtons(){
   const finalButton=`<button type="button" class="term-button term-final ${STATE.tab==='final'?'active':''}" data-academic-quick="final" aria-pressed="${STATE.tab==='final'}" ${STATE.tab==='final'?'aria-current="page"':''}>Evaluación final</button>`;
   return `<nav class="term-bar" aria-label="Períodos de calificación"><div class="term-buttons" role="group" aria-label="Períodos">${periods.slice(0,-1).map(periodButton).join('')}<span class="term-last-and-final">${lastPeriod?periodButton(lastPeriod):''}${finalButton}</span><button type="button" class="term-add" id="new-period" aria-label="Añadir período" title="Crear período">+ <span>Período</span></button></div></nav>${STATE.tab==='cuaderno'?renderNotebookEvaluationNotice(STATE.doc,STATE.groupId,STATE.periodId):''}`;
 }
+
+function sessionProgressMarkup(p,detail=false){
+ if(!p.available)return '<small class="session-progress-caption">'+esc(p.reason)+'</small>';
+ const label=p.done+'/'+p.total+' sesiones';
+ return '<span class="session-progress-caption">'+label+(p.incomplete?' · Horario parcial':'')+'</span>'+
+  '<progress class="session-progress-bar" value="'+p.done+'" max="'+Math.max(1,p.total)+'" aria-label="'+label+'"></progress>'+
+  (detail?'<small class="session-progress-caption">'+p.remaining+' restantes</small>':'');
+}
+function sessionProgressBadge(group,detail=false){
+ const p=groupSessionProgress(STATE.doc,group.id);
+ return '<span class="session-progress-badge" data-session-progress="'+esc(group.id)+'" data-session-detail="'+(detail?'yes':'no')+'">'+sessionProgressMarkup(p,detail)+'</span>';
+}
+let sessionProgressTimer;
+function stopSessionProgressRefresh(){
+ clearTimeout(sessionProgressTimer);sessionProgressTimer=undefined;
+}
+function refreshSessionProgress(){
+ stopSessionProgressRefresh();
+ if(!STATE.doc||document.hidden)return;
+ const badges=root.querySelectorAll('[data-session-progress]');
+ if(!badges.length)return;
+ const now=new Date(),byGroup=new Map();
+ let next=Infinity;
+ badges.forEach(el=>{
+  const id=el.dataset.sessionProgress;
+  if(!byGroup.has(id)){
+   const progress=groupSessionProgress(STATE.doc,id,now);
+   byGroup.set(id,progress);
+   for(const session of progress.sessions){
+    if(session.cancelled||session.done)continue;
+    const end=new Date(session.date+'T'+session.end+':00').getTime();
+    if(end>now.getTime())next=Math.min(next,end);
+   }
+  }
+  const html=sessionProgressMarkup(byGroup.get(id),el.dataset.sessionDetail==='yes');
+  if(el.innerHTML!==html)el.innerHTML=html;
+ });
+ // Una sola alarma local para el próximo fin de clase; sin sondeos
+ // periódicos, llamadas de red ni activación del service worker.
+ if(Number.isFinite(next))sessionProgressTimer=setTimeout(refreshSessionProgress,
+  Math.min(2147483647,Math.max(1,next-now.getTime())));
+}
+function openSessionProgress(groupId){
+ const group=STATE.doc.groups.find(g=>g.id===groupId);
+ if(!group)return;
+ const p=groupSessionProgress(STATE.doc,groupId);
+ const config=group.sessionCalendar||{};
+ const summary=s=>'<p><strong>'+s.done+'/'+s.total+' sesiones</strong> · '+s.remaining+' restantes · '+s.cancelled+' canceladas o sustituidas · '+s.planned+' previstas inicialmente</p>';
+ const configButton=p.year?'<button type="button" class="btn small" id="session-calendar-config">Fechas del grupo y trimestres</button>':'';
+ const editable=p.sessions.filter(s=>!s.exception||s.exception.type==='cancel');
+ const displayDate=d=>d.split('-').reverse().join('/');
+ const options=editable.map(s=>'<option value="'+esc(s.date+'|'+s.slotId)+'">'+esc(displayDate(s.date)+' · '+s.start+'–'+s.end+(s.cancelled?' · Cancelada':''))+'</option>').join('');
+ showInfo('Sesiones · '+group.subject+' · '+group.name,
+  (p.available?summary(p)+'<p class="subtitle">'+esc(displayDate(p.start)+' – '+displayDate(p.end))+
+   ' · '+p.weekly+' sesiones semanales. Las sesiones se dan por impartidas cuando termina su horario, salvo cancelación o sustitución.</p>'+
+   (p.incomplete?'<p>El horario está incompleto: las cifras son provisionales.</p>':'')+
+   (p.periods.length?p.periods.map((s,i)=>'<h3>'+ (i+1)+'.º trimestre</h3>'+summary(s)).join(''):'<p class="subtitle">Configura los dos finales de trimestre para ver el desglose.</p>')+
+   (editable.length?'<div class="modal-fields"><label>Sesión de clase<select id="session-progress-select">'+options+'</select></label><button type="button" class="btn" id="session-progress-toggle">Cancelar / restaurar sesión</button></div>':'')+
+   '<p class="subtitle">Los cambios de hora y las sustituciones se gestionan en la agenda.</p>':'<p>'+esc(p.reason)+'. Configura el calendario y asigna las clases en la agenda.</p>')+
+   configButton);
+ const toggle=$('#session-progress-toggle',dialog),select=$('#session-progress-select',dialog);
+ if(toggle&&select){
+  const selection=()=>editable.find(s=>s.date+'|'+s.slotId===select.value);
+  const update=()=>{toggle.textContent=selection()?.cancelled?'Restaurar sesión':'Cancelar sesión';};
+  select.onchange=update;update();
+  toggle.onclick=async()=>{
+   const session=selection();if(!session)return;
+   if(!window.confirm((session.cancelled?'Restaurar':'Cancelar')+' la sesión del '+displayDate(session.date)+' a las '+session.start+'?'))return;
+   toggle.disabled=true;
+   try{await commit(d=>toggleGroupSessionCancellation(d,groupId,session.date,session.slotId),'Cambiar sesión de clase');dialog.close();openSessionProgress(groupId);}
+   catch(e){fail(e);toggle.disabled=false;}
+  };
+ }
+ const setup=$('#session-calendar-config',dialog);
+ if(setup)setup.onclick=()=>{
+  dialog.close();
+  fieldsModal('Calendario del grupo',[
+   {id:'start',label:'Inicio específico (opcional)',type:'date',required:false,value:config.start||'',min:p.year.start,max:p.year.end},
+   {id:'end',label:'Fin específico (opcional)',type:'date',required:false,value:config.end||'',min:p.year.start,max:p.year.end},
+   {id:'cut1',label:'Último día del primer trimestre',type:'date',required:false,value:config.cut1||'',min:p.year.start,max:p.year.end},
+   {id:'cut2',label:'Último día del segundo trimestre',type:'date',required:false,value:config.cut2||'',min:p.year.start,max:p.year.end}
+  ],v=>commit(d=>saveGroupSessionCalendar(d,groupId,v),'Configurar calendario del grupo'),
+  'Si dejas el inicio o el fin vacío, se usa el calendario general. Los dos cortes trimestrales son opcionales.');
+ };
+}
+
 function render(){
   closeGradeInfo();
   if(!STATE.doc)return;
@@ -1366,10 +1452,12 @@ function render(){
   // elegir entre Latin y Griego nunca depende de un segundo desplegable.
   const courseChoices=[...catalogForNotebook(STATE.doc).flatMap(({level,label,subjects})=>subjects.map(subject=>({
     level,subject,subjectName:subject,stage:label,
-    groupNames:groupsForAcademicCourse().filter(g=>g.level===level&&g.subject===subject).map(g=>g.name)
+    groupNames:groupsForAcademicCourse().filter(g=>g.level===level&&g.subject===subject).map(g=>g.name),
+    sessionGroups:groupsForAcademicCourse().filter(g=>g.level===level&&g.subject===subject)
   }))), ...[...new Set(groupsForAcademicCourse().filter(g=>g.level===null).map(g=>g.subject))].map(subject=>({
     level:'legacy',subject,subjectName:subject||'Sin asignatura',stage:'Sin clasificar',
-    groupNames:groupsForAcademicCourse().filter(g=>g.level===null&&g.subject===subject).map(g=>g.name)
+    groupNames:groupsForAcademicCourse().filter(g=>g.level===null&&g.subject===subject).map(g=>g.name),
+    sessionGroups:groupsForAcademicCourse().filter(g=>g.level===null&&g.subject===subject)
   }))];
   const subjectLabel=STATE.subject||'Sin asignatura';
   const levelLabel=COURSE_SUBJECTS[STATE.level]?.label||'Sin clasificar';
@@ -1384,10 +1472,10 @@ function render(){
       <div class="header-tools-heading">Cuaderno y copias</div><div class="portable-controls" role="group" aria-label="Copias de cuaderno"><button type="button" class="btn small" id="open-notebook">Abrir cuaderno</button><button type="button" class="btn small ${STATE.tab==='ajustes'?'settings-current':''}" data-tab="ajustes" ${STATE.tab==='ajustes'?'aria-current="page"':''}>Configuración y copias cifradas</button><button type="button" class="btn topbar-close-btn" id="close-notebook" title="Guardar una copia cifrada y cerrar el cuaderno">Cerrar cuaderno</button></div>
       <div class="header-tools-heading">Aplicación</div>${pwaButtons()}
     </div>
-  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · v1.0</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p></div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
+  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · v1.0</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
   <div class="selectors">
     <div class="course-switch" role="group" aria-label="Seleccionar asignatura" title="Selecciona una asignatura">
-      <div class="course-buttons">${courseChoices.map(x=>`<button type="button" class="btn course-choice" data-course-level="${esc(x.level)}" data-course-subject="${esc(x.subject)}" aria-pressed="${STATE.level===x.level&&STATE.subject===x.subject}" title="${esc(x.subjectName+' · '+x.stage)}"><strong class="course-name">${esc(x.subjectName)}</strong><small class="course-group-caption" title="${esc(x.groupNames.join(' · ')||'Sin grupo creado')}">${esc(x.groupNames.length?x.groupNames.join(' · '):'Sin grupo · crear grupo')}</small></button>`).join('')}</div>
+      <div class="course-buttons">${courseChoices.map(x=>`<button type="button" class="btn course-choice" data-course-level="${esc(x.level)}" data-course-subject="${esc(x.subject)}" aria-pressed="${STATE.level===x.level&&STATE.subject===x.subject}" title="${esc(x.subjectName+' · '+x.stage)}"><strong class="course-name">${esc(x.subjectName)}</strong><small class="course-group-caption" title="${esc(x.groupNames.join(' · ')||'Sin grupo creado')}">${esc(x.groupNames.length?x.groupNames.join(' · '):'Sin grupo · crear grupo')}</small>${x.sessionGroups.map(g=>'<span class="session-course-row">'+(x.sessionGroups.length>1?'<small>'+esc(g.name)+'</small>':'')+sessionProgressBadge(g)+'</span>').join('')}</button>`).join('')}</div>
     </div>
     ${matching.length>2?`<div class="group-switch group-switch-compact"><label class="group-switch-label" for="group-quick-select">Grupo</label><select id="group-quick-select" class="group-quick-select" aria-label="Seleccionar grupo de ${esc(subjectLabel)}">${matching.map(x=>`<option value="${esc(x.id)}" ${x.id===STATE.groupId?'selected':''}>${esc(x.name)} · ${esc(x.course)}</option>`).join('')}</select></div>`:matching.length>1?`<div class="group-switch" role="group" aria-label="Seleccionar grupo de ${esc(subjectLabel)}"><span class="group-switch-label">Grupos</span><div class="group-buttons">${matching.map(x=>`<button type="button" class="btn group-choice" data-group-choice="${esc(x.id)}" aria-pressed="${x.id===STATE.groupId}">${esc(x.name)}</button>`).join('')}</div></div>`:''}
   </div>
@@ -1416,6 +1504,8 @@ function render(){
   </div>
 </div>${hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderAcademicQuickNav():''}${hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderPeriodButtons():''}<div id="tab-content">${!hasGroup&&STATE.tab!=='ajustes'&&STATE.tab!=='rubricas'&&STATE.tab!=='curriculo'&&STATE.tab!=='planificador'&&STATE.tab!=='evaluaciones'&&STATE.tab!=='extraescolares'?`<section class="panel panel-pad no-group-state"><h2>No hay grupos de ${esc(subjectLabel)}</h2><p>Selecciona otro grupo o crea uno nuevo para esta asignatura. No se mezclarán las calificaciones de materias distintas.</p>${STATE.level==='legacy'?'<p>Clasifica primero el grupo anterior para utilizarlo en uno de los cursos disponibles.</p>':'<button class="btn primary" id="new-group-empty">+ Crear primer grupo</button>'}</section>`:STATE.tab==='cuaderno'?renderNotebook():STATE.tab==='planificador'?renderPlanner(STATE.doc,STATE):STATE.tab==='evaluaciones'?renderEvaluationWorkspace(STATE.doc,STATE):STATE.tab==='extraescolares'?renderExtracurricular(STATE.doc,esc):STATE.tab==='alumno'?renderStudentView():STATE.tab==='final'?renderFinalEvaluation():STATE.tab==='calculos'?renderRules():STATE.tab==='rubricas'?renderRubrics():STATE.tab==='competencias'?renderCompetencies():STATE.tab==='curriculo'?renderCurriculum():renderSettings()}</div></div></div></main></div>`;
   bindCommon();
+  $('#open-session-progress')?.addEventListener('click',()=>openSessionProgress(STATE.groupId));
+  refreshSessionProgress();
   paintDropboxStatus();
   wirePwaButtons();
   updatePortableStatus();
@@ -1523,7 +1613,11 @@ window.addEventListener('scroll',positionGradeInfo,true);
 window.addEventListener('resize',positionGradeInfo);
 window.visualViewport?.addEventListener('scroll',positionGradeInfo);
 window.visualViewport?.addEventListener('resize',positionGradeInfo);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)closeGradeInfo();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){closeGradeInfo();stopSessionProgressRefresh();}
+ else refreshSessionProgress();
+});
+window.addEventListener('focus',refreshSessionProgress);
 
 function renderNotebook(){
   const assessments=allAssessments(),students=allStudents(),originOptions=originGroupOptions(STATE.doc,STATE.groupId);
@@ -3170,7 +3264,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v220-dev');
+      const cache=await caches.open('cuaderno-docente-static-v221-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

@@ -4585,3 +4585,12 @@ html[data-theme="oled"] .grade-info-popover{background:#090909;border-color:#6b7
   max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;
  }
 }
+
+
+/* Session counters: same palette as the course, compact and offline. */
+.session-progress-badge,.session-course-row{display:grid;gap:3px;min-width:0}
+.session-course-row{width:100%;margin-top:3px}
+.session-progress-caption{font-size:.75rem;line-height:1.25;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+.session-progress-bar{display:block;width:100%;height:5px;max-width:100%;accent-color:currentColor}
+.session-progress-trigger{display:inline-block;min-width:10rem;max-width:100%;text-align:left;margin-top:6px}
+.session-progress-trigger .session-progress-caption:first-child{font-weight:700}
