@@ -137,10 +137,10 @@ export function renderPlanner(doc,ui){
  ${action('+ Examen o evento','id="plan-add-event"')}
  ${action('+ Trabajo diario','id="plan-add-lesson"')}
  ${action('+ Tarea','id="plan-add-task"')}
- ${action('+ Festivo / vacaciones','id="plan-add-holiday"')}
  ${action('+ Cambio excepcional','id="plan-add-exception"')}
  ${action('Importar guardias de patio (.xlsx)','id="plan-import-patio"')}
  </div></details>
+ ${action('+ Vacaciones','id="plan-add-holiday" aria-label="Añadir festivo o vacaciones" aria-haspopup="dialog"','btn planner-holiday-shortcut')}
  ${action('Exámenes','id="plan-show-exams" aria-haspopup="dialog"')}
  ${action('Sesiones de evaluación','id="plan-show-evaluations"','btn small planner-sessions-shortcut')}
  </div>`;

@@ -418,7 +418,7 @@ async function audit(engine,name){
     });
     assert.equal(agenda.tabs.length,5,'Agenda: cinco vistas');
     assert(agenda.tabs.every(x=>x.height>=43.5),name+' pestañas Agenda demasiado bajas');
-    assert.equal(agenda.tools.length,3,'Agenda: tres acciones principales');
+    assert.equal(agenda.tools.length,4,'Agenda: cuatro acciones principales, incluidas Vacaciones');
     assert(agenda.tools.every(x=>x.width>0),'Agenda: botón principal oculto');
     if(size.width<=650){
      assert(Math.abs(agenda.tabs[0].width-agenda.tabs[1].width)<3,
