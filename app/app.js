@@ -13,7 +13,7 @@ import {previewRubric,validateRubricDraft} from './src/rubric-ui.js';
 import {RELOAD_PROBE_KEY,makeReloadProbe,evaluateReloadProbe} from './src/diagnostics.js';
 import {CURRICULA} from './src/curriculum-data.js';
 import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,curriculumCompetenciesWithCriteria} from './src/official-competencies.js';
-import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,toggleGroupSessionCancellation} from './src/planner.js';
+import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation} from './src/planner.js';
 import {renderPlanner,bindPlanner} from './src/planner-ui.js';
 import {renderEvaluationWorkspace,bindEvaluationWorkspace} from './src/evaluation-workspace.js';
 import {renderNotebookEvaluationNotice} from './src/notebook-evaluation-notice.js';
@@ -1389,7 +1389,7 @@ function openSessionProgress(groupId){
  const p=groupSessionProgress(STATE.doc,groupId);
  const config=group.sessionCalendar||{};
  const summary=s=>'<p><strong>'+s.done+'/'+s.total+' sesiones</strong> · '+s.remaining+' restantes · '+s.cancelled+' canceladas o sustituidas · '+s.planned+' previstas inicialmente</p>';
- const configButton=p.year?'<button type="button" class="btn small" id="session-calendar-config">Fechas del grupo y trimestres</button>':'';
+ const configButton=p.year?'<button type="button" class="btn small" id="session-calendar-config">Personalizar último día de clase y otras fechas</button>':'';
  const editable=p.sessions.filter(s=>!s.exception||s.exception.type==='cancel');
  const displayDate=d=>d.split('-').reverse().join('/');
  const options=editable.map(s=>'<option value="'+esc(s.date+'|'+s.slotId)+'">'+esc(displayDate(s.date)+' · '+s.start+'–'+s.end+(s.cancelled?' · Cancelada':''))+'</option>').join('');
@@ -1419,7 +1419,7 @@ function openSessionProgress(groupId){
   dialog.close();
   fieldsModal('Calendario del grupo',[
    {id:'start',label:'Inicio específico (opcional)',type:'date',required:false,value:config.start||'',min:p.year.start,max:p.year.end},
-   {id:'end',label:'Fin específico (opcional)',type:'date',required:false,value:config.end||'',min:p.year.start,max:p.year.end},
+   {id:'end',label:'Último día de clase (opcional)',type:'date',required:false,value:config.end||'',min:p.year.start,max:p.year.end},
    {id:'cut1',label:'Último día del primer trimestre',type:'date',required:false,value:config.cut1||'',min:p.year.start,max:p.year.end},
    {id:'cut2',label:'Último día del segundo trimestre',type:'date',required:false,value:config.cut2||'',min:p.year.start,max:p.year.end}
   ],v=>commit(d=>saveGroupSessionCalendar(d,groupId,v),'Configurar calendario del grupo'),
@@ -2623,7 +2623,10 @@ function bindCommon(){
 }
 function openGroupTools(){
   const g=currentGroup();if(!g)return;
-  dialog.innerHTML=`<div class="modal-inner"><h2>Gestión de grupo</h2><p class="subtitle">${esc(g.name)} · ${esc(g.course)}. Los cambios conservan los IDs, las notas y los cálculos.</p><div class="tool-actions"><button type="button" class="btn primary" id="rename-group-btn">Editar nombre y curso escolar</button><button type="button" class="btn" id="group-weekly-hours">Horas semanales: ${g.weeklyHours??'Sin límite'}</button><button type="button" class="btn" id="group-orth-refund-btn">Devolución de faltas: ${groupOrthographyRefundable(STATE.doc,g.id)?'Sí':'No'}</button></div><p class="hint">Se aplica a las actividades con penalización de este grupo y a los exámenes nuevos. No altera otros grupos ni las notas originales.</p><div class="modal-actions"><button type="button" class="btn" id="close-group-tools">Cerrar</button></div></div>`;
+  const calendarYear=STATE.doc.planner?.years.find(y=>y.name===g.course);
+  const endDate=g.sessionCalendar?.end||calendarYear?.end;
+  const endLabel=endDate?endDate.split('-').reverse().join('/')+(g.sessionCalendar?.end?'':' (general)'):'Sin calendario';
+  dialog.innerHTML=`<div class="modal-inner"><h2>Gestión de grupo</h2><p class="subtitle">${esc(g.name)} · ${esc(g.course)}. Los cambios conservan los IDs, las notas y los cálculos.</p><div class="tool-actions"><button type="button" class="btn primary" id="rename-group-btn">Editar nombre y curso escolar</button><button type="button" class="btn" id="group-weekly-hours">Horas semanales: ${g.weeklyHours??'Sin límite'}</button><button type="button" class="btn" id="group-last-class-day" ${calendarYear?'':'disabled'}>Último día de clase: ${esc(endLabel)}</button><button type="button" class="btn" id="group-orth-refund-btn">Devolución de faltas: ${groupOrthographyRefundable(STATE.doc,g.id)?'Sí':'No'}</button></div><p class="hint">Se aplica a las actividades con penalización de este grupo y a los exámenes nuevos. No altera otros grupos ni las notas originales.</p><div class="modal-actions"><button type="button" class="btn" id="close-group-tools">Cerrar</button></div></div>`;
   $('#close-group-tools',dialog).onclick=()=>dialog.close();
   $('#rename-group-btn',dialog).onclick=()=>{dialog.close();fieldsModal('Editar grupo · '+(COURSE_SUBJECTS[g.level]?.label||'Sin clasificar'),[{id:'name',label:'Nombre',value:g.name},{id:'course',label:'Curso escolar (año académico)',value:g.course}],async v=>commit(d=>updateGroupInfo(d,g.id,v.name,v.course)));};
   $('#group-weekly-hours',dialog).onclick=()=>{
@@ -2633,6 +2636,15 @@ function openGroupTools(){
         value:g.weeklyHours??'',min:1,max:30,required:false}
     ],async values=>commit(d=>setGroupWeeklyHours(d,g.id,values.weeklyHours),'Límite semanal del grupo'),
     'Deja vacío para no limitar. Se cuentan las clases por separado en el horario ordinario y el de verano. No se permite un máximo inferior a las sesiones ya guardadas.');
+  };
+  $('#group-last-class-day',dialog).onclick=()=>{
+    if(!calendarYear)return;
+    dialog.close();
+    fieldsModal('Último día de clase · '+g.subject+' · '+g.name,[
+      {id:'end',label:'Último día de clase',type:'date',required:false,value:g.sessionCalendar?.end||'',
+        min:g.sessionCalendar?.start||calendarYear.start,max:calendarYear.end}
+    ],v=>commit(d=>setGroupLastClassDay(d,g.id,v.end),'Último día de clase del grupo'),
+    'Deja vacío para usar el final general ('+calendarYear.end.split('-').reverse().join('/')+'). El día elegido se incluye si es lectivo y hay clase. Solo afecta a este grupo. Si hay cortes trimestrales incompatibles, revísalos desde el contador de sesiones.');
   };
   $('#group-orth-refund-btn',dialog).onclick=()=>{
     dialog.close();
@@ -3264,7 +3276,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v221-dev');
+      const cache=await caches.open('cuaderno-docente-static-v222-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
