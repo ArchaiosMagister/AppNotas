@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPlanner,activeYear,groupSessionProgress,saveGroupSessionCalendar,toggleGroupSessionCancellation,saveException} from '../src/planner.js';
+import {createPlanner,activeYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveException} from '../src/planner.js';
 const fixture=()=>{
  const doc={planner:createPlanner('2026-2027'),groups:[{id:'a',course:'2026-2027',subject:'Latín I',weeklyHours:3},{id:'b',course:'2026-2027',subject:'Griego II'}],updatedAt:''};
  const y=activeYear(doc);y.start='2026-11-23';y.end='2026-12-04';
@@ -46,4 +46,18 @@ test('el año del grupo no depende de la agenda activa y no se cambia al cancela
  toggleGroupSessionCancellation(d,'a','2026-11-23','1');
  assert.equal(d.planner.activeYearId,other.id);
  assert.equal(original.exceptions.length,1);
+});
+
+test('último día inclusivo e independiente por grupo, reinicio y conservación de las demás fechas',()=>{
+ const d=fixture(),now=new Date(2026,11,5);
+ saveGroupSessionCalendar(d,'a',{start:'2026-11-23'});
+ setGroupLastClassDay(d,'a','2026-11-23');
+ assert.equal(groupSessionProgress(d,'a',now).total,2);
+ assert.equal(groupSessionProgress(d,'b',now).total,1);
+ assert.equal(d.groups[0].sessionCalendar.start,'2026-11-23');
+ assert.throws(()=>setGroupLastClassDay(d,'a','2026-12-05'));
+ assert.equal(d.groups[0].sessionCalendar.end,'2026-11-23');
+ setGroupLastClassDay(d,'a','');
+ assert.equal(groupSessionProgress(d,'a',now).total,4);
+ assert.equal(d.groups[0].sessionCalendar.start,'2026-11-23');
 });

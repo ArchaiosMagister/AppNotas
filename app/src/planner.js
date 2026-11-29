@@ -455,10 +455,13 @@ export function palabraDiaCalendar(doc, generatedAt=new Date()){
  const subjects={lat1:'Latín I',lat4:'Latín 4.º'};
  const dates={};
  for(const [key,subject] of Object.entries(subjects)){
-  const groups=new Set(doc.groups.filter(g=>g.course===y.name&&g.subject===subject).map(g=>g.id));
+  const groups=new Map(doc.groups.filter(g=>g.course===y.name&&g.subject===subject).map(g=>[g.id,g]));
   const days=[];
   for(let date=y.start;date<=y.end;date=addDays(date,1)){
-   if(daySessions(y,date).some(s=>s.type==='class'&&groups.has(s.groupId)&&!['cancel','replace'].includes(s.exception?.type)))days.push(date);
+   if(daySessions(y,date).some(s=>{
+    const group=groups.get(s.groupId);
+    return s.type==='class'&&group&&groupWithinSessionCalendar(group,date)&&!['cancel','replace'].includes(s.exception?.type);
+   }))days.push(date);
   }
   dates[key]=days;
  }
@@ -466,6 +469,11 @@ export function palabraDiaCalendar(doc, generatedAt=new Date()){
 }
 
 
+/** Los límites individuales complementan, no sustituyen, el calendario general. */
+export function groupWithinSessionCalendar(group,date){
+ const c=group.sessionCalendar||{};
+ return (!c.start||date>=c.start)&&(!c.end||date<=c.end);
+}
 /** Proyección por grupo, sobre las mismas sesiones y excepciones de la agenda.
  * No modifica la agenda, ni presupone que haya un diario de aula cumplimentado. */
 export function groupSessionProgress(doc,groupId,now=new Date()){
@@ -511,6 +519,12 @@ export function saveGroupSessionCalendar(doc,groupId,config){
   throw new Error('Indica ambos finales de trimestre, en orden y dentro del intervalo del grupo, o deja ambos vacíos.');
  if(Object.keys(c).length)g.sessionCalendar=c;else delete g.sessionCalendar;
  g.updatedAt=stamp();doc.updatedAt=g.updatedAt;
+}
+/** Editar solo el final conserva el inicio y las fechas trimestrales. */
+export function setGroupLastClassDay(doc,groupId,end){
+ const g=doc.groups.find(g=>g.id===groupId);
+ if(!g)throw new Error('Grupo inexistente.');
+ return saveGroupSessionCalendar(doc,groupId,{...g.sessionCalendar,end});
 }
 /** Las cancelaciones se guardan en la agenda cifrada existente, en el año
  * del grupo. No cambian el año seleccionado ni crean una segunda lista. */
