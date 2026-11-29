@@ -397,7 +397,13 @@ export function deletePlannerItem(doc,collection,id){if(!['events','tasks','holi
  });
  doc.updatedAt=stamp();}
 const unique=a=>Array.isArray(a)&&a.every(x=>x&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length;
-export function assertPlanner(doc){if(!doc.planner)return true;const p=doc.planner;if(!Array.isArray(p.years)||!p.years.length||!unique(p.years)||!p.years.some(y=>y.id===p.activeYearId))throw new Error('Planificador inválido.');
+export function assertPlanner(doc){
+ for(const g of doc.groups){const c=g.sessionCalendar;if(c===undefined)continue;
+  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['start','end','cut1','cut2'].includes(k)))throw new Error('Calendario de sesiones inválido.');
+  for(const date of Object.values(c))isoDate(date);
+  if((c.start&&c.end&&c.start>c.end)||!!c.cut1!==!!c.cut2||(c.cut1&&c.cut1>=c.cut2))throw new Error('Fechas de sesiones inválidas.');
+ }
+ if(!doc.planner)return true;const p=doc.planner;if(!Array.isArray(p.years)||!p.years.length||!unique(p.years)||!p.years.some(y=>y.id===p.activeYearId))throw new Error('Planificador inválido.');
  for(const y of p.years){isoDate(y.start);isoDate(y.end);if(y.start>=y.end||typeof y.name!=='string'||!y.name.trim())throw new Error('Curso académico inválido.');
   if(!['slots','events','lessons','holidays','exceptions','tasks'].every(k=>unique(y[k])))throw new Error('Elementos del planificador inválidos.');
   checkedBands(scheduleBands(y,'regular'));checkedBands(scheduleBands(y,'summer'));
@@ -457,4 +463,67 @@ export function palabraDiaCalendar(doc, generatedAt=new Date()){
   dates[key]=days;
  }
  return {format:'palabra-del-dia-calendar',version:1,academicYear:y.name,start:y.start,end:y.end,generatedAt:generatedAt.toISOString(),dates};
+}
+
+
+/** Proyección por grupo, sobre las mismas sesiones y excepciones de la agenda.
+ * No modifica la agenda, ni presupone que haya un diario de aula cumplimentado. */
+export function groupSessionProgress(doc,groupId,now=new Date()){
+ const group=doc.groups.find(g=>g.id===groupId);
+ const y=doc.planner?.years.find(year=>year.name===group?.course);
+ if(!group||!y)return {available:false,reason:'Sin calendario',sessions:[]};
+ const weekly=weeklySlotCount(y,groupId);
+ if(!weekly)return {available:false,reason:'Sin horario',sessions:[],year:y};
+ const c=group.sessionCalendar||{};
+ const start=c.start&&c.start>y.start?c.start:y.start;
+ const end=c.end&&c.end<y.end?c.end:y.end;
+ if(start>end||Date.parse(end)-Date.parse(start)>366*86400000)
+  return {available:false,reason:'Revisa las fechas',sessions:[],year:y};
+ const today=localToday(now);
+ const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ const sessions=[];
+ for(let date=start;date<=end;date=addDays(date,1)){
+  for(const s of daySessions(y,date)){
+   if(s.type!=='class'||s.groupId!==groupId)continue;
+   const cancelled=['cancel','replace'].includes(s.exception?.type);
+   const elapsed=date<today||(date===today&&s.effectiveEnd<=time);
+   sessions.push({date,slotId:s.id,start:s.effectiveStart,end:s.effectiveEnd,
+    exception:s.exception||null,cancelled,done:!cancelled&&elapsed});
+  }
+ }
+ const summarize=items=>{
+  const planned=items.length,cancelled=items.filter(s=>s.cancelled).length,done=items.filter(s=>s.done).length;
+  return {planned,cancelled,done,total:planned-cancelled,remaining:planned-cancelled-done};
+ };
+ const periods=c.cut1&&c.cut2&&c.cut1>=start&&c.cut1<c.cut2&&c.cut2<end?
+  [sessions.filter(s=>s.date<=c.cut1),sessions.filter(s=>s.date>c.cut1&&s.date<=c.cut2),sessions.filter(s=>s.date>c.cut2)].map(summarize):[];
+ return {available:true,year:y,start,end,weekly,incomplete:Number.isInteger(group.weeklyHours)&&weekly<group.weeklyHours,
+  sessions,periods,...summarize(sessions)};
+}
+export function saveGroupSessionCalendar(doc,groupId,config){
+ const g=doc.groups.find(g=>g.id===groupId),y=doc.planner?.years.find(x=>x.name===g?.course);
+ if(!g||!y)throw new Error('No hay calendario del grupo.');
+ const c={};
+ for(const key of ['start','end','cut1','cut2'])if(config[key])c[key]=isoDate(config[key]);
+ const start=c.start||y.start,end=c.end||y.end;
+ if(start<y.start||end>y.end||start>end)throw new Error('Las fechas deben estar dentro del curso académico.');
+ if(!!c.cut1!==!!c.cut2||(c.cut1&&(c.cut1<start||c.cut1>=c.cut2||c.cut2>=end)))
+  throw new Error('Indica ambos finales de trimestre, en orden y dentro del intervalo del grupo, o deja ambos vacíos.');
+ if(Object.keys(c).length)g.sessionCalendar=c;else delete g.sessionCalendar;
+ g.updatedAt=stamp();doc.updatedAt=g.updatedAt;
+}
+/** Las cancelaciones se guardan en la agenda cifrada existente, en el año
+ * del grupo. No cambian el año seleccionado ni crean una segunda lista. */
+export function toggleGroupSessionCancellation(doc,groupId,date,slotId){
+ const progress=groupSessionProgress(doc,groupId);
+ const session=progress.sessions.find(s=>s.date===date&&s.slotId===slotId);
+ if(!session)throw new Error('La sesión ya no está disponible.');
+ if(session.exception&&session.exception.type!=='cancel')
+  throw new Error('Edita el cambio de hora o la sustitución desde la agenda.');
+ const planner=doc.planner,previous=planner.activeYearId;
+ try{
+  planner.activeYearId=progress.year.id;
+  if(session.exception)deletePlannerItem(doc,'exceptions',session.exception.id);
+  else saveException(doc,{date,slotId,type:'cancel'});
+ }finally{planner.activeYearId=previous;}
 }
