@@ -16,6 +16,24 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  const context=await browser.newContext(opts),page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await page.locator('#password').fill(pw);await page.locator('#confirm-password').fill(pw);await page.locator('[data-create-mode="demo"]').click();
  await page.locator('.grade-table #configure-itaca-attitude').waitFor();await page.locator('#notebook-density').waitFor();
+ // Contextual menu uses the selected group and period, without changing notes.
+ const periodButton=page.locator('[data-period-choice][aria-pressed="true"]');
+ const menu=page.locator('#period-context-menu');
+ if(opts.hasTouch)await periodButton.tap();else await periodButton.click({button:'right'});
+ await menu.waitFor();assert.equal(await menu.locator('[role="menuitem"]').count(),8);
+ const rect=await menu.boundingBox(),viewport=page.viewportSize();
+ assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=viewport.width+1&&rect.y+rect.height<=viewport.height+1,name+' period menu clipped');
+ await menu.locator('[data-period-action="stats"]').click();
+ await page.locator('#modal[open]').waitFor();assert.match(await page.locator('#modal h2').innerText(),/Estadísticas/);
+ await page.locator('#close-info').click();
+ await periodButton.focus();await page.keyboard.press('Shift+F10');await menu.waitFor();
+ await page.keyboard.press('Escape');await menu.waitFor({state:'detached'});
+ if(!opts.hasTouch){
+  const other=page.locator('[data-period-choice][aria-pressed="false"]').first();
+  await other.click({button:'right'});await menu.waitFor();
+  assert.equal(await periodButton.count(),1);
+  await page.keyboard.press('Escape');await menu.waitFor({state:'detached'});
+ }
  const gradeSelector='.grade-table tbody td.final-col .grade-chip,.grade-table tbody td.itaca-col .grade-chip';
  const values=await page.locator(gradeSelector).allTextContents();assert.equal(values.length,16);
  for(const theme of ['light','dark','oled']){

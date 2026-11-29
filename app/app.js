@@ -16,6 +16,7 @@ import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,
 import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveGroupExamWeek,removeGroupExamWeek} from './src/planner.js';
 import {renderPlanner,bindPlanner} from './src/planner-ui.js';
 import {renderEvaluationWorkspace,bindEvaluationWorkspace} from './src/evaluation-workspace.js';
+import {openGroupEvaluationSessionModal} from './src/evaluation-ui.js';
 import {renderNotebookEvaluationNotice} from './src/notebook-evaluation-notice.js';
 import {openStudentLinksManager} from './src/student-link-ui.js';
 import {assessmentClassStatistics,periodClassStatistics,finalClassStatistics,categoryClassStatistics,competencyClassStatistics} from './src/statistics.js';
@@ -888,6 +889,7 @@ async function init(){
   }catch(e){root.innerHTML=`<div class="unlock-screen"><div class="unlock-box"><h1>Error de almacenamiento</h1><p>${esc(e.message)}</p><p>No introduzcas datos hasta solucionar el problema. Usa HTTPS o localhost y permite almacenamiento local.</p></div></div>`;}
 }
 function showUnlock(isNew,callback=null){
+  closePeriodMenu();
   closeGradeInfo();
   clearDropboxOnboarding();
   clearSecretInputs(dialog);
@@ -1334,7 +1336,7 @@ function renderAcademicQuickNav(){
 }
 function renderPeriodButtons(){
   const periods=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
-  const periodButton=p=>`<span class="term-item ${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id?'active':''}"><button type="button" class="term-button ${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id?'active':''}" data-period-choice="${esc(p.id)}" aria-pressed="${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id}" title="Seleccionar ${esc(p.name)} (doble clic para gestionar)">${esc(p.name)}</button><button type="button" class="term-edit" data-rename-period="${esc(p.id)}" aria-label="Gestionar ${esc(p.name)}" title="Renombrar, reordenar o eliminar ${esc(p.name)}">✎</button></span>`;
+  const periodButton=p=>`<span class="term-item ${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id?'active':''}"><button type="button" class="term-button ${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id?'active':''}" data-period-choice="${esc(p.id)}" aria-pressed="${['cuaderno','calculos','competencias'].includes(STATE.tab)&&STATE.periodId===p.id}" aria-haspopup="menu" aria-expanded="false" title="Seleccionar ${esc(p.name)} · Clic derecho o segunda pulsación táctil: opciones · Mayús+F10">${esc(p.name)}</button><button type="button" class="term-edit" data-rename-period="${esc(p.id)}" aria-label="Gestionar ${esc(p.name)}" title="Renombrar, reordenar o eliminar ${esc(p.name)}">✎</button></span>`;
   const lastPeriod=periods.at(-1);
   // El último período y la evaluación final forman un mismo bloque visual,
   // también en el diseño móvil de dos columnas.
@@ -1383,18 +1385,21 @@ function refreshSessionProgress(){
  if(Number.isFinite(next))sessionProgressTimer=setTimeout(refreshSessionProgress,
   Math.min(2147483647,Math.max(1,next-now.getTime())));
 }
-function openSessionProgress(groupId){
+function openSessionProgress(groupId,periodId=null){
  const group=STATE.doc.groups.find(g=>g.id===groupId);
  if(!group)return;
  const p=groupSessionProgress(STATE.doc,groupId);
  const config=group.sessionCalendar||{};
  const summary=s=>'<p><strong>'+s.done+'/'+s.total+' sesiones</strong> · '+s.remaining+' restantes · '+s.cancelled+' canceladas o sustituidas · '+s.planned+' previstas inicialmente</p>';
+ const ordered=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
+ const requested=ordered.find(x=>x.id===periodId);
+ const selectedStats=requested&&ordered.length===3&&p.periods?.length===3?p.periods[ordered.indexOf(requested)]:null;
  const configButton=p.year?'<div class="tool-actions"><button type="button" class="btn small" id="session-calendar-config">Personalizar último día de clase y otras fechas</button><button type="button" class="btn small" id="session-exam-weeks">Semanas de exámenes</button></div>':'';
  const editable=p.sessions.filter(s=>s.kind!=='exam'&&(!s.exception||s.exception.type==='cancel'));
  const displayDate=d=>d.split('-').reverse().join('/');
  const options=editable.map(s=>'<option value="'+esc(s.date+'|'+s.slotId)+'">'+esc(displayDate(s.date)+' · '+s.start+'–'+s.end+(s.cancelled?' · Cancelada':''))+'</option>').join('');
  showInfo('Sesiones · '+group.subject+' · '+group.name,
-  (p.available?summary(p)+'<p class="subtitle">'+esc(displayDate(p.start)+' – '+displayDate(p.end))+
+  (p.available?(requested?'<h3>'+esc(requested.name)+'</h3>'+(selectedStats?summary(selectedStats):'<p>Configura los cortes de los tres trimestres para calcular este período.</p>')+'<h3>Total del curso</h3>':'')+summary(p)+'<p class="subtitle">'+esc(displayDate(p.start)+' – '+displayDate(p.end))+
    ' · '+p.weekly+' sesiones semanales. Las sesiones se dan por impartidas cuando termina su horario, salvo cancelación o sustitución.</p>'+
    (p.incomplete?'<p>El horario está incompleto: las cifras son provisionales.</p>':'')+
    (group.examWeeks?.length?'<p>'+p.excludedForExams+' clases excluidas por semanas de exámenes · '+p.examCount+' sesiones de examen incluidas.</p>':'')+
@@ -1418,26 +1423,31 @@ function openSessionProgress(groupId){
  const weeks=$('#session-exam-weeks',dialog);
  if(weeks)weeks.onclick=()=>{dialog.close();openExamWeeks(groupId);};
  const setup=$('#session-calendar-config',dialog);
- if(setup)setup.onclick=()=>{
-  dialog.close();
-  fieldsModal('Calendario del grupo',[
-   {id:'start',label:'Inicio específico (opcional)',type:'date',required:false,value:config.start||'',min:p.year.start,max:p.year.end},
-   {id:'end',label:'Último día de clase (opcional)',type:'date',required:false,value:config.end||'',min:p.year.start,max:p.year.end},
-   {id:'cut1',label:'Último día del primer trimestre',type:'date',required:false,value:config.cut1||'',min:p.year.start,max:p.year.end},
-   {id:'cut2',label:'Último día del segundo trimestre',type:'date',required:false,value:config.cut2||'',min:p.year.start,max:p.year.end}
-  ],v=>commit(d=>saveGroupSessionCalendar(d,groupId,v),'Configurar calendario del grupo'),
-  'Si dejas el inicio o el fin vacío, se usa el calendario general. Los dos cortes trimestrales son opcionales.');
- };
+ if(setup)setup.onclick=()=>{dialog.close();openSessionDates(groupId);};
+}
+function openSessionDates(groupId,periodId=null){
+ const group=STATE.doc.groups.find(g=>g.id===groupId);
+ const year=STATE.doc.planner?.years.find(y=>y.name===group?.course);
+ if(!group||!year)return toast('Configura primero el calendario del grupo.');
+ const config=group.sessionCalendar||{},period=STATE.doc.periods.find(p=>p.id===periodId);
+ const ordered=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
+ fieldsModal('Fechas del grupo'+(period?' · '+period.name:''),[
+  {id:'start',label:'Inicio específico (opcional)',type:'date',required:false,value:config.start||'',min:year.start,max:year.end},
+  {id:'cut1',label:'Último día de '+(ordered[0]?.name||'primer trimestre'),type:'date',required:false,value:config.cut1||'',min:year.start,max:year.end},
+  {id:'cut2',label:'Último día de '+(ordered[1]?.name||'segundo trimestre'),type:'date',required:false,value:config.cut2||'',min:year.start,max:year.end},
+  {id:'end',label:'Último día de clase (opcional)',type:'date',required:false,value:config.end||'',min:year.start,max:year.end}
+ ],v=>commit(d=>saveGroupSessionCalendar(d,groupId,v),'Configurar calendario del grupo'),
+ 'Los cortes delimitan tres trimestres consecutivos: modificar uno afecta también al siguiente. Si dejas inicio o fin vacío, se usa el calendario general. Los dos cortes son opcionales.');
 }
 
 
-function openExamWeeks(groupId){
+function openExamWeeks(groupId,periodId=null){
  const g=STATE.doc.groups.find(x=>x.id===groupId);
  const y=STATE.doc.planner?.years.find(x=>x.name===g?.course);
  if(!g||!y)return toast('Configura primero el calendario del grupo.');
  const periods=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
  const fmt=d=>d.split('-').reverse().join('/');
- const rows=periods.map(p=>{
+ const rows=periods.filter(p=>!periodId||p.id===periodId).map(p=>{
   const w=g.examWeeks?.find(x=>x.periodId===p.id);
   return '<div class="panel panel-pad"><strong>'+esc(p.name)+'</strong><p class="subtitle">'+
    (w?esc(fmt(w.start)+' – '+fmt(w.end)+(w.examDate?' · Examen: '+fmt(w.examDate)+' '+w.examStart+'–'+w.examEnd:' · Examen pendiente')):'Sin intervalo configurado')+
@@ -1458,18 +1468,116 @@ function openExamWeeks(groupId){
    {id:'examEnd',label:'Hora de fin del examen',type:'time',value:w?.examEnd||'',required:false}
   ],async v=>{
    await commit(d=>saveGroupExamWeek(d,groupId,p.id,v),'Semana de exámenes del grupo');
-   dialog.close();openExamWeeks(groupId);
+   dialog.close();openExamWeeks(groupId,periodId);
   },'El intervalo puede durar uno o varios días. Deja los tres campos de examen vacíos si aún no conoces la convocatoria. El examen manual cuenta una vez, incluso fuera del horario habitual.');
  });
  dialog.querySelectorAll('[data-exam-week-delete]').forEach(btn=>btn.onclick=async()=>{
   if(!window.confirm('¿Eliminar esta semana de exámenes? Se recuperará el cómputo ordinario de clases para esas fechas.'))return;
   btn.disabled=true;
-  try{await commit(d=>removeGroupExamWeek(d,groupId,btn.dataset.examWeekDelete),'Eliminar semana de exámenes');dialog.close();openExamWeeks(groupId);}
+  try{await commit(d=>removeGroupExamWeek(d,groupId,btn.dataset.examWeekDelete),'Eliminar semana de exámenes');dialog.close();openExamWeeks(groupId,periodId);}
   catch(e){fail(e);btn.disabled=false;}
  });
 }
 
+
+/** Menú contextual fuera de la barra con scroll. No sustituye el botón de
+ * gestión ni el doble clic; abrirlo no cambia el período ni las notas. */
+let periodMenu=null;
+function closePeriodMenu(restoreFocus=false){
+ if(!periodMenu)return;
+ const {menu,anchor,cleanup}=periodMenu;periodMenu=null;
+ cleanup();menu.remove();anchor.setAttribute('aria-expanded','false');anchor.removeAttribute('aria-controls');
+ if(restoreFocus&&anchor.isConnected)anchor.focus({preventScroll:true});
+}
+function openPeriodMenu(anchor){
+ const group=currentGroup(),periodId=anchor.dataset.periodChoice;
+ const period=STATE.doc?.periods.find(p=>p.id===periodId);
+ if(!group||!period)return;
+ if(periodMenu?.anchor===anchor){closePeriodMenu(true);return;}
+ closePeriodMenu();
+ const groupId=group.id,bookId=STATE.doc.id;
+ const year=STATE.doc.planner?.years.find(y=>y.name===group.course);
+ const sameContext=()=>STATE.doc?.id===bookId&&STATE.groupId===groupId&&STATE.doc.periods.some(p=>p.id===periodId);
+ const selectAnd=async(tab,action)=>{
+  await selectOrdinaryPeriod(periodId);
+  if(!sameContext()||STATE.periodId!==periodId)return;
+  STATE.tab=tab;STATE.studentPresentation=false;render();action?.();
+ };
+ const openMeeting=async()=>{
+  if(!year)return;
+  if(activeYear(STATE.doc).id!==year.id)await commit(d=>setActiveYear(d,year.id),'Seleccionar curso de sesiones de evaluación');
+  if(!sameContext())return;
+  const origins=originGroupOptions(STATE.doc,groupId);
+  if(origins.length){
+   // La vista de evaluación conserva la elección de tutorías/subgrupos.
+   STATE.evaluationWorkspaceTab='sesiones';STATE.tab='evaluaciones';render();
+   const section=[...root.querySelectorAll('[data-evaluation-section]')].find(n=>n.dataset.evaluationSection===periodId);
+   section?.scrollIntoView({block:'start'});
+  }else openGroupEvaluationSessionModal(STATE.doc,{fieldsModal,commit,fail},groupId,periodId);
+ };
+ const stats=()=>{
+  const s=periodClassStatistics(STATE.doc,groupId,periodId);
+  if(!s)return;
+  const mean=s.mean===null?'Sin notas':esc(formatGrade(s.mean,STATE.doc.settings))+' / 10';
+  showInfo('Estadísticas · '+period.name,'<p class="subtitle">'+esc(group.subject+' · '+group.name)+'</p>'+
+   '<p>Media: <strong>'+mean+'</strong></p><p>Aprobados: '+s.passed+' / '+s.total+'</p><p>Suspensos: '+s.failed+
+   ' · Con nota: '+s.graded+' / '+s.total+'</p><p class="hint">Las notas vacías no se cuentan en la media ni como suspensos.</p>');
+ };
+ const actions=[
+  ['Planificación',[
+   ['exam','Semana de exámenes',()=>openExamWeeks(groupId,periodId),!year],
+   ['dates','Fechas de la evaluación',()=>openSessionDates(groupId,periodId),!year],
+   ['progress','Progreso de sesiones',()=>openSessionProgress(groupId,periodId),!year],
+   ['meeting','Sesión de evaluación',openMeeting,!year]]],
+  ['Cuaderno',[
+   ['activity','Añadir actividad',()=>selectAnd('cuaderno',openAssessmentCreator)],
+   ['rules','Configurar cálculos',()=>selectAnd('calculos')],
+   ['stats','Estadísticas del grupo',stats]]],
+  ['Administración',[
+   ['manage','Gestionar evaluación (todos los grupos)',()=>managePeriodFromTab(periodId)]]]
+ ];
+ const menu=document.createElement('div');menu.id='period-context-menu';menu.className='period-context-menu';
+ menu.setAttribute('role','menu');menu.setAttribute('aria-label','Opciones de '+period.name);
+ menu.innerHTML='<div class="period-menu-heading"><strong>'+esc(period.name)+'</strong><small>'+esc(group.subject+' · '+group.name)+'</small></div>'+
+  actions.map(([label,items])=>'<div role="group" aria-label="'+esc(label)+'" class="period-menu-section"><span aria-hidden="true">'+esc(label)+'</span>'+
+   items.map(([id,label,,disabled])=>'<button type="button" role="menuitem" tabindex="-1" data-period-action="'+id+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>').join('')+'</div>').join('');
+ document.body.appendChild(menu);
+ anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',menu.id);
+ const enabled=()=>[...menu.querySelectorAll('button:not(:disabled)')];
+ const place=()=>{
+  const r=anchor.getBoundingClientRect(),v=window.visualViewport;
+  const left=v?.offsetLeft||0,top=v?.offsetTop||0,width=v?.width||window.innerWidth,height=v?.height||window.innerHeight;
+  menu.style.maxHeight=Math.max(80,height-16)+'px';
+  menu.style.left=Math.max(left+8,Math.min(r.left,left+width-menu.offsetWidth-8))+'px';
+  const below=r.bottom+menu.offsetHeight+8<=top+height;
+  menu.style.top=Math.max(top+8,Math.min(below?r.bottom+5:r.top-menu.offsetHeight-5,top+height-menu.offsetHeight-8))+'px';
+ };
+ const onOutside=e=>{if(!menu.contains(e.target)&&!anchor.contains(e.target))closePeriodMenu();};
+ const onKey=e=>{
+  if(e.key==='Escape'||e.key==='Tab'){if(e.key==='Escape')e.preventDefault();closePeriodMenu(true);return;}
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+  e.preventDefault();const items=enabled(),i=items.indexOf(document.activeElement);
+  items[e.key==='Home'?0:e.key==='End'?items.length-1:e.key==='ArrowDown'?(i+1)%items.length:(i<=0?items.length-1:i-1)]?.focus();
+ };
+ const onResize=()=>closePeriodMenu();
+ const onScroll=e=>{if(!menu.contains(e.target))closePeriodMenu();};
+ const cleanup=()=>{
+  document.removeEventListener('pointerdown',onOutside,true);menu.removeEventListener('keydown',onKey);
+  window.removeEventListener('resize',onResize);window.removeEventListener('scroll',onScroll,true);
+ };
+ periodMenu={menu,anchor,cleanup};
+ document.addEventListener('pointerdown',onOutside,true);menu.addEventListener('keydown',onKey);
+ window.addEventListener('resize',onResize);window.addEventListener('scroll',onScroll,true);
+ menu.querySelectorAll('[data-period-action]').forEach(button=>button.onclick=()=>{
+  const entry=actions.flatMap(x=>x[1]).find(x=>x[0]===button.dataset.periodAction);
+  closePeriodMenu(true);if(!entry||entry[3]||!sameContext())return;
+  try{Promise.resolve(entry[2]()).catch(fail);}catch(e){fail(e);}
+ });
+ place();enabled()[0]?.focus({preventScroll:true});
+}
+
 function render(){
+  closePeriodMenu();
   closeGradeInfo();
   if(!STATE.doc)return;
   ensurePlanner(STATE.doc);
@@ -2544,8 +2652,20 @@ function bindCommon(){
     input?.focus();input?.select();
   });
   document.querySelectorAll('[data-period-choice]').forEach(b=>{
-    b.onclick=()=>selectOrdinaryPeriod(b.dataset.periodChoice).catch(fail);
-    b.ondblclick=event=>{event.preventDefault();managePeriodFromTab(b.dataset.periodChoice);};
+    let pointerType='';
+    b.addEventListener('pointerdown',e=>{pointerType=e.pointerType;});
+    b.onclick=e=>{
+      const touch=e.pointerType==='touch'||e.pointerType==='pen'||pointerType==='touch'||pointerType==='pen';
+      pointerType='';
+      if(touch&&b.getAttribute('aria-pressed')==='true'){openPeriodMenu(b);return;}
+      if(!touch&&b.getAttribute('aria-pressed')==='true'){closePeriodMenu();return;}
+      selectOrdinaryPeriod(b.dataset.periodChoice).catch(fail);
+    };
+    b.oncontextmenu=event=>{event.preventDefault();openPeriodMenu(b);};
+    b.onkeydown=event=>{
+      if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();openPeriodMenu(b);}
+    };
+    b.ondblclick=event=>{event.preventDefault();if(!periodMenu)managePeriodFromTab(b.dataset.periodChoice);};
   });
   document.querySelectorAll('[data-notebook-evaluation-open]').forEach(button=>button.onclick=async()=>{
     const yearId=button.dataset.notebookEvaluationYear;
@@ -3319,7 +3439,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v223-dev');
+      const cache=await caches.open('cuaderno-docente-static-v224-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
