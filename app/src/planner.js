@@ -441,3 +441,20 @@ export function assertPlanner(doc){if(!doc.planner)return true;const p=doc.plann
  }
  return true;
 }
+
+/** Minimal, local-only interchange. Never serialise the notebook or group names. */
+export function palabraDiaCalendar(doc, generatedAt=new Date()){
+ const y=activeYear(doc);
+ const subjects={lat1:'Latín I',lat4:'Latín 4.º'};
+ const dates={};
+ for(const [key,subject] of Object.entries(subjects)){
+  const groups=new Set(doc.groups.filter(g=>g.course===y.name&&g.subject===subject).map(g=>g.id));
+  const days=[];
+  for(let date=y.start;date<=y.end;date=addDays(date,1)){
+   if(days.length>366)throw new Error('Curso académico demasiado largo.');
+   if(daySessions(y,date).some(s=>s.type==='class'&&groups.has(s.groupId)&&!['cancel','replace'].includes(s.exception?.type)))days.push(date);
+  }
+  dates[key]=days;
+ }
+ return {format:'palabra-del-dia-calendar',version:1,academicYear:y.name,start:y.start,end:y.end,generatedAt:generatedAt.toISOString(),dates};
+}
