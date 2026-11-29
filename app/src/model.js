@@ -1426,6 +1426,11 @@ export function removePeriod(doc,periodId){
     student.updatedAt=stamp;
   }
   for(const group of doc.groups){
+    if(group.examWeeks?.some(w=>w.periodId===periodId)){
+      group.examWeeks=group.examWeeks.filter(w=>w.periodId!==periodId);
+      if(!group.examWeeks.length)delete group.examWeeks;
+      group.updatedAt=stamp;
+    }
     if(!Object.hasOwn(group.itacaAttitudeConditions??{},periodId))continue;
     delete group.itacaAttitudeConditions[periodId];
     if(!Object.keys(group.itacaAttitudeConditions).length)delete group.itacaAttitudeConditions;

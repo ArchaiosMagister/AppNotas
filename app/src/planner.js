@@ -398,6 +398,7 @@ export function deletePlannerItem(doc,collection,id){if(!['events','tasks','holi
  doc.updatedAt=stamp();}
 const unique=a=>Array.isArray(a)&&a.every(x=>x&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length;
 export function assertPlanner(doc){
+ for(const g of doc.groups)if(g.examWeeks!==undefined)validateExamWeeks(doc,g.examWeeks);
  for(const g of doc.groups){const c=g.sessionCalendar;if(c===undefined)continue;
   if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['start','end','cut1','cut2'].includes(k)))throw new Error('Calendario de sesiones inválido.');
   for(const date of Object.values(c))isoDate(date);
@@ -460,7 +461,7 @@ export function palabraDiaCalendar(doc, generatedAt=new Date()){
   for(let date=y.start;date<=y.end;date=addDays(date,1)){
    if(daySessions(y,date).some(s=>{
     const group=groups.get(s.groupId);
-    return s.type==='class'&&group&&groupWithinSessionCalendar(group,date)&&!['cancel','replace'].includes(s.exception?.type);
+    return s.type==='class'&&group&&groupWithinSessionCalendar(group,date)&&!examWeekForDate(group,date)&&!['cancel','replace'].includes(s.exception?.type);
    }))days.push(date);
   }
   dates[key]=days;
@@ -474,6 +475,51 @@ export function groupWithinSessionCalendar(group,date){
  const c=group.sessionCalendar||{};
  return (!c.start||date>=c.start)&&(!c.end||date<=c.end);
 }
+
+/** Un intervalo por evaluación y grupo; la sesión propia es opcional y
+ * se cuenta una sola vez, sin requerir una franja del horario semanal. */
+export function examWeekForDate(group,date){
+ return (group.examWeeks||[]).find(w=>date>=w.start&&date<=w.end)||null;
+}
+function validateExamWeeks(doc,weeks){
+ if(!Array.isArray(weeks)||weeks.length>(doc.periods||[]).length)throw new Error('Semanas de exámenes inválidas.');
+ const ids=new Set();
+ for(const w of weeks){
+  if(!w||typeof w!=='object'||Array.isArray(w)||!doc.periods.some(p=>p.id===w.periodId)||ids.has(w.periodId)||
+   Object.keys(w).some(k=>!['periodId','start','end','examDate','examStart','examEnd'].includes(k)))throw new Error('Evaluación de exámenes inválida o duplicada.');
+  ids.add(w.periodId);
+  isoDate(w.start);isoDate(w.end);
+  if(w.start>w.end)throw new Error('El inicio de exámenes debe ser anterior o igual al final.');
+  if(w.examDate){
+   isoDate(w.examDate);
+   if(w.examDate<w.start||w.examDate>w.end)throw new Error('El examen propio debe estar dentro del intervalo.');
+   checkTime(w.examStart,w.examEnd);
+  }else if(w.examDate!==undefined||w.examStart!==undefined||w.examEnd!==undefined)throw new Error('Indica fecha, inicio y fin del examen, o deja los tres vacíos.');
+ }
+ const ordered=[...weeks].sort((a,b)=>a.start.localeCompare(b.start));
+ for(let i=1;i<ordered.length;i++)if(ordered[i].start<=ordered[i-1].end)throw new Error('Las semanas de exámenes de un grupo no pueden solaparse.');
+}
+export function saveGroupExamWeek(doc,groupId,periodId,config){
+ const g=doc.groups.find(g=>g.id===groupId),y=doc.planner?.years.find(x=>x.name===g?.course);
+ if(!g||!y||!doc.periods.some(p=>p.id===periodId))throw new Error('Grupo, calendario o evaluación inexistente.');
+ const w={periodId,start:isoDate(config.start),end:isoDate(config.end)};
+ if(!inYear(y,w.start)||!inYear(y,w.end)||!groupWithinSessionCalendar(g,w.start)||!groupWithinSessionCalendar(g,w.end))
+  throw new Error('El intervalo debe quedar dentro de las fechas de clase del grupo.');
+ if(config.examDate||config.examStart||config.examEnd){
+  w.examDate=isoDate(config.examDate);w.examStart=config.examStart;w.examEnd=config.examEnd;
+ }
+ const weeks=[...(g.examWeeks||[]).filter(x=>x.periodId!==periodId),w];
+ validateExamWeeks(doc,weeks);
+ g.examWeeks=weeks.sort((a,b)=>a.start.localeCompare(b.start));g.updatedAt=doc.updatedAt=stamp();
+}
+export function removeGroupExamWeek(doc,groupId,periodId){
+ const g=doc.groups.find(g=>g.id===groupId);
+ if(!g||!g.examWeeks?.some(w=>w.periodId===periodId))throw new Error('Semana de exámenes inexistente.');
+ g.examWeeks=g.examWeeks.filter(w=>w.periodId!==periodId);
+ if(!g.examWeeks.length)delete g.examWeeks;
+ g.updatedAt=doc.updatedAt=stamp();
+}
+
 /** Proyección por grupo, sobre las mismas sesiones y excepciones de la agenda.
  * No modifica la agenda, ni presupone que haya un diario de aula cumplimentado. */
 export function groupSessionProgress(doc,groupId,now=new Date()){
@@ -490,7 +536,16 @@ export function groupSessionProgress(doc,groupId,now=new Date()){
  const today=localToday(now);
  const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  const sessions=[];
+ let excludedForExams=0;
+ const elapsedAt=(date,end)=>date<today||(date===today&&end<=time);
  for(let date=start;date<=end;date=addDays(date,1)){
+  const week=examWeekForDate(group,date);
+  if(week){
+   excludedForExams+=daySessions(y,date).filter(s=>s.type==='class'&&s.groupId===groupId&&!['cancel','replace'].includes(s.exception?.type)).length;
+   if(week.examDate===date)sessions.push({date,slotId:null,start:week.examStart,end:week.examEnd,
+    exception:null,cancelled:false,done:elapsedAt(date,week.examEnd),kind:'exam',periodId:week.periodId});
+   continue;
+  }
   for(const s of daySessions(y,date)){
    if(s.type!=='class'||s.groupId!==groupId)continue;
    const cancelled=['cancel','replace'].includes(s.exception?.type);
@@ -506,7 +561,7 @@ export function groupSessionProgress(doc,groupId,now=new Date()){
  const periods=c.cut1&&c.cut2&&c.cut1>=start&&c.cut1<c.cut2&&c.cut2<end?
   [sessions.filter(s=>s.date<=c.cut1),sessions.filter(s=>s.date>c.cut1&&s.date<=c.cut2),sessions.filter(s=>s.date>c.cut2)].map(summarize):[];
  return {available:true,year:y,start,end,weekly,incomplete:Number.isInteger(group.weeklyHours)&&weekly<group.weeklyHours,
-  sessions,periods,...summarize(sessions)};
+  sessions,periods,excludedForExams,examCount:sessions.filter(s=>s.kind==='exam').length,...summarize(sessions)};
 }
 export function saveGroupSessionCalendar(doc,groupId,config){
  const g=doc.groups.find(g=>g.id===groupId),y=doc.planner?.years.find(x=>x.name===g?.course);
@@ -531,7 +586,7 @@ export function setGroupLastClassDay(doc,groupId,end){
 export function toggleGroupSessionCancellation(doc,groupId,date,slotId){
  const progress=groupSessionProgress(doc,groupId);
  const session=progress.sessions.find(s=>s.date===date&&s.slotId===slotId);
- if(!session)throw new Error('La sesión ya no está disponible.');
+ if(!session||session.kind==='exam')throw new Error('La sesión no se puede cancelar aquí. Edita la semana de exámenes si procede.');
  if(session.exception&&session.exception.type!=='cancel')
   throw new Error('Edita el cambio de hora o la sustitución desde la agenda.');
  const planner=doc.planner,previous=planner.activeYearId;
