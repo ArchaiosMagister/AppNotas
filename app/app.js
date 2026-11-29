@@ -1353,12 +1353,35 @@ function sessionProgressBadge(group,detail=false){
  const p=groupSessionProgress(STATE.doc,group.id);
  return '<span class="session-progress-badge" data-session-progress="'+esc(group.id)+'" data-session-detail="'+(detail?'yes':'no')+'">'+sessionProgressMarkup(p,detail)+'</span>';
 }
+let sessionProgressTimer;
+function stopSessionProgressRefresh(){
+ clearTimeout(sessionProgressTimer);sessionProgressTimer=undefined;
+}
 function refreshSessionProgress(){
- if(!STATE.doc)return;
- root.querySelectorAll('[data-session-progress]').forEach(el=>{
-  const html=sessionProgressMarkup(groupSessionProgress(STATE.doc,el.dataset.sessionProgress),el.dataset.sessionDetail==='yes');
+ stopSessionProgressRefresh();
+ if(!STATE.doc||document.hidden)return;
+ const badges=root.querySelectorAll('[data-session-progress]');
+ if(!badges.length)return;
+ const now=new Date(),byGroup=new Map();
+ let next=Infinity;
+ badges.forEach(el=>{
+  const id=el.dataset.sessionProgress;
+  if(!byGroup.has(id)){
+   const progress=groupSessionProgress(STATE.doc,id,now);
+   byGroup.set(id,progress);
+   for(const session of progress.sessions){
+    if(session.cancelled||session.done)continue;
+    const end=new Date(session.date+'T'+session.end+':00').getTime();
+    if(end>now.getTime())next=Math.min(next,end);
+   }
+  }
+  const html=sessionProgressMarkup(byGroup.get(id),el.dataset.sessionDetail==='yes');
   if(el.innerHTML!==html)el.innerHTML=html;
  });
+ // Una sola alarma local para el próximo fin de clase; sin sondeos
+ // periódicos, llamadas de red ni activación del service worker.
+ if(Number.isFinite(next))sessionProgressTimer=setTimeout(refreshSessionProgress,
+  Math.min(2147483647,Math.max(1,next-now.getTime())));
 }
 function openSessionProgress(groupId){
  const group=STATE.doc.groups.find(g=>g.id===groupId);
@@ -1482,6 +1505,7 @@ function render(){
 </div>${hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderAcademicQuickNav():''}${hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderPeriodButtons():''}<div id="tab-content">${!hasGroup&&STATE.tab!=='ajustes'&&STATE.tab!=='rubricas'&&STATE.tab!=='curriculo'&&STATE.tab!=='planificador'&&STATE.tab!=='evaluaciones'&&STATE.tab!=='extraescolares'?`<section class="panel panel-pad no-group-state"><h2>No hay grupos de ${esc(subjectLabel)}</h2><p>Selecciona otro grupo o crea uno nuevo para esta asignatura. No se mezclarán las calificaciones de materias distintas.</p>${STATE.level==='legacy'?'<p>Clasifica primero el grupo anterior para utilizarlo en uno de los cursos disponibles.</p>':'<button class="btn primary" id="new-group-empty">+ Crear primer grupo</button>'}</section>`:STATE.tab==='cuaderno'?renderNotebook():STATE.tab==='planificador'?renderPlanner(STATE.doc,STATE):STATE.tab==='evaluaciones'?renderEvaluationWorkspace(STATE.doc,STATE):STATE.tab==='extraescolares'?renderExtracurricular(STATE.doc,esc):STATE.tab==='alumno'?renderStudentView():STATE.tab==='final'?renderFinalEvaluation():STATE.tab==='calculos'?renderRules():STATE.tab==='rubricas'?renderRubrics():STATE.tab==='competencias'?renderCompetencies():STATE.tab==='curriculo'?renderCurriculum():renderSettings()}</div></div></div></main></div>`;
   bindCommon();
   $('#open-session-progress')?.addEventListener('click',()=>openSessionProgress(STATE.groupId));
+  refreshSessionProgress();
   paintDropboxStatus();
   wirePwaButtons();
   updatePortableStatus();
@@ -1589,9 +1613,11 @@ window.addEventListener('scroll',positionGradeInfo,true);
 window.addEventListener('resize',positionGradeInfo);
 window.visualViewport?.addEventListener('scroll',positionGradeInfo);
 window.visualViewport?.addEventListener('resize',positionGradeInfo);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)closeGradeInfo();else refreshSessionProgress();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){closeGradeInfo();stopSessionProgressRefresh();}
+ else refreshSessionProgress();
+});
 window.addEventListener('focus',refreshSessionProgress);
-window.setInterval(()=>{if(!document.hidden)refreshSessionProgress();},60000);
 
 function renderNotebook(){
   const assessments=allAssessments(),students=allStudents(),originOptions=originGroupOptions(STATE.doc,STATE.groupId);
