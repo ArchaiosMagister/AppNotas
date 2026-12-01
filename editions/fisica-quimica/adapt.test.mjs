@@ -28,7 +28,7 @@ test('adaptación compatible con fuentes actuales, sin compartir base ni caché'
  const out=adaptSources(original,COURSES,COLORS);
  assert.match(out['src/storage.js'],/appnotas-fq-v1/);
  assert.match(out['src/dropbox-config.js'],/dropboxConfigured=\(\)=>false/);
- assert.match(out['sw.js'],/appnotas-fq-static-v001/);
+ assert.match(out['sw.js'],/appnotas-fq-static-v002/);
  assert.doesNotMatch(out['sw.js'],/lat4\.pdf/);
  assert.doesNotMatch(out['app.js'],/matching\.length>2\?/);
  assert.match(out['app.js'],/renderFqNavigation\(\{/);

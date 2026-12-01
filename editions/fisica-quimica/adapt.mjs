@@ -38,7 +38,8 @@ export const COURSES={
     "subjects": [
       "Física",
       "Química",
-      "Ciencias Generales"
+      "Ciencias Generales",
+      "El Trabajo Experimental en Física y Química"
     ]
   }
 };
@@ -54,7 +55,8 @@ export const COLORS={
   "1bach:Física y Química I": "#365C9F",
   "2bach:Física": "#326BBD",
   "2bach:Química": "#B47724",
-  "2bach:Ciencias Generales": "#7D62A5"
+  "2bach:Ciencias Generales": "#7D62A5",
+  "2bach:El Trabajo Experimental en Física y Química": "#137A6F"
 };
 export function adaptSources(input,courses,colors) {
  const result={...input};
@@ -72,30 +74,31 @@ export function adaptSources(input,courses,colors) {
    return s;
  });
  change("app.js",s=>{
-   s="import {navigation as renderFqNavigation,nextClassName} from './src/fq-navigation.js';\n"+s;
+   s="import {navigation as renderFqNavigation,nextClassName} from './src/fq-navigation.js';\nimport {bindParallelTools} from './src/fq-parallel-ui.js';\n"+s;
    s=replaceOnce(s,"STATE.subject=group?group.subject:'Latín I';","STATE.subject=group?group.subject:'Física y Química 3.º';","default selección");
    s=replaceOnce(s,"available.find(x=>x.level==='1bach'&&x.subject==='Latín I')","available.find(x=>x.level==='3eso'&&x.subject==='Física y Química 3.º')","selección inicial");
    s=replaceOnce(s,"STATE.level=selected?.level||'1bach';STATE.subject=selected?.subject||'Latín I';","STATE.level=selected?.level||'3eso';STATE.subject=selected?.subject||'Física y Química 3.º';","reserva selección");
    s=replaceBetween(s,'    <div class="course-switch" role="group"','  </div>\n  <div class="actions class-more-actions">','    ${renderFqNavigation({choices:courseChoices,level:STATE.level,subject:STATE.subject,groupId:STATE.groupId,matching,students:STATE.doc.students,esc,progress:sessionProgressBadge})}\n',"selector clases");
-   s=replaceOnce(s,"  $('#new-group').onclick=()=>{","  document.querySelectorAll('[data-fq-create]').forEach(b=>b.onclick=()=>$('#new-group')?.click());\n  $('#new-group').onclick=()=>{","acceso crear");
+   s=replaceOnce(s,"  $('#new-group').onclick=()=>{","  document.querySelectorAll('[data-fq-create]').forEach(b=>b.onclick=()=>$('#new-group')?.click());\n  bindParallelTools({root,dialog,esc,state:STATE,commit,fieldsModal,showInfo,groupsForSubject,selectedAcademicCourse,render,toast,catalog:COURSE_SUBJECTS,fail});\n  $('#new-group').onclick=()=>{","acceso crear");
    s=replaceOnce(s,"label:'Nombre del grupo de la asignatura',value:'Grupo A'","label:'Nombre del grupo de clase',value:nextClassName(boundLevel,groupsForSubject(),COURSE_SUBJECTS)","sugerir letra");
    s=replaceOnce(s,"El grupo se verá bajo su materia y podrá reunir alumnos de varias tutorías.","Cada clase tiene su propia lista de alumnos, actividades y notas. Puedes crear también un grupo mixto cuando sea necesario.","texto crear");
    s=replaceOnce(s,"  STATE.groupId=groupsForSubject()[0]?.id||null;\n  render();","  STATE.groupId=groupsForSubject()[0]?.id||null;STATE.studentId=null;\n  if(STATE.tab==='alumno')STATE.tab='cuaderno';\n  render();","cambio materia seguro");
    s=s.replaceAll("STATE.groupId=groupId;STATE.competencyVersion='auto';","STATE.groupId=groupId;STATE.competencyVersion='auto';STATE.studentId=null;if(STATE.tab==='alumno')STATE.tab='cuaderno';");
    s=s.replaceAll("Latín · Griego · Evaluación","Física · Química · Evaluación").replaceAll("<strong>AppNotas</strong><small>Cuaderno docente</small>","<strong>AppNotas</strong><small>Física y Química</small>").replaceAll("SCHOLA MARMOREA","FÍSICA Y QUÍMICA").replaceAll("CuadernoDocente-","AppNotas-FQ-");
-   s=s.replaceAll("cuaderno-docente-static-v230-dev","appnotas-fq-static-v001").replaceAll(/,'\.\/data\/curriculos\/[^']+\.pdf'/g,"");
-   s=replaceOnce(s,"'./src/official-competencies.js'];","'./src/official-competencies.js','./src/fq-navigation.js'];","diagnóstico PWA");
+   s=s.replaceAll("cuaderno-docente-static-v230-dev","appnotas-fq-static-v002").replaceAll(/,'\.\/data\/curriculos\/[^']+\.pdf'/g,"");
+   s=replaceOnce(s,"'./src/official-competencies.js'];","'./src/official-competencies.js','./src/fq-navigation.js','./src/fq-parallel.js','./src/fq-parallel-ui.js'];","diagnóstico PWA");
    return s;
  });
  change("src/storage.js",s=>replaceOnce(s,"const DB_NAME='cuaderno-docente-v1';","const DB_NAME='appnotas-fq-v1';","base aislada"));
  change("src/dropbox-config.js",s=>`// Edición independiente: no usa la aplicación OAuth ni el fichero de Clásicas.\nexport const DROPBOX_CLIENT_ID='';\nexport const DROPBOX_ORIGIN='';\nexport const DROPBOX_TEST_ORIGIN='';\nexport const DROPBOX_TEST_PATH='/appnotas-fq-pruebas.json';\nexport const DROPBOX_PRODUCTION_PATH='/appnotas-fq-cifrado.json';\nexport const DROPBOX_PRODUCTION_ENABLED=false;\nexport const dropboxConfigured=()=>false;\nexport const isDropboxTest=()=>false;\nexport const dropboxFilePath=()=>DROPBOX_PRODUCTION_PATH;\nexport const validDropboxRedirect=()=>false;\n`);
  change("src/curriculum-data.js",()=>`// No se publican currículos de Clásicas ni transcripciones no verificadas.\nexport const CURRICULA=Object.freeze({});\n`);
  change("sw.js",s=>{
-   s=s.replaceAll("cuaderno-docente-static-v230-dev","appnotas-fq-static-v001").replaceAll("cuaderno-docente-static-","appnotas-fq-static-").replaceAll(/,'\.\/data\/curriculos\/[^']+\.pdf'/g,"");
-   return replaceOnce(s,"'./src/official-competencies.js'];","'./src/official-competencies.js','./src/fq-navigation.js'];","precache nuevo selector");
+   s=s.replaceAll("cuaderno-docente-static-v230-dev","appnotas-fq-static-v002").replaceAll("cuaderno-docente-static-","appnotas-fq-static-").replaceAll(/,'\.\/data\/curriculos\/[^']+\.pdf'/g,"");
+   return replaceOnce(s,"'./src/official-competencies.js'];","'./src/official-competencies.js','./src/fq-navigation.js','./src/fq-parallel.js','./src/fq-parallel-ui.js'];","precache nuevo selector");
  });
  change("manifest.webmanifest",s=>{const j=JSON.parse(s);j.name="AppNotas · Física y Química";j.short_name="AppNotas FQ";j.description="Cuaderno docente de Física y Química";j.id="./appnotas-fq";return JSON.stringify(j,null,2)+"\n";});
  change("index.html",s=>s.replaceAll("CuadernoDocente · v1.0 · Tabularium","AppNotas · Física y Química · Desarrollo").replaceAll('content="Cuaderno"','content="AppNotas FQ"').replaceAll("<strong>CuadernoDocente</strong>","<strong>AppNotas · Física y Química</strong>"));
  change("styles.css",s=>s+`\n/* Edición FQ: los grupos son botones permanentes, no un desplegable. */\n.fq-navigation{display:grid;gap:.45rem;min-width:0;width:100%}.fq-label{font-size:.72rem;font-weight:700;letter-spacing:.045em;text-transform:uppercase;opacity:.8}.fq-stages,.fq-subjects,.fq-groups{display:flex;flex-wrap:wrap;gap:.45rem;align-items:stretch}.fq-stage,.fq-group{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;min-height:44px;min-width:92px;gap:.18rem}.fq-stage small,.fq-group small{font-size:.72rem;opacity:.8}.fq-stage[aria-pressed=true],.fq-subject[aria-pressed=true],.fq-group[aria-pressed=true]{border:2px solid var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.fq-subject,.fq-add{min-height:44px}.fq-empty{align-self:center;opacity:.75}.fq-group:focus-visible,.fq-stage:focus-visible,.fq-subject:focus-visible,.fq-add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:600px){.fq-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.fq-stage{min-width:0;padding:.4rem!important}.fq-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fq-group{min-width:0}.fq-subjects .btn{white-space:normal;text-align:left}}\n`);
+ result['styles.css']+='\n.fq-tools{display:flex;flex-wrap:wrap;gap:.45rem}.fq-target{display:flex;align-items:center;gap:.4rem;padding:.45rem}.fq-tools .btn{min-height:44px}\n';
  return result;
 }

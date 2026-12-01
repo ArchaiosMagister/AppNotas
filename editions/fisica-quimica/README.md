@@ -22,3 +22,6 @@ Salida: dist-fq. Para inspección local, servir por HTTP en un puerto independie
 - Integrar currículos versionados y sus conexiones, revisar las excepciones de ortografía/etimología, configuración de evaluación genérica y exportaciones específicas de Clásicas.
 - Copia de configuración y actividades entre grupos paralelos sin alumnos ni notas, vista de curso y estadísticas comparativas, importación de listas por clase, opciones de asignación de alumnado mixto.
 - Validar modelo y pruebas de regresión, aislamiento de almacenamiento y PWA, identidad gráfica e iconos. Preparar proyecto Cloudflare independiente solo después de comprobarlo.
+
+## R0.2 — operaciones de grupos paralelos
+Creación masiva, réplica de actividades originales y configuración a grupos sin configuración previa, importación CSV por clases, comparativa por curso con media y aprobados de Ítaca. Operaciones atómicas por clon validado. Se reutilizan las rúbricas de la biblioteca; no se copian configuración final, condiciones Ítaca, excepciones individuales, alumnos ni notas. Catálogo incorpora El Trabajo Experimental en Física y Química. Ver FUENTES-CURRICULARES.md. CI exclusivo de la rama; no despliega. Pendientes: currículo completo, nivel competencial en comparativa, pruebas navegador, identidad e iconos, sincronización propia.
