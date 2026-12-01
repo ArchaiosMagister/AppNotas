@@ -13,11 +13,9 @@ test('modo alumno comparte el color de cada categoría en vista agrupada y lista
   const end=js.indexOf('function bindStudentView(){',start);
   assert(start>=0&&end>start);
   const view=js.slice(start,end);
-  assert(view.includes('<div class="student-category student-category-tinted" data-column-category="${esc(c.id)}">'));
-  assert(view.includes('<div class="student-assessment-block student-category-tinted" data-column-category="${esc(a.categoryId)}">'));
-  assert(view.includes("mode==='category'?categories.map("));
-  assert(view.includes("ordered.map(a=>renderActivity(a,categories.find("));
-  assert(view.includes('ordered.filter(a=>a.categoryId===c.id).map(a=>renderActivity(a))'));
+  assert(view.includes('<div class="student-summary-category student-category-tinted" data-column-category="${esc(c.id)}">'));
+  assert(view.includes('categoryGrade(doc,student.id,c.id,groupId,p.id)'));
+  assert(!view.includes('renderActivities'));
   assert(!view.includes('style="--category-color:'));
   assert(!view.includes('setCategoryColumnColor('),'El visor no modifica los colores del modelo');
   assert(!view.includes('setGrade('),'El visor no altera las calificaciones');

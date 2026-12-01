@@ -34,20 +34,18 @@ test('la nota Ítaca se obtiene del cálculo central y respeta umbrales, excepci
   assertModel(doc);
 });
 
-test('visor muestra la media original primero y a su derecha Ítaca mediante el mismo renderizador docente',async()=>{
+test('visor solo muestra categorías; Ítaca y media académica siguen en el cuaderno',async()=>{
   const [js,css,sw]=await Promise.all(['app.js','styles.css','sw.js']
     .map(path=>readFile(new URL('../'+path,import.meta.url),'utf8')));
   const start=js.indexOf('function renderStudentView(){');
   const end=js.indexOf('function bindStudentView(){',start);
   assert(start>=0&&end>start);
   const view=js.slice(start,end);
-  const header=view.slice(view.indexOf('<div class="student-period-grades">'),view.indexOf('${warnings.length?',view.indexOf('<div class="student-period-grades">')));
   assert(view.includes('id="student-period-select"'));
-  assert(header.includes("'academic','Media académica'"));
-  assert(header.includes("'itaca','Nota Ítaca'"));
-  assert(header.includes('gradeChip(overallGrade(STATE.doc,student.id,STATE.groupId,p.id))'));
-  assert(header.includes('itacaChip(STATE.doc,student.id,STATE.groupId,p.id)'));
-  assert(header.indexOf("'academic'")<header.indexOf("'itaca'"));
+  assert(!view.includes("'academic','Media académica'"));
+  assert(!view.includes("'itaca','Nota Ítaca'"));
+  assert(view.includes('categoryGrade(doc,student.id,c.id,groupId,p.id)'));
+  assert(js.includes('itacaChip('),'La nota Ítaca sigue disponible en el cuaderno');
   assert(!view.includes('setItacaStudentRule('));
   assert(!view.includes('setItacaGroupRule('));
   assert(!view.includes('commit('));

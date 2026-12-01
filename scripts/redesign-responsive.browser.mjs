@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertStudentLayout} from './student-layout-check.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
@@ -91,7 +92,9 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  }
  await page.locator('#notebook-density').selectOption('compact');
  await page.locator('#notebook-zoom-in').click();await page.locator('#notebook-zoom-out').click();
- await page.locator('.grade-table tbody [data-view-student]').first().click();await page.locator('[data-student-section="evolution"] > summary').click();await page.locator('.redesign-evolution-item').first().waitFor();assert.equal(await page.locator('.redesign-evolution-item').count(),3);await page.screenshot({path:out+'/'+name+'-student.png'});
+ await page.locator('.grade-table tbody [data-view-student]').first().click();
+ await assertStudentLayout(page,name+' ficha de alumno');
+ await page.screenshot({path:out+'/'+name+'-student.png'});
  await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();await page.locator('#notebook-density').waitFor();assert.equal(await page.locator('#notebook-density').inputValue(),'compact');assert.deepEqual(await page.locator(gradeSelector).allTextContents(),values);const nextPeriod=await page.locator('[data-period-choice]').nth(1).getAttribute('data-period-choice');
  await page.locator('[data-period-choice]').nth(1).click();
  await page.waitForFunction(id=>document.querySelector('[data-period-choice][aria-pressed="true"]')?.dataset.periodChoice===id,nextPeriod);
@@ -219,6 +222,9 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  await detailPage.locator('[data-course-subject="Materia de prueba"]').click();
  await results.waitFor();assert.equal(await results.locator('[data-specific-grade] .key-level-badge strong').innerText(),'2');
  await auditCompetencyGeometry();
+ await detailPage.locator('[data-academic-quick="alumno"]').click();
+ await detailPage.locator('[data-open-student]').first().click();
+ await assertStudentLayout(detailPage,name+' ficha con competencia personalizada larga');
  assert.deepEqual(errors,[]);console.log(name+': official, key and custom competency results centered, 44 px badges, uniform 92 px columns, safe scrolling, all themes passed');
  }finally{await detailsContext.close();}
  }finally{await browser.close();}

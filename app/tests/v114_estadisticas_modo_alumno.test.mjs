@@ -43,11 +43,11 @@ test('v1.14: ficha individual dispone de siguiente/anterior sin mostrar otros no
   assert.match(css,/\.student-focus \.toolbar,\.student-focus \.tabs,\.student-focus \.headrow\{display:none\}/);
 });
 
-test('v1.14: ficha reutiliza las reglas originales de cálculo y conserva NP/ortografía/rúbrica',()=>{
-  for(const signature of ['overallGrade(', 'categoryGrade(', 'finalGrade(', 'effectiveAssessmentScore(', 'orthographyPenalty(', 'grade.notSubmitted?', 'rubricId', 'normalizedScore(']){
-    assert(studentView.includes(signature), signature);
-  }
-  assert.match(studentView,/NP · No presentado/);
+test('v1.14: ficha resumida reutiliza las reglas originales sin actividades ni notas globales',()=>{
+  for(const signature of ['categoryGrade(', 'competencyGrade(', 'keyCompetencyResults(', 'competencyArithmeticMean('])assert(studentView.includes(signature),signature);
+  for(const removed of ['renderActivities','renderRubricBreakdown','Evaluación final del curso','Nota Ítaca','Media académica'])assert(!studentView.includes(removed),removed);
+  assert(app.includes('e.originalNotSubmitted?'));
+  assert(app.includes('NP · No presentado'));
 });
 
 test('v1.14: navegación del modo alumno es estrictamente visual',()=>{

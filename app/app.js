@@ -166,9 +166,8 @@ const savedStudentActivityOrders=()=>{try{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
   return Object.fromEntries(Object.entries(raw).filter(([id,mode])=>id.length<150&&STUDENT_ACTIVITY_SORT_MODES.includes(mode)).slice(0,200));
 }catch{return {};}};
-const STUDENT_ACTIVITY_SORT_OPTIONS=[['category','Por categoría'],['column','Orden del cuaderno'],['alphabetical','Nombre de actividad (A–Z)'],['reverse','Últimas actividades primero']];
 
-const STATE={evaluationWorkspaceTab:'sesiones',plannerMode:'week',plannerDate:localToday(),plannerEventRequest:null,theme:savedTheme(),notebookZoom:savedNotebookZoom(),navCollapsed:savedNavigation(),studentSort:savedStudentSort(),studentPlainSort:savedStudentPlainSort(),studentActivityOrders:savedStudentActivityOrders(),studentPeriodId:null,studentSections:new Set(),competencyResultsView:'specific',studentPresentation:false,db:null,doc:null,key:null,salt:null,envelope:null,groupId:null,periodId:null,level:null,subject:null,tab:'cuaderno',studentId:null,curriculumVersion:'2022',competencyVersion:'auto',curriculumSection:'competencias',curriculumCompetence:'all',curriculumQuery:'',saveQueue:Promise.resolve(),mutationQueue:Promise.resolve(),pending:0,failedEnvelope:null,history:emptyHistory(),saving:0,saveError:null,reloadProbe:null,recovery:null,exportReceipt:null};
+const STATE={evaluationWorkspaceTab:'sesiones',plannerMode:'week',plannerDate:localToday(),plannerEventRequest:null,theme:savedTheme(),notebookZoom:savedNotebookZoom(),navCollapsed:savedNavigation(),studentSort:savedStudentSort(),studentPlainSort:savedStudentPlainSort(),studentPeriodId:null,competencyResultsView:'specific',studentPresentation:false,db:null,doc:null,key:null,salt:null,envelope:null,groupId:null,periodId:null,level:null,subject:null,tab:'cuaderno',studentId:null,curriculumVersion:'2022',competencyVersion:'auto',curriculumSection:'competencias',curriculumCompetence:'all',curriculumQuery:'',saveQueue:Promise.resolve(),mutationQueue:Promise.resolve(),pending:0,failedEnvelope:null,history:emptyHistory(),saving:0,saveError:null,reloadProbe:null,recovery:null,exportReceipt:null};
 const periodPreferences=createPeriodPreferenceStore({state:STATE});
 let periodGroup=null,periodBook=null,preferenceError=false,preferenceSyncState='';
 let deferredPeriod=false,deferredRender=false,refreshTimer=null;
@@ -1905,7 +1904,7 @@ function specificCompetencyGridValue(student,comp,label,groupId,periodId){
 function keyCompetencyDetail(result){
   return `<p>Media aritmética sin ponderación de las competencias específicas vinculadas que tienen nota. Se convierte al nivel 1–4 sin redondeo previo.</p>
     <p>${result.evaluated} de ${result.total} competencias vinculadas evaluadas. ${result.grade===null?'Sin evidencias.':`Media interna: <strong>${esc(competencySourceGrade(result.grade))} / 10</strong> · Nivel ${result.level}.`}</p>
-    <ul class="student-competency-list">${result.evidence.map(ce=>`<li><span>${esc(ce.code)} · ${esc(ce.title)}</span>${competencyLevelChip(ce.grade)}</li>`).join('')}</ul>
+    <ul class="student-competency-list competency-evidence-list">${result.evidence.map(ce=>`<li><span class="competency-evidence-label">${esc(ce.code)} · ${esc(ce.title)}</span><span class="competency-evidence-score">${keyCompetencyLevelChip(ce.grade)}${ce.grade===null?'':`<small>${esc(competencySourceGrade(ce.grade))} / 10</small>`}</span></li>`).join('')}</ul>
     <p class="hint">${esc(result.source)}${result.sourcePdf?` · <a href="${esc(result.sourcePdf)}" target="_blank" rel="noopener noreferrer">Consultar fuente normativa</a>`:''}</p>`;
 }
 function competencyViewSelector(){
@@ -2198,8 +2197,10 @@ function openRubricGrade(studentId,assessmentId){
   refresh();dialog.showModal();form.querySelector('[data-rating-id]')?.focus();
 }
 
-function studentGradeButton(key,label,score){
-  return `<button type="button" class="student-grade-button" data-student-explanation="${esc(key)}" aria-description="Abre el desglose del cálculo" title="Ver cálculo"><span>${esc(label)}</span><strong class="student-score">${score}</strong><span aria-hidden="true">ⓘ</span></button>`;
+function studentGradeButton(key,label,score,fullLabel=label){
+  const contents=`<span class="student-grade-label">${esc(label)}</span><span class="student-score">${score}</span>`;
+  return key?`<button type="button" class="student-grade-button student-summary-row" data-student-explanation="${esc(key)}" aria-label="${esc(fullLabel)} · Ver cálculo" title="${esc(fullLabel)}">${contents}</button>`
+    :`<div class="student-summary-row" title="${esc(fullLabel)}">${contents}</div>`;
 }
 
 function studentCompetencies(){
@@ -2207,7 +2208,7 @@ function studentCompetencies(){
   const catalog=officialCompetenciesForGroup(currentGroup(),competencyVersion);
   const official=(catalog?.competencias??[]).map(ce=>({
     id:linkedOfficialCompetency(doc,groupId,ce.key)?.id,
-    title:ce.code+' · '+ce.enunciado
+    code:ce.code,title:ce.code+' · '+ce.enunciado
   }));
   const custom=groupCompetencies(doc,groupId).filter(c=>!c.curriculumKey||!catalog?.competencias.some(ce=>ce.key===c.curriculumKey)).map(c=>({id:c.id,title:c.name+(c.curriculumKey?' · Otra versión curricular':'')}));
   const all=[...official,...custom];
@@ -2293,7 +2294,13 @@ function explainStudentGrade(student,key){
   const entries=calculationBreakdown(doc,student.id,groupId,periodId);
   if(key.startsWith('category:')){
     const entry=entries.find(e=>e.categoryId===key.slice('category:'.length));
-    if(entry)showInfo('Cómo se calcula '+entry.category,studentCategoryEvidence(entry)+studentRoundingNote());
+    if(entry){
+      const shared=doc.assessments.filter(a=>a.groupId===groupId&&a.periodId===periodId&&a.categoryId===entry.categoryId).flatMap(a=>{
+        const observation=getGradeObservation(doc,student.id,a.id);
+        return observation?.visibleToStudent?[`<div class="student-assessment-observation"><strong>${esc(a.name)}</strong><p>${esc(observation.text)}</p></div>`]:[];
+      }).join('');
+      showInfo('Cómo se calcula '+entry.category,studentCategoryEvidence(entry)+studentRoundingNote()+shared);
+    }
     return;
   }
   if(key.startsWith('key:')){
@@ -2310,6 +2317,11 @@ function explainStudentGrade(student,key){
         return entry?studentCategoryEvidence(entry,{useLabel:`Peso relativo ${studentEvidenceNumber(link.weight)}`}):'';
       }).join('')||'<p class="hint">Esta competencia no tiene categorías vinculadas en esta evaluación.</p>'}`;
   };
+  if(key.startsWith('competency-definition:')){
+    const comp=all.find(c=>c.code===key.slice('competency-definition:'.length));
+    if(comp)showInfo(comp.title,'<p>Sin evidencias en esta evaluación.</p>');
+    return;
+  }
   if(key==='competency-mean'){
     const evaluated=forMean.filter(c=>c.id&&competencyGrade(doc,student.id,c.id,groupId,periodId)!==null);
     showInfo('Cómo se calcula la media de competencias',
@@ -2331,70 +2343,20 @@ function renderStudentView(){
   const position=students.findIndex(s=>s.id===student.id);
   const previous=students[position-1],next=students[position+1];
   const periods=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
-  const renderRubricBreakdown=(assessment,grade)=>{
-    if(!assessment.rubricId||!grade?.rubricRatings||grade.notSubmitted||grade.pendingJustified)return '';
-    const rubric=STATE.doc.rubrics.find(r=>r.id===assessment.rubricId);
-    if(!rubric)return '';
-    return `<details class="student-rubric-breakdown"><summary>Desglose de rúbrica · ${esc(rubric.name)} (${rubric.criteria.length} criterios)</summary><div class="student-rubric-items">${rubric.criteria.map(criterion=>{
-      const rating=grade.rubricRatings.find(r=>r.criterionId===criterion.id);
-      const level=criterion.levels?.find(l=>l.score===rating?.score);
-      return `<details class="student-rubric-item"><summary><span>${esc(criterion.name)}</span><strong>${esc(rawFmt(rating?.score))} / ${esc(rawFmt(criterion.maxScore))}</strong></summary><div class="student-rubric-item-body"><span class="hint">Peso relativo: ${esc(criterion.weight)}</span>${level?`<p><strong>${esc(level.label)}</strong></p>${level.description?`<p>${esc(level.description)}</p>`:''}`:''}</div></details>`;
-    }).join('')}</div></details>`;
-  };
-  const renderActivity=(a,categoryName='')=>{
-    const observation=getGradeObservation(STATE.doc,student.id,a.id);
-    const visibleObservation=observation?.visibleToStudent?`<details class="student-assessment-observation"><summary>Observación del profesor</summary><p>${esc(observation.text)}</p></details>`:'';
-    const grade=STATE.doc.grades.find(g=>g.studentId===student.id&&g.assessmentId===a.id);
-    const effective=grade?effectiveAssessmentScore(STATE.doc,a,grade):null;
-    const orthography=a.orthography?.enabled&&grade;
-    const shown=!grade?'Sin calificar':grade.pendingJustified?'<span class="aj-badge">AJ · Ausencia justificada pendiente</span>':grade.notSubmitted?'<span class="np-badge">NP · No presentado</span>':orthography
-      ?`${gradeChip(effective)}<small class="student-original">(${esc(rawFmt(grade.score))} /${esc(rawFmt(a.maxScore))})${grade.orthographyFaults?` · ${grade.orthographyDelivered?'✓ Entregadas':`−${esc(penaltyFmt(orthographyPenalty(a,grade)))} por ${grade.orthographyFaults} faltas`}`:''}${a.greekEtymologyBonusEnabled&&grade.greekEtymologyBonus?` · etimología +${esc(rawFmt(grade.greekEtymologyBonus))}${greekEtymologyBonusApplied(STATE.doc,a,grade)===0?' (no computa)':''}`:''}</small>`
-      :a.rubricId?`${gradeChip(recordedScore(STATE.doc,a,grade))} /10 (rúbrica)`
-      :a.convertToTen&&a.maxScore!==10?`${gradeChip(normalizedScore(grade.score,a.maxScore,true))}<small class="student-original">(${esc(rawFmt(grade.score))} /${esc(rawFmt(a.maxScore))})</small>`
-      :a.maxScore===10?gradeChip(grade.score):`<span class="student-raw">${esc(rawFmt(grade.score))} /${esc(rawFmt(a.maxScore))}</span>`;
-    return `<div class="student-assessment-block student-category-tinted" data-column-category="${esc(a.categoryId)}"><div class="student-assessment"><span>${esc(a.name)}${categoryName?`<small class="student-activity-category">${esc(categoryName)}</small>`:''}</span><strong>${shown}</strong></div>${renderRubricBreakdown(a,grade)}${visibleObservation}</div>`;
-  };
   const doc=STATE.doc,groupId=STATE.groupId;
   const p=doc.periods.find(period=>period.id===STATE.studentPeriodId)??currentPeriod();
   STATE.studentPeriodId=p.id;
   const categories=effectiveCategories(doc,groupId,p.id);
-  const activities=doc.assessments.filter(a=>a.groupId===groupId&&a.periodId===p.id);
-  const activityIds=new Set(activities.map(a=>a.id));
-  const grades=doc.grades.filter(g=>g.studentId===student.id&&activityIds.has(g.assessmentId));
-  const pending=grades.filter(g=>g.pendingJustified).length;
-  const notSubmitted=grades.filter(g=>g.notSubmitted).length;
-  const warnings=periodCalculationWarnings(doc,student.id,groupId,p.id)
-    .map(warning=>warning.replace(' Activa la conversión de esa actividad.',''));
-  if(pending)warnings.push(pending===1?'Hay 1 ausencia justificada pendiente.':`Hay ${pending} ausencias justificadas pendientes.`);
-  if(notSubmitted)warnings.push(notSubmitted===1?'Hay 1 actividad marcada como «No presentado».':`Hay ${notSubmitted} actividades marcadas como «No presentado».`);
-  const itacaRule=itacaStudentRule(doc,student.id,p.id);
-  const itacaBlock=(itacaRule==='general'?itacaGroupRule(doc,groupId):itacaRule)==='none'
-    ?null:itacaAttitudeBlock(doc,student.id,groupId,p.id);
-  if(itacaBlock&&overallGrade(doc,student.id,groupId,p.id)!==null)warnings.push('Ítaca toma la parte entera de la media académica. '+itacaBlock);
-  const mode=STATE.studentActivityOrders[p.id]||'category';
-  const renderActivities=()=>{
-    const ordered=sortStudentPeriodActivities(doc,groupId,p.id,mode);
-    const content=mode==='category'?categories.map(c=>`<div class="student-category student-category-tinted" data-column-category="${esc(c.id)}"><div class="cardline">${studentGradeButton('category:'+c.id,c.name,gradeChip(categoryGrade(doc,student.id,c.id,groupId,p.id)))}</div>${ordered.filter(a=>a.categoryId===c.id).map(a=>renderActivity(a)).join('')||'<p class="hint">Sin actividades en esta categoría.</p>'}</div>`).join('')
-      :`<div class="student-activity-list">${ordered.map(a=>renderActivity(a,categories.find(c=>c.id===a.categoryId)?.name||'')).join('')||'<p class="hint">Sin actividades en esta evaluación.</p>'}</div>`;
-    return `<div class="student-period-body">${presenting?'':`<label class="student-period-order-label">Orden de las actividades<select data-student-period-order="${esc(p.id)}" aria-label="Orden de actividades de ${esc(p.name)}">${STUDENT_ACTIVITY_SORT_OPTIONS.map(([key,label])=>opt(key,label,mode)).join('')}</select></label>`}${content}</div>`;
-  };
-  const {all,forMean,officialMean}=studentCompetencies();
+  const {all,forMean}=studentCompetencies();
   const average=competencyArithmeticMean(doc,student.id,forMean.map(c=>c.id).filter(Boolean),groupId,p.id);
-  const section=(id,label,body,extra='')=>`<details class="panel panel-pad student-section ${extra}" data-student-section="${esc(id)}" ${STATE.studentSections.has(id)?'open':''}><summary>${esc(label)}</summary><div class="student-section-body">${body}</div></details>`;
-  const competencies=section('specific','Competencias específicas',`
-    ${all.length?`<ul class="student-competency-list">${all.map(c=>{
-      const score=c.id?competencyGrade(doc,student.id,c.id,groupId,p.id):null;
-      return `<li>${c.id?studentGradeButton('competency:'+c.id,c.title,competencyLevelChip(score)):
-        `<span>${esc(c.title)}</span> ${competencyLevelChip(null)}`}</li>`;
-    }).join('')}</ul><div>${studentGradeButton('competency-mean','Media aritmética de competencias',competencyLevelChip(average))}</div>
-    <p class="hint">Cada competencia ${officialMean?'oficial ':''}evaluada cuenta por igual en la media. El nivel 1 indica la mayor adquisición.</p>`:'<p class="hint">Este grupo todavía no tiene competencias.</p>'}
-  `,'student-competencies');
+  const section=(id,label,body)=>`<section class="panel panel-pad student-summary-card" data-student-section="${esc(id)}"><h3>${esc(label)}</h3><div class="student-summary-list">${body}</div></section>`;
+  const categorySection=section('categories','Notas por categorías',categories.map(c=>`<div class="student-summary-category student-category-tinted" data-column-category="${esc(c.id)}">${studentGradeButton('category:'+c.id,c.name,gradeChip(categoryGrade(doc,student.id,c.id,groupId,p.id)))}</div>`).join('')||'<p class="hint">Sin categorías.</p>');
+  const competencies=section('specific','Competencias específicas',all.length?`${all.map(c=>{
+    const score=c.id?competencyGrade(doc,student.id,c.id,groupId,p.id):null;
+    return studentGradeButton(c.id?'competency:'+c.id:'competency-definition:'+c.code,c.code||c.title,keyCompetencyLevelChip(score),c.title);
+  }).join('')}${studentGradeButton('competency-mean','Media aritmética de competencias',`<span class="student-mean-value">${keyCompetencyLevelChip(average)}${average===null?'':`<small>${esc(competencySourceGrade(average))} / 10</small>`}</span>`)}`:'<p class="hint">No hay competencias configuradas.</p>');
   const keyResults=keyCompetencyResults(doc,student.id,groupId,p.id);
-  const keySection=section('key','Competencias clave',keyResults.length?`<p class="hint">Contribución de la materia · escala 1–4</p><ul class="student-competency-list">${keyResults.map(r=>`<li>${studentGradeButton('key:'+r.code,r.code+' · '+r.name,keyCompetencyLevelChip(r.grade))}<small class="hint">${r.evaluated}/${r.total} CE evaluadas</small></li>`).join('')}</ul>`:'<p class="hint">No hay conexiones curriculares verificadas para este grupo.</p>','student-competencies');
-  const categorySection=section('categories','Medias por categorías',categories.map(c=>studentGradeButton('category:'+c.id,c.name,gradeChip(categoryGrade(doc,student.id,c.id,groupId,p.id)))).join('')||'<p class="hint">Sin categorías.</p>');
-  const rubricSection=section('rubrics','Rúbricas',activities.filter(a=>a.rubricId).map(a=>renderActivity(a,categories.find(c=>c.id===a.categoryId)?.name||'')).join('')||'<p class="hint">No hay rúbricas en esta evaluación.</p>');
-  const observations=activities.flatMap(a=>{const observation=getGradeObservation(doc,student.id,a.id);return observation?.visibleToStudent?[`<p><strong>${esc(a.name)}</strong> · ${esc(observation.text)}</p>`]:[];}).join('');
-  const notesSection=section('notes','Observaciones e incidencias',`${warnings.length?`<ul class="student-period-warnings">${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${observations}${!warnings.length&&!observations?'<p class="hint">Sin incidencias ni observaciones visibles.</p>':''}`);
+  const keySection=section('key','Competencias clave',keyResults.length?keyResults.map(r=>studentGradeButton('key:'+r.code,r.code,keyCompetencyLevelChip(r.grade),r.code+' · '+r.name)).join(''):'<p class="hint">No hay conexiones curriculares verificadas para este grupo.</p>');
   const teachingControls=`<div class="student-navigation" role="group" aria-label="Cambiar de alumno"><button class="btn" type="button" id="previous-student" ${previous?'':'disabled'} aria-label="Alumno anterior">← Anterior</button><span class="student-position">${position+1} de ${students.length}</span><button class="btn" type="button" id="next-student" ${next?'':'disabled'} aria-label="Alumno siguiente">Siguiente →</button></div><div class="student-view-actions"><button class="btn" type="button" id="hide-student">Volver al listado</button><button class="btn primary" type="button" id="present-student">Mostrar al alumno</button></div>`;
   return `<section class="panel panel-pad student-privacy">
     <div class="student-detail-head">
@@ -2403,24 +2365,13 @@ function renderStudentView(){
     </div>
     <div class="student-view-options">
       <label>Evaluación <select id="student-period-select">${periods.map(period=>opt(period.id,period.name,p.id)).join('')}</select></label>
-      <button class="btn" type="button" id="toggle-student-sections">Abrir/cerrar todos los apartados</button>
+      <span class="student-summary-scale">Categorías /10 · Competencias 1–4</span>
     </div>
   </section>
-  <section class="panel panel-pad student-period" data-student-period="${esc(p.id)}">
-
-    <div class="student-period-grades">
-      ${studentGradeButton('academic','Media académica',gradeChip(overallGrade(STATE.doc,student.id,STATE.groupId,p.id))+' / 10')}
-      ${studentGradeButton('itaca','Nota Ítaca',itacaChip(STATE.doc,student.id,STATE.groupId,p.id))}
-    </div>
-    ${warnings.length?'<p class="hint">Consulta las incidencias de esta evaluación en su apartado.</p>':''}
-    ${section('evolution','Evolución por evaluaciones',`<div class="redesign-evolution"><div class="redesign-evolution-grid">${periods.map(term=>`<div class="redesign-evolution-item"><small>${esc(term.name)}</small>${gradeChip(overallGrade(STATE.doc,student.id,groupId,term.id))}</div>`).join('')}</div></div>`)}
+  <section class="student-period student-summary-grid" data-student-period="${esc(p.id)}">
     ${categorySection}
-    ${section('activities','Actividades y calificaciones',renderActivities())}
-    ${rubricSection}
     ${competencies}
     ${keySection}
-    ${notesSection}
-    ${section('final','Evaluación final del curso',studentGradeButton('final','Evaluación final del curso',gradeChip(finalGrade(doc,student.id,groupId))+' / 10'),'student-final-summary')}
   </section>`;
 }
 function bindStudentView(){
@@ -2429,20 +2380,6 @@ function bindStudentView(){
     render();
     $('#student-period-select')?.focus({preventScroll:true});
   });
-  const sections=[...root.querySelectorAll('[data-student-section]')];
-  const toggle=$('#toggle-student-sections');
-  const updateToggle=()=>{if(toggle)toggle.textContent=sections.every(el=>el.open)?'Cerrar todo':'Abrir todo';};
-  sections.forEach(el=>el.addEventListener('toggle',()=>{
-    if(!el.isConnected)return;
-    if(el.open)STATE.studentSections.add(el.dataset.studentSection);else STATE.studentSections.delete(el.dataset.studentSection);
-    updateToggle();
-  }));
-  toggle?.addEventListener('click',()=>{
-    const open=!sections.every(el=>el.open);
-    sections.forEach(el=>{el.open=open;if(open)STATE.studentSections.add(el.dataset.studentSection);else STATE.studentSections.delete(el.dataset.studentSection);});
-    updateToggle();
-  });
-  updateToggle();
   root.querySelectorAll('[data-student-explanation]').forEach(button=>button.addEventListener('click',()=>{
     const student=STATE.doc.students.find(s=>s.id===STATE.studentId&&s.groupId===STATE.groupId);
     if(student)explainStudentGrade(student,button.dataset.studentExplanation);
@@ -2451,7 +2388,7 @@ function bindStudentView(){
     if(dialog.open)dialog.close();
     dialog.replaceChildren();
     $('#toast')?.classList.add('hidden');
-    STATE.studentSections.clear();
+    
     STATE.studentPresentation=true;
     render();
     window.scrollTo(0,0);
@@ -2459,24 +2396,16 @@ function bindStudentView(){
   });
   $('#exit-student-presentation')?.addEventListener('click',()=>{
     dialog.replaceChildren();
-    STATE.studentSections.clear();
+    
     STATE.studentPresentation=false;
     STATE.tab='alumno';
     render();
     ($('#present-student')??$('#student-list-heading'))?.focus({preventScroll:true});
   });
   if(STATE.studentPresentation)return;
-  document.querySelectorAll('[data-student-period-order]').forEach(select=>select.addEventListener('change',()=>{
-    if(!STUDENT_ACTIVITY_SORT_MODES.includes(select.value))return;
-    STATE.studentActivityOrders[select.dataset.studentPeriodOrder]=select.value;
-    try{localStorage.setItem('cuaderno-docente-student-activity-orders',JSON.stringify(STATE.studentActivityOrders));}catch{}
-    const x=window.scrollX,y=window.scrollY;
-    render();
-    window.scrollTo(x,y);
-  }));
   const selectStudent=id=>{
     if(!allStudents().some(student=>student.id===id))return;
-    if(!STATE.studentId){STATE.studentPeriodId=STATE.periodId;STATE.studentSections.clear();}
+    if(!STATE.studentId){STATE.studentPeriodId=STATE.periodId;}
     STATE.studentId=id;render();
     $('#student-view-title')?.focus({preventScroll:true});
   };
@@ -3236,7 +3165,7 @@ function bindNotebook(){
   document.querySelectorAll('[data-itaca-student]').forEach(button=>button.onclick=()=>openItacaStudentRule(button.dataset.itacaStudent));
   $('#copy-structure')?.addEventListener('click',openCopyActivities);
   $('#schedule-exam')?.addEventListener('click',()=>openPlannerExam());
-  document.querySelectorAll('[data-view-student]').forEach(b=>b.onclick=()=>{STATE.studentId=b.dataset.viewStudent;STATE.studentPeriodId=STATE.periodId;STATE.studentSections.clear();STATE.tab='alumno';render();});
+  document.querySelectorAll('[data-view-student]').forEach(b=>b.onclick=()=>{STATE.studentId=b.dataset.viewStudent;STATE.studentPeriodId=STATE.periodId;STATE.tab='alumno';render();});
   document.querySelectorAll('[data-edit-student]').forEach(b=>b.onclick=()=>openStudentTools(b.dataset.editStudent));
   document.querySelectorAll('[data-observation-student]').forEach(b=>b.onclick=()=>openGradeObservation(b.dataset.observationStudent,b.dataset.observationAssessment));
   document.querySelectorAll('[data-grade-cell-actions-student]').forEach(b=>b.onclick=()=>openGradeCellActions(b.dataset.gradeCellActionsStudent,b.dataset.gradeCellActionsAssessment));
@@ -3515,7 +3444,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v226-dev');
+      const cache=await caches.open('cuaderno-docente-static-v227-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
