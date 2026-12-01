@@ -4606,3 +4606,23 @@ html[data-theme="oled"] .grade-info-popover{background:#090909;border-color:#6b7
 .period-menu-section button:hover,.period-menu-section button:focus-visible{background:color-mix(in srgb,var(--accent) 12%,var(--surface));outline:2px solid var(--accent);outline-offset:-2px}
 .period-menu-section button:disabled{opacity:.45;cursor:default}
 .term-button[data-period-choice]{touch-action:manipulation;-webkit-touch-callout:none}
+
+/* Ficha de alumno: apartados independientes y resultados competenciales derivados. */
+.comp-view-selector{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0}
+.comp-view-selector [aria-pressed="true"]{font-weight:700;outline:2px solid var(--accent);outline-offset:-2px}
+.student-period>.student-section{margin:0;min-width:0;width:100%;box-sizing:border-box}
+.student-section>summary{cursor:pointer;min-height:44px;display:list-item;font-weight:650;line-height:1.45;padding:.55rem .1rem;overflow-wrap:anywhere}
+.student-section-body{display:grid;gap:.7rem;min-width:0;padding:.5rem 0}
+.student-section .student-grade-button{width:100%;min-width:0;overflow-wrap:anywhere}
+.student-section .student-competency-list li{flex-wrap:wrap;gap:.35rem}
+.key-grade-button{display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:0;color:inherit;font:inherit;cursor:pointer;width:100%;min-height:44px;padding:.25rem}
+.key-grade-button:focus-visible{outline:2px solid var(--accent)}
+.key-grade-button small{font-size:.75rem}
+@media(max-width:540px){.student-section{padding:.75rem!important}.student-section-body{gap:.5rem}.student-view-options{flex-wrap:wrap}.student-section .student-grade-button{white-space:normal}}
+
+.key-level-badge.competency-level-badge{min-width:42px;width:42px;max-width:42px;height:40px;min-height:40px;justify-content:center;padding:.3rem;box-sizing:border-box}
+.student-section .key-level-badge{flex:none}
+.student-section .student-grade-button>span:first-child{min-width:0;overflow-wrap:anywhere}
+.student-section>.student-section-body>.student-period-body{min-width:0}
+.student-period[data-student-period]{display:grid;gap:.75rem;max-width:100%;margin-inline:auto}
+.student-section.student-final-summary{max-width:100%;margin:0}

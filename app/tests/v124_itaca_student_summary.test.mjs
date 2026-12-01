@@ -41,7 +41,7 @@ test('visor muestra la media original primero y a su derecha Ítaca mediante el 
   const end=js.indexOf('function bindStudentView(){',start);
   assert(start>=0&&end>start);
   const view=js.slice(start,end);
-  const header=view.slice(view.indexOf('<div class="student-period-grades">'),view.indexOf('${warnings.length?'));
+  const header=view.slice(view.indexOf('<div class="student-period-grades">'),view.indexOf('${warnings.length?',view.indexOf('<div class="student-period-grades">')));
   assert(view.includes('id="student-period-select"'));
   assert(header.includes("'academic','Media académica'"));
   assert(header.includes("'itaca','Nota Ítaca'"));

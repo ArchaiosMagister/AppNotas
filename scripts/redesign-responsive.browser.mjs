@@ -91,7 +91,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  }
  await page.locator('#notebook-density').selectOption('compact');
  await page.locator('#notebook-zoom-in').click();await page.locator('#notebook-zoom-out').click();
- await page.locator('.grade-table tbody [data-view-student]').first().click();await page.locator('.redesign-evolution-item').first().waitFor();assert.equal(await page.locator('.redesign-evolution-item').count(),3);await page.screenshot({path:out+'/'+name+'-student.png'});
+ await page.locator('.grade-table tbody [data-view-student]').first().click();await page.locator('[data-student-section="evolution"] > summary').click();await page.locator('.redesign-evolution-item').first().waitFor();assert.equal(await page.locator('.redesign-evolution-item').count(),3);await page.screenshot({path:out+'/'+name+'-student.png'});
  await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();await page.locator('#notebook-density').waitFor();assert.equal(await page.locator('#notebook-density').inputValue(),'compact');assert.deepEqual(await page.locator(gradeSelector).allTextContents(),values);const nextPeriod=await page.locator('[data-period-choice]').nth(1).getAttribute('data-period-choice');
  await page.locator('[data-period-choice]').nth(1).click();
  await page.waitForFunction(id=>document.querySelector('[data-period-choice][aria-pressed="true"]')?.dataset.periodChoice===id,nextPeriod);
@@ -198,6 +198,21 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
   if(await detailPage.locator('.header-tools').getAttribute('open')!==null)await detailPage.locator('#close-header-tools').click();
   await auditCompetencyGeometry();await detailPage.screenshot({path:out+'/'+name+'-competencias-'+theme+'.png'});
  }
+ await detailPage.locator('[data-comp-view="key"]').click();
+ const keyTable=detailPage.locator('.competency-results-table');
+ assert.equal(await keyTable.locator('[data-key-definition]').count(),8);
+ const row=keyTable.locator('tbody tr').filter({hasText:'Alumno ficticio'});
+ assert.equal(await row.locator('[data-key-grade="STEM"] .key-level-badge strong').innerText(),'1');
+ assert.equal(await row.locator('[data-key-grade="CCL"] .key-level-badge strong').innerText(),'4');
+ assert.equal(await row.locator('[data-key-grade="CE"] .grade-empty').innerText(),'—');
+ await row.locator('[data-key-grade="CCL"]').click();
+ assert.match(await detailPage.locator('#modal').innerText(),/2 de 4 competencias vinculadas evaluadas/);
+ await detailPage.locator('#modal #close-info').click();
+ await keyTable.locator('[data-key-definition="STEM"]').click();
+ assert.match(await detailPage.locator('#modal').innerText(),/Decreto 107\/2022/);
+ await detailPage.locator('#modal #close-info').click();
+ assert(await detailPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3));
+ await detailPage.locator('[data-comp-view="specific"]').click();
  await detailPage.locator('[data-course-subject="Materia de prueba"]').click();
  await results.waitFor();assert(await results.getByText('7,00 / 10',{exact:true}).isVisible());
  await auditCompetencyGeometry();

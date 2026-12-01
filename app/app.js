@@ -12,7 +12,7 @@ import {emptyHistory,recordChange,stepHistory} from './src/history.js';
 import {previewRubric,validateRubricDraft} from './src/rubric-ui.js';
 import {RELOAD_PROBE_KEY,makeReloadProbe,evaluateReloadProbe} from './src/diagnostics.js';
 import {CURRICULA} from './src/curriculum-data.js';
-import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,curriculumCompetenciesWithCriteria} from './src/official-competencies.js';
+import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency,curriculumCompetenciesWithCriteria,keyCompetencyDefinitions,keyCompetencyResults} from './src/official-competencies.js';
 import {ensurePlanner,localToday,activeYear,setActiveYear,addAcademicYear,groupSessionProgress,saveGroupSessionCalendar,setGroupLastClassDay,toggleGroupSessionCancellation,saveGroupExamWeek,removeGroupExamWeek} from './src/planner.js';
 import {renderPlanner,bindPlanner} from './src/planner-ui.js';
 import {renderEvaluationWorkspace,bindEvaluationWorkspace} from './src/evaluation-workspace.js';
@@ -168,7 +168,7 @@ const savedStudentActivityOrders=()=>{try{
 }catch{return {};}};
 const STUDENT_ACTIVITY_SORT_OPTIONS=[['category','Por categoría'],['column','Orden del cuaderno'],['alphabetical','Nombre de actividad (A–Z)'],['reverse','Últimas actividades primero']];
 
-const STATE={evaluationWorkspaceTab:'sesiones',plannerMode:'week',plannerDate:localToday(),plannerEventRequest:null,theme:savedTheme(),notebookZoom:savedNotebookZoom(),navCollapsed:savedNavigation(),studentSort:savedStudentSort(),studentPlainSort:savedStudentPlainSort(),studentActivityOrders:savedStudentActivityOrders(),studentPeriodId:null,studentFull:false,studentPresentation:false,db:null,doc:null,key:null,salt:null,envelope:null,groupId:null,periodId:null,level:null,subject:null,tab:'cuaderno',studentId:null,curriculumVersion:'2022',competencyVersion:'auto',curriculumSection:'competencias',curriculumCompetence:'all',curriculumQuery:'',saveQueue:Promise.resolve(),mutationQueue:Promise.resolve(),pending:0,failedEnvelope:null,history:emptyHistory(),saving:0,saveError:null,reloadProbe:null,recovery:null,exportReceipt:null};
+const STATE={evaluationWorkspaceTab:'sesiones',plannerMode:'week',plannerDate:localToday(),plannerEventRequest:null,theme:savedTheme(),notebookZoom:savedNotebookZoom(),navCollapsed:savedNavigation(),studentSort:savedStudentSort(),studentPlainSort:savedStudentPlainSort(),studentActivityOrders:savedStudentActivityOrders(),studentPeriodId:null,studentSections:new Set(),competencyResultsView:'specific',studentPresentation:false,db:null,doc:null,key:null,salt:null,envelope:null,groupId:null,periodId:null,level:null,subject:null,tab:'cuaderno',studentId:null,curriculumVersion:'2022',competencyVersion:'auto',curriculumSection:'competencias',curriculumCompetence:'all',curriculumQuery:'',saveQueue:Promise.resolve(),mutationQueue:Promise.resolve(),pending:0,failedEnvelope:null,history:emptyHistory(),saving:0,saveError:null,reloadProbe:null,recovery:null,exportReceipt:null};
 const periodPreferences=createPeriodPreferenceStore({state:STATE});
 let periodGroup=null,periodBook=null,preferenceError=false,preferenceSyncState='';
 let deferredPeriod=false,deferredRender=false,refreshTimer=null;
@@ -1883,8 +1883,33 @@ function renderRules(){
   const individualCount=STATE.doc.individualCategoryRules.filter(r=>r.periodId===STATE.periodId&&STATE.doc.students.some(s=>s.id===r.studentId&&s.groupId===STATE.groupId)).length;
   return `<div class="grid-two"><section class="panel panel-pad"><div class="section-title-row"><h2>Porcentajes y reglas</h2><div class="tool-actions"><button class="btn small primary" id="individual-rules">Reglas por alumno${individualCount?` (${individualCount})`:``}</button><button class="btn small" id="new-category">+ Categoría</button></div></div><p class="subtitle"><strong>${esc(currentGroup().name)} · ${esc(currentPeriod().name)}</strong>. Elige aquí qué categorías evalúas en esta materia y evaluación. Cada período puede usar un conjunto distinto, con porcentajes y reglas propios. ${profile?'Configuración personalizada':'Se aplican las categorías predeterminadas'}.</p><p class="hint">Cada categoría conserva su color en todas las evaluaciones donde se utilice. Retirar una categoría solo la oculta en esta evaluación; no borra nada de otros períodos.</p><div class="period-category-picker" role="group" aria-label="Categorías disponibles para esta evaluación"><label>Añadir categoría existente <select id="category-to-enable" ${unusedCategories.length?'':'disabled'}><option value="">Seleccionar categoría</option>${unusedCategories.map(c=>opt(c.id,c.name,'')).join('')}</select></label><button type="button" class="btn small" id="enable-category" ${unusedCategories.length?'':'disabled'}>Activar en esta evaluación</button></div>${categories.map(c=>`<div class="rule-row"><div><div class="category-header"><div class="rule-title class-stat-heading">${esc(c.name)} ${classStatButton('category',c.id,c.name)}</div><button class="btn small category-delete" type="button" data-delete-category="${esc(c.id)}" title="Retirar solo de esta evaluación si no tiene actividades o reglas asociadas">Retirar</button></div><div class="hint">${c.rule==='weighted_mean'?'Usa pesos de actividades':'Porcentaje en esta evaluación'}</div><label class="category-color-control">Color de columnas <input type="color" data-category-color="${esc(c.id)}" value="${esc(categoryColumnColor(STATE.doc,c.id))}" aria-label="Color de las actividades de ${esc(c.name)}" title="Aplicar color a las columnas de esta categoría"/></label><button type="button" class="category-color-reset" data-category-color-reset="${esc(c.id)}" ${c.columnColor?'':'disabled'} >Color predeterminado</button></div><label><span class="visually-hidden">Porcentaje de ${esc(c.name)}</span><input class="number-field" type="number" data-periodweight="${esc(c.id)}" min="0" max="100" step="any" value="${esc(c.weight)}"/> %</label><label><span class="visually-hidden">Regla de ${esc(c.name)}</span><select data-periodrule="${esc(c.id)}">${Object.entries(RULE_LABELS).map(([key,label])=>opt(key,label,c.rule)).join('')}</select></label><label class="best-n-box ${c.rule==='best_n'?'':'hidden'}">Mejores <input type="number" class="number-field" data-bestcount="${esc(c.id)}" min="1" max="100" step="1" value="${esc(c.bestCount??2)}"/></label></div>`).join('')}<div class="sum-line ${Math.abs(sum-100)>1e-8?'bad':''}">Total del periodo: ${sum} % ${Math.abs(sum-100)>1e-8?'— ajusta hasta llegar al 100 %':'✓'}</div><div class="settings-actions"><button class="btn small" id="reset-rules">Restablecer porcentajes y reglas</button><label>Copiar de <select id="source-period"><option value="">Selecciona periodo</option>${[...STATE.doc.periods].sort((a,b)=>a.order-b.order).filter(x=>x.id!==STATE.periodId).map(x=>opt(x.id,x.name,'')).join('')}</select></label><button class="btn small" id="copy-rules">Copiar categorías y reglas</button></div></section><section class="panel panel-pad"><h2>Cómo se calcula</h2><p>Cada actividad se convierte a 0–10 cuando está activada la conversión. Una nota bruta superior a 10 bloquea los cálculos dependientes hasta corregir la escala. Solo se utilizan las actividades evaluadas; una casilla vacía no es un cero.</p><p>Las excepciones individuales permiten usar siempre la media, obligarla cuando un NP computa como cero o sustituir por el último examen. AJ (ausencia justificada pendiente) queda fuera del cálculo; la nota previa se conserva al activar y desactivar AJ.</p><p>La media ponderada usa los pesos individuales de las actividades. La regla «N mejores» elige las N mayores notas normalizadas; si hay menos, utiliza las disponibles.</p><div class="section-note"><strong>Recuperaciones.</strong> Una recuperación enlazada sustituye la evidencia original si eliges «sustituir siempre», o cuenta solo si mejora su nota con «conservar la mayor». Nunca se suma como segundo examen. Una actividad posterior sin nota no puede considerarse la «última» para activar la regla condicional; en ese caso se usa la media de las evaluadas.</div><p class="note">Los porcentajes deben sumar 100. Una categoría sin evidencias se excluye y el peso de las evaluadas se redistribuye. Las competencias se calculan con sus propios vínculos.</p></section></div>`;
 }
+function keyCompetencyLevelChip(score){
+  const level=competencyAcquisitionLevel(score);
+  if(level===null)return '<span class="grade-empty" aria-label="Sin evidencias">—</span>';
+  const label=competencyAcquisitionLabel(score);
+  return `<span class="competency-level-badge key-level-badge competency-level-${level}" aria-label="Nivel ${level}: ${esc(label)}" title="${esc(label)}"><strong>${level}</strong></span>`;
+}
+function keyCompetencyDetail(result){
+  return `<p>Media aritmética sin ponderación de las competencias específicas vinculadas que tienen nota. Se convierte al nivel 1–4 sin redondeo previo.</p>
+    <p>${result.evaluated} de ${result.total} competencias vinculadas evaluadas. ${result.grade===null?'Sin evidencias.':`Media interna: <strong>${esc(competencySourceGrade(result.grade))} / 10</strong> · Nivel ${result.level}.`}</p>
+    <ul class="student-competency-list">${result.evidence.map(ce=>`<li><span>${esc(ce.code)} · ${esc(ce.title)}</span>${competencyLevelChip(ce.grade)}</li>`).join('')}</ul>
+    <p class="hint">${esc(result.source)}${result.sourcePdf?` · <a href="${esc(result.sourcePdf)}" target="_blank" rel="noopener noreferrer">Consultar fuente normativa</a>`:''}</p>`;
+}
+function competencyViewSelector(){
+  return `<div class="comp-view-selector" role="group" aria-label="Tipo de competencias"><button type="button" class="btn" data-comp-view="specific" aria-pressed="${STATE.competencyResultsView!=='key'}">Específicas</button><button type="button" class="btn" data-comp-view="key" aria-pressed="${STATE.competencyResultsView==='key'}">Clave</button></div>`;
+}
+function renderKeyCompetencies(group){
+  const defs=keyCompetencyDefinitions(group),students=allStudents();
+  return `<section class="panel panel-pad"><h2>Competencias clave · ${esc(group.subject)}</h2><p class="subtitle">Contribución de la materia · ${esc(currentPeriod()?.name||'')}</p>${competencyViewSelector()}
+    ${defs.length?`<p class="hint">Nivel de adquisición 1–4. Media real de las competencias específicas oficiales de la normativa aplicable; no altera la nota de la materia.</p><p class="hint">${esc(defs[0].source)}. Las competencias personalizadas y las vinculaciones de otras versiones quedan fuera del cálculo.</p>
+    <div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${defs.map(def=>`<th scope="col"><button type="button" class="btn small" data-key-definition="${esc(def.code)}" title="${esc(def.name)}">${esc(def.code)}</button></th>`).join('')}</tr></thead><tbody>
+    ${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${keyCompetencyResults(STATE.doc,st.id,group.id,STATE.periodId).map(r=>`<td><button class="key-grade-button" type="button" data-key-grade="${esc(r.code)}" data-key-student="${esc(st.id)}" aria-label="${esc(r.name)}: ${r.level??'sin evidencias'}"><span>${keyCompetencyLevelChip(r.grade)}</span><small>${r.evaluated}/${r.total}</small></button></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`:'<p class="hint">No se dispone de conexiones verificadas para el currículo aplicable a este grupo.</p>'}
+  </section>`;
+}
 function renderCompetencies(){
   const group=currentGroup(),catalog=officialCompetenciesForGroup(group,STATE.competencyVersion);
+  if(group&&STATE.competencyResultsView==='key')return renderKeyCompetencies(group);
   if(!catalog){
     if(!group)return '<section class="panel panel-pad"><h2>Competencias</h2><p>Selecciona primero un grupo.</p></section>';
     // Las materias nuevas no tienen repertorio oficial: se pueden definir
@@ -1893,7 +1918,7 @@ function renderCompetencies(){
     const visible=visibleCategories(),students=allStudents();
     return `<div class="competency-view">
       <section class="panel panel-pad">
-        <div class="section-title-row"><div><h2>Competencias personalizadas · ${esc(group.subject)}</h2>
+        <div class="section-title-row"><div><h2>Competencias personalizadas · ${esc(group.subject)}</h2>${competencyViewSelector()}
           <p class="subtitle">Esta materia no tiene currículo oficial precargado. Puedes crear competencias propias y asociarlas a categorías, sin modificar las notas por defecto.</p></div>
           <button class="btn small" id="new-competency">+ Competencia propia</button></div>
         ${personal.map(c=>`<article class="competency-item">
@@ -1910,7 +1935,7 @@ function renderCompetencies(){
   }
   const students=allStudents();
   const official=catalog.competencias.map(ce=>({...ce,stored:linkedOfficialCompetency(STATE.doc,group.id,ce.key)}));
-  const custom=groupCompetencies(STATE.doc,group.id).filter(c=>!c.curriculumKey);
+  const custom=groupCompetencies(STATE.doc,group.id).filter(c=>!c.curriculumKey||!official.some(ce=>ce.key===c.curriculumKey));
   const visible=visibleCategories();
   const linkRows=(id,key)=>`<div class="comp-table"><table class="full-width"><tbody>${visible.map(cat=>{
     const stored=id?STATE.doc.competencies.find(c=>c.id===id):null;
@@ -1921,7 +1946,7 @@ function renderCompetencies(){
     const items=(catalog.data.criterios||[]).filter(cr=>String(cr.competencia)===number);
     return `<section class="comp-linked-criteria" aria-label="Criterios de evaluación de ${esc(ce.code)}"><h4>Criterios de evaluación de ${esc(ce.code)}</h4>${items.length
       ?`<ol>${items.map(cr=>`<li><strong>${esc(cr.codigo||'Criterio')}</strong> ${esc(cr.texto)}${cr.page&&catalog.data.fuente_pdf?` <a href="${esc(catalog.data.fuente_pdf)}#page=${esc(cr.page)}" target="_blank" rel="noopener noreferrer">Página ${esc(cr.page)}</a>`:''}</li>`).join('')}</ol>`
-      :'<p class="hint">No hay criterios de evaluación oficiales incorporados para esta versión. Consulta «Currículo» antes de asignar porcentajes.</p>'}</section>`;
+      :'<p class="hint">No hay criterios de evaluación oficiales incorporados para esta versión. Consulta la fuente oficial antes de asignar porcentajes.</p>'}</section>`;
   };
   const meanIds=official.map(ce=>ce.stored?.id).filter(Boolean);
   const currentMean=student=>{
@@ -1931,12 +1956,12 @@ function renderCompetencies(){
     return `<span class="competency-mean-values" aria-label="Nivel de la media: ${esc(level)} · ${esc(competencyAcquisitionLabel(score))}">${competencyLevelChip(score,'Media aritmética')}</span>`;
   };
   const currentGrade=(student,comp)=>comp?.id?competencyLevelChip(competencyGrade(STATE.doc,student.id,comp.id,group.id,STATE.periodId)):competencyLevelChip(null);
-  return `<div class="competency-view"><section class="panel panel-pad"><div class="section-title-row"><div><h2>Competencias específicas · ${esc(group.subject)}</h2><p class="subtitle">${esc(catalog.data.norma)} · ${catalog.competencias.length} competencias oficiales · selección de pesos opcional</p></div><button class="btn small" id="new-competency">+ Competencia propia</button></div>
-  ${group.subject==='Latín II'?`<label class="competency-version">Normativa para Latín II <select id="comp-curr-version">${[['auto','Según curso escolar'],['2022','2022 · 2026–2027'],['2026','2026 · desde 2027–2028']].map(([v,t])=>opt(v,t,STATE.competencyVersion)).join('')}</select></label>`:''}
+  return `<div class="competency-view"><section class="panel panel-pad"><div class="section-title-row"><div><h2>Competencias específicas · ${esc(group.subject)}</h2>${competencyViewSelector()}<p class="subtitle">${esc(catalog.data.norma)} · ${catalog.competencias.length} competencias oficiales · selección de pesos opcional</p></div><button class="btn small" id="new-competency">+ Competencia propia</button></div>
+  ${['Latín II','Griego II'].includes(group.subject)?`<label class="competency-version">Normativa para ${esc(group.subject)} <select id="comp-curr-version">${[['auto','Según curso escolar'],['2022','2022 · 2026–2027'],['2026','2026 · desde 2027–2028']].map(([v,t])=>opt(v,t,STATE.competencyVersion)).join('')}</select></label>`:''}
   ${catalog.warning?`<p class="comp-curr-warning">⚠ ${esc(catalog.warning)}</p>`:''}
-  <p class="section-note">Los enunciados son los del decreto. Cada competencia empieza sin cálculo: solo tendrá nota si asignas explícitamente pesos a categorías. Ninguna ponderación se presume oficial.</p>
+  ${catalog.data.id==='gr2-2022'?`<p><a href="${esc(catalog.data.fuente_pdf)}" target="_blank" rel="noopener noreferrer">Consultar currículo 2022 completo</a></p>`:''}<p class="section-note">Los enunciados son los del decreto. Cada competencia empieza sin cálculo: solo tendrá nota si asignas explícitamente pesos a categorías. Ninguna ponderación se presume oficial.</p>
   <div class="official-competency-grid">${official.map(ce=>`<article class="competency-item official-competency"><div class="comp-head"><strong class="ce-number">${esc(ce.code)}</strong><h3>${esc(ce.enunciado)}</h3></div><details class="comp-weights"><summary>Vincular categorías para calificar ${esc(ce.code)}</summary><p class="hint">0 = categoría sin vínculo. Los pesos son relativos y no se requiere sumarlos a 100. Consulta los criterios oficiales de esta competencia justo debajo antes de elegir su porcentaje.</p>${linkRows(ce.stored?.id,ce.key)}${criteriaFor(ce)}</details></article>`).join('')}</div>
-  ${custom.length?`<details class="custom-competencies"><summary>Competencias personalizadas o de versiones anteriores (${custom.length})</summary>${custom.map(c=>`<div class="competency-item"><h3>${esc(c.name)}</h3>${linkRows(c.id,c.id)}</div>`).join('')}</details>`:''}</section>
+  ${custom.length?`<details class="custom-competencies"><summary>Competencias personalizadas o de versiones anteriores (${custom.length})</summary>${custom.map(c=>`<div class="competency-item"><h3>${esc(c.name)}${c.curriculumKey?' · Otra versión curricular':''}</h3>${linkRows(c.id,c.id)}</div>`).join('')}</details>`:''}</section>
   <section class="panel panel-pad"><h2>Resultados por competencia</h2><p class="subtitle">${esc(group.name)} · ${esc(currentPeriod()?.name)} · las casillas sin vínculo permanecen vacías</p>${competencyScaleLegend()}<div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${official.map(c=>`<th title="${esc(c.enunciado)}"><span class="class-stat-heading">${esc(c.code)} ${c.stored?.id?classStatButton('competency',c.stored.id,c.code):''}</span></th>`).join('')}<th class="competency-mean-heading" scope="col">Media de competencias <small>sin ponderar · /10 y /4</small></th></tr></thead><tbody>${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${official.map(c=>`<td>${currentGrade(st,c.stored)}</td>`).join('')}<td class="competency-mean-cell">${currentMean(st)}</td></tr>`).join('')}</tbody></table></div><p class="section-note">La media de competencias es aritmética y sin ponderación entre las CE oficiales con nota; las no evaluadas se excluyen. Se calcula con precisión completa y se muestra sobre 10 y como nivel de adquisición discreto: 1 = alta (8–10); 2 = media (6,5–<8); 3 = baja (5–<6,5); 4 = no adquirida (<5). No afecta a la nota final. Puedes consultar los criterios completos en «Currículo».</p></section></div>`;
 }
 
@@ -2173,10 +2198,10 @@ function studentCompetencies(){
     id:linkedOfficialCompetency(doc,groupId,ce.key)?.id,
     title:ce.code+' · '+ce.enunciado
   }));
-  const custom=groupCompetencies(doc,groupId).filter(c=>!c.curriculumKey).map(c=>({id:c.id,title:c.name}));
+  const custom=groupCompetencies(doc,groupId).filter(c=>!c.curriculumKey||!catalog?.competencias.some(ce=>ce.key===c.curriculumKey)).map(c=>({id:c.id,title:c.name+(c.curriculumKey?' · Otra versión curricular':'')}));
   const all=[...official,...custom];
   const officialMean=official.some(c=>c.id);
-  const forMean=officialMean?official:custom;
+  const forMean=officialMean?official:custom.filter(c=>!doc.competencies.find(x=>x.id===c.id)?.curriculumKey);
   return {all,forMean,officialMean};
 }
 
@@ -2260,6 +2285,11 @@ function explainStudentGrade(student,key){
     if(entry)showInfo('Cómo se calcula '+entry.category,studentCategoryEvidence(entry)+studentRoundingNote());
     return;
   }
+  if(key.startsWith('key:')){
+    const result=keyCompetencyResults(doc,student.id,groupId,periodId).find(r=>r.code===key.slice(4));
+    if(result)showInfo(result.name,keyCompetencyDetail(result));
+    return;
+  }
   const {all,forMean,officialMean}=studentCompetencies();
   const competencyDetail=comp=>{
     const stored=doc.competencies.find(c=>c.id===comp.id);
@@ -2339,14 +2369,21 @@ function renderStudentView(){
   };
   const {all,forMean,officialMean}=studentCompetencies();
   const average=competencyArithmeticMean(doc,student.id,forMean.map(c=>c.id).filter(Boolean),groupId,p.id);
-  const competencies=`<details class="panel panel-pad student-competencies"><summary>Competencias</summary>
+  const section=(id,label,body,extra='')=>`<details class="panel panel-pad student-section ${extra}" data-student-section="${esc(id)}" ${STATE.studentSections.has(id)?'open':''}><summary>${esc(label)}</summary><div class="student-section-body">${body}</div></details>`;
+  const competencies=section('specific','Competencias específicas',`
     ${all.length?`<ul class="student-competency-list">${all.map(c=>{
       const score=c.id?competencyGrade(doc,student.id,c.id,groupId,p.id):null;
       return `<li>${c.id?studentGradeButton('competency:'+c.id,c.title,competencyLevelChip(score)):
         `<span>${esc(c.title)}</span> ${competencyLevelChip(null)}`}</li>`;
     }).join('')}</ul><div>${studentGradeButton('competency-mean','Media aritmética de competencias',competencyLevelChip(average))}</div>
     <p class="hint">Cada competencia ${officialMean?'oficial ':''}evaluada cuenta por igual en la media. El nivel 1 indica la mayor adquisición.</p>`:'<p class="hint">Este grupo todavía no tiene competencias.</p>'}
-  </details>`;
+  `,'student-competencies');
+  const keyResults=keyCompetencyResults(doc,student.id,groupId,p.id);
+  const keySection=section('key','Competencias clave',keyResults.length?`<p class="hint">Contribución de la materia · escala 1–4</p><ul class="student-competency-list">${keyResults.map(r=>`<li>${studentGradeButton('key:'+r.code,r.code+' · '+r.name,keyCompetencyLevelChip(r.grade))}<small class="hint">${r.evaluated}/${r.total} CE evaluadas</small></li>`).join('')}</ul>`:'<p class="hint">No hay conexiones curriculares verificadas para este grupo.</p>','student-competencies');
+  const categorySection=section('categories','Medias por categorías',categories.map(c=>studentGradeButton('category:'+c.id,c.name,gradeChip(categoryGrade(doc,student.id,c.id,groupId,p.id)))).join('')||'<p class="hint">Sin categorías.</p>');
+  const rubricSection=section('rubrics','Rúbricas',activities.filter(a=>a.rubricId).map(a=>renderActivity(a,categories.find(c=>c.id===a.categoryId)?.name||'')).join('')||'<p class="hint">No hay rúbricas en esta evaluación.</p>');
+  const observations=activities.flatMap(a=>{const observation=getGradeObservation(doc,student.id,a.id);return observation?.visibleToStudent?[`<p><strong>${esc(a.name)}</strong> · ${esc(observation.text)}</p>`]:[];}).join('');
+  const notesSection=section('notes','Observaciones e incidencias',`${warnings.length?`<ul class="student-period-warnings">${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${observations}${!warnings.length&&!observations?'<p class="hint">Sin incidencias ni observaciones visibles.</p>':''}`);
   const teachingControls=`<div class="student-navigation" role="group" aria-label="Cambiar de alumno"><button class="btn" type="button" id="previous-student" ${previous?'':'disabled'} aria-label="Alumno anterior">← Anterior</button><span class="student-position">${position+1} de ${students.length}</span><button class="btn" type="button" id="next-student" ${next?'':'disabled'} aria-label="Alumno siguiente">Siguiente →</button></div><div class="student-view-actions"><button class="btn" type="button" id="hide-student">Volver al listado</button><button class="btn primary" type="button" id="present-student">Mostrar al alumno</button></div>`;
   return `<section class="panel panel-pad student-privacy">
     <div class="student-detail-head">
@@ -2355,24 +2392,24 @@ function renderStudentView(){
     </div>
     <div class="student-view-options">
       <label>Evaluación <select id="student-period-select">${periods.map(period=>opt(period.id,period.name,p.id)).join('')}</select></label>
-      <div class="student-view-actions" role="group" aria-label="Detalle de las calificaciones">
-        <button class="btn" type="button" data-student-detail="simple" aria-pressed="${!STATE.studentFull}">Vista simplificada</button>
-        <button class="btn" type="button" data-student-detail="full" aria-pressed="${STATE.studentFull}">Vista completa</button>
-      </div>
+      <button class="btn" type="button" id="toggle-student-sections">Abrir/cerrar todos los apartados</button>
     </div>
   </section>
   <section class="panel panel-pad student-period" data-student-period="${esc(p.id)}">
-    <div class="redesign-evolution"><h3>Evolución por evaluaciones</h3><div class="redesign-evolution-grid">${periods.map(term=>`<div class="redesign-evolution-item"><small>${esc(term.name)}</small>${gradeChip(overallGrade(STATE.doc,student.id,groupId,term.id))}</div>`).join('')}</div></div>
+
     <div class="student-period-grades">
       ${studentGradeButton('academic','Media académica',gradeChip(overallGrade(STATE.doc,student.id,STATE.groupId,p.id))+' / 10')}
       ${studentGradeButton('itaca','Nota Ítaca',itacaChip(STATE.doc,student.id,STATE.groupId,p.id))}
     </div>
-    ${warnings.length?`<ul class="student-period-warnings">${warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
-    ${STATE.studentFull?renderActivities():''}
-  </section>
-  ${competencies}
-  <section class="panel panel-pad student-final-summary">
-    ${studentGradeButton('final','Evaluación final del curso',gradeChip(finalGrade(doc,student.id,groupId))+' / 10')}
+    ${warnings.length?'<p class="hint">Consulta las incidencias de esta evaluación en su apartado.</p>':''}
+    ${section('evolution','Evolución por evaluaciones',`<div class="redesign-evolution"><div class="redesign-evolution-grid">${periods.map(term=>`<div class="redesign-evolution-item"><small>${esc(term.name)}</small>${gradeChip(overallGrade(STATE.doc,student.id,groupId,term.id))}</div>`).join('')}</div></div>`)}
+    ${categorySection}
+    ${section('activities','Actividades y calificaciones',renderActivities())}
+    ${rubricSection}
+    ${competencies}
+    ${keySection}
+    ${notesSection}
+    ${section('final','Evaluación final del curso',studentGradeButton('final','Evaluación final del curso',gradeChip(finalGrade(doc,student.id,groupId))+' / 10'),'student-final-summary')}
   </section>`;
 }
 function bindStudentView(){
@@ -2381,11 +2418,20 @@ function bindStudentView(){
     render();
     $('#student-period-select')?.focus({preventScroll:true});
   });
-  root.querySelectorAll('[data-student-detail]').forEach(button=>button.addEventListener('click',()=>{
-    STATE.studentFull=button.dataset.studentDetail==='full';
-    render();
-    $(`[data-student-detail="${button.dataset.studentDetail}"]`)?.focus({preventScroll:true});
+  const sections=[...root.querySelectorAll('[data-student-section]')];
+  const toggle=$('#toggle-student-sections');
+  const updateToggle=()=>{if(toggle)toggle.textContent=sections.every(el=>el.open)?'Cerrar todo':'Abrir todo';};
+  sections.forEach(el=>el.addEventListener('toggle',()=>{
+    if(!el.isConnected)return;
+    if(el.open)STATE.studentSections.add(el.dataset.studentSection);else STATE.studentSections.delete(el.dataset.studentSection);
+    updateToggle();
   }));
+  toggle?.addEventListener('click',()=>{
+    const open=!sections.every(el=>el.open);
+    sections.forEach(el=>{el.open=open;if(open)STATE.studentSections.add(el.dataset.studentSection);else STATE.studentSections.delete(el.dataset.studentSection);});
+    updateToggle();
+  });
+  updateToggle();
   root.querySelectorAll('[data-student-explanation]').forEach(button=>button.addEventListener('click',()=>{
     const student=STATE.doc.students.find(s=>s.id===STATE.studentId&&s.groupId===STATE.groupId);
     if(student)explainStudentGrade(student,button.dataset.studentExplanation);
@@ -2394,6 +2440,7 @@ function bindStudentView(){
     if(dialog.open)dialog.close();
     dialog.replaceChildren();
     $('#toast')?.classList.add('hidden');
+    STATE.studentSections.clear();
     STATE.studentPresentation=true;
     render();
     window.scrollTo(0,0);
@@ -2401,6 +2448,7 @@ function bindStudentView(){
   });
   $('#exit-student-presentation')?.addEventListener('click',()=>{
     dialog.replaceChildren();
+    STATE.studentSections.clear();
     STATE.studentPresentation=false;
     STATE.tab='alumno';
     render();
@@ -2417,7 +2465,7 @@ function bindStudentView(){
   }));
   const selectStudent=id=>{
     if(!allStudents().some(student=>student.id===id))return;
-    if(!STATE.studentId){STATE.studentPeriodId=STATE.periodId;STATE.studentFull=false;}
+    if(!STATE.studentId){STATE.studentPeriodId=STATE.periodId;STATE.studentSections.clear();}
     STATE.studentId=id;render();
     $('#student-view-title')?.focus({preventScroll:true});
   };
@@ -3177,7 +3225,7 @@ function bindNotebook(){
   document.querySelectorAll('[data-itaca-student]').forEach(button=>button.onclick=()=>openItacaStudentRule(button.dataset.itacaStudent));
   $('#copy-structure')?.addEventListener('click',openCopyActivities);
   $('#schedule-exam')?.addEventListener('click',()=>openPlannerExam());
-  document.querySelectorAll('[data-view-student]').forEach(b=>b.onclick=()=>{STATE.studentId=b.dataset.viewStudent;STATE.studentPeriodId=STATE.periodId;STATE.studentFull=false;STATE.tab='alumno';render();});
+  document.querySelectorAll('[data-view-student]').forEach(b=>b.onclick=()=>{STATE.studentId=b.dataset.viewStudent;STATE.studentPeriodId=STATE.periodId;STATE.studentSections.clear();STATE.tab='alumno';render();});
   document.querySelectorAll('[data-edit-student]').forEach(b=>b.onclick=()=>openStudentTools(b.dataset.editStudent));
   document.querySelectorAll('[data-observation-student]').forEach(b=>b.onclick=()=>openGradeObservation(b.dataset.observationStudent,b.dataset.observationAssessment));
   document.querySelectorAll('[data-grade-cell-actions-student]').forEach(b=>b.onclick=()=>openGradeCellActions(b.dataset.gradeCellActionsStudent,b.dataset.gradeCellActionsAssessment));
@@ -3349,6 +3397,15 @@ function bindRules(){
 }
 function bindCompetencies(){
   const {groupId,periodId}=currentView(),version=STATE.competencyVersion;
+  root.querySelectorAll('[data-comp-view]').forEach(b=>b.addEventListener('click',()=>{STATE.competencyResultsView=b.dataset.compView;render();root.querySelector('[data-comp-view="'+STATE.competencyResultsView+'"]')?.focus();}));
+  root.querySelectorAll('[data-key-definition]').forEach(b=>b.addEventListener('click',()=>{
+    const def=keyCompetencyDefinitions(currentGroup()).find(r=>r.code===b.dataset.keyDefinition);
+    if(def)showInfo(def.name,`<p>${esc(def.source)}</p><ul>${def.linked.map(ce=>`<li>${esc(ce.code)} · ${esc(ce.title)}</li>`).join('')}</ul>`);
+  }));
+  root.querySelectorAll('[data-key-grade]').forEach(b=>b.addEventListener('click',()=>{
+    const result=keyCompetencyResults(STATE.doc,b.dataset.keyStudent,groupId,periodId).find(r=>r.code===b.dataset.keyGrade);
+    if(result)showInfo(result.name,keyCompetencyDetail(result));
+  }));
   $('#new-competency')?.addEventListener('click',()=>fieldsModal('Nueva competencia personalizada',[{id:'name',label:'Nombre de la competencia'}],async v=>commit(d=>addCompetency(d,v.name,groupId))));
   $('#comp-curr-version')?.addEventListener('change',e=>{STATE.competencyVersion=e.target.value;render();});
   document.querySelectorAll('[data-comp][data-linkcat], [data-official][data-linkcat]').forEach(input=>input.onchange=async e=>{
@@ -3439,7 +3496,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v224-dev');
+      const cache=await caches.open('cuaderno-docente-static-v225-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
