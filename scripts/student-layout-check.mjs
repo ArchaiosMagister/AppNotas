@@ -29,4 +29,22 @@ export async function assertStudentLayout(page,context){
   assert(Math.abs((r.chip.left+r.chip.right)/2-(r.score.left+r.score.right)/2)<=1,context+' nota no centrada '+JSON.stringify(r));
  }
  if(!wasOpen)await disclosure.locator(':scope > summary').click();
+ const category=page.locator('[data-student-category]').first();
+ const total=category.locator(':scope > summary > .student-score');
+ const categoryWasOpen=await category.getAttribute('open')!==null;
+ if(categoryWasOpen)await category.locator(':scope > summary').click();
+ assert(await total.isVisible(),context+' media de categoría cerrada');
+ const grade=await total.innerText();
+ await category.locator(':scope > summary').click();
+ assert(!(await total.isVisible()),context+' media global visible en el desglose');
+ const items=await category.locator('.student-element').evaluateAll(rows=>rows.map(row=>{
+   const label=row.querySelector('.student-element-label'),score=row.querySelector('.student-element-score');
+   const a=label.getBoundingClientRect(),b=score.getBoundingClientRect(),c=row.getBoundingClientRect();
+   return {separate:a.right<=b.left+1,inside:b.right<=c.right+1,overflow:row.scrollWidth-row.clientWidth};
+ }));
+ assert(items.every(x=>x.separate&&x.inside&&x.overflow<=1),context+' desglose solapado '+JSON.stringify(items));
+ await category.locator(':scope > summary').click();
+ assert(await total.isVisible(),context+' media no recuperada');
+ assert.equal(await total.innerText(),grade);
+ if(categoryWasOpen)await category.locator(':scope > summary').click();
 }

@@ -252,10 +252,24 @@ async function auditStudentPresentation(page,name){
  assert(await categories.isVisible());
  const category=categories.locator('[data-student-category]').filter({hasText:'Examen UD2'}).first();
  assert.equal(await category.getAttribute('open'),null);
+ const total=category.locator(':scope > summary > .student-score');
+ const totalBefore=await total.innerText();
+ assert(await total.isVisible());
+ const totalChip=await total.locator('.grade-chip,.grade-empty').boundingBox();
  await category.locator(':scope > summary').click();
+ assert(!(await total.isVisible()),name+' la media global debe ocultarse al desplegar');
  assert(await category.locator('.student-element-list').isVisible());
  assert.match(await category.innerText(),/Examen UD2/);
+ const itemChip=await category.locator('.student-element-score .grade-chip').first().boundingBox();
+ assert(itemChip&&totalChip&&itemChip.width<totalChip.width,name+' notas de actividad deben distinguirse de la media global');
+ const layout=await category.locator('.student-element').evaluateAll(elements=>elements.map(el=>{
+   const label=el.querySelector('.student-element-label'),score=el.querySelector('.student-element-score');
+   return {label:label.getBoundingClientRect().right,score:score.getBoundingClientRect().left,overflow:el.scrollWidth-el.clientWidth};
+ }));
+ assert(layout.every(r=>r.label<=r.score+1&&r.overflow<=1),name+' solapamiento de notas de actividad '+JSON.stringify(layout));
  await category.locator(':scope > summary').click();
+ assert(await total.isVisible(),name+' la media debe reaparecer al cerrar');
+ assert.equal(await total.innerText(),totalBefore);
  const disclosure=privateView.locator('[data-student-competencies]');
  const competencies=privateView.locator('[data-student-section="specific"]');
  assert.equal(await disclosure.getAttribute('open'),null);
