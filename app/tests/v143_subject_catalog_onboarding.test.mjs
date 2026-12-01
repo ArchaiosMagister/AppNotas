@@ -157,7 +157,9 @@ test('materias añadidas ofrecen competencias propias sin atribuirles normativa 
  assert(body.includes('id="new-competency"'));
  assert(body.includes('data-comp='));
  assert(body.includes('data-linkcat='));
- assert(body.includes('competencyGrade('));
+ assert(body.includes('specificCompetencyGridValue(student,c,c.name'));
+ const helper=app.slice(app.indexOf('function specificCompetencyGridValue('),app.indexOf('function keyCompetencyDetail('));
+ assert(helper.includes('competencyGrade('));
  assert(body.includes('no tiene currículo oficial precargado'));
  assert(app.includes('No hay un currículo oficial incorporado para esta materia'));
  const doc=emptyNotebook();
