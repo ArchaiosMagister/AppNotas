@@ -232,12 +232,31 @@ async function auditStudentPresentation(page,name){
 
  const activeId=await periods.nth(1).getAttribute('data-period-choice');
  const firstId=await periods.first().getAttribute('data-period-choice');
+ const gradeSnapshot=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('button[data-explain]')].map(button=>{
+   const row=button.closest('tr'),read=selector=>row.querySelector(selector)?.textContent.trim();
+   return [button.dataset.explain,{academic:read('.final-col .grade-chip,.final-col .grade-empty'),itaca:read('.itaca-col .grade-chip,.itaca-col .grade-empty')}];
+ })));
+ await periods.first().click();
+ const firstGrades=await gradeSnapshot();
  await periods.nth(1).click();
+ const secondGrades=await gradeSnapshot();
  await page.locator('[data-academic-quick="alumno"]').click();
  const directory=page.locator('[data-open-student]');
  const otherName=(await directory.nth(1).locator('span').nth(1).textContent()).trim();
+ const selectedStudentId=await directory.first().getAttribute('data-open-student');
  await directory.first().click();
  const evaluation=page.locator('#student-period-select');
+ const verifyEvaluationSummary=async expected=>{
+   assert(expected,name+' missing notebook grade snapshot');
+   for(const kind of ['academic','itaca']){
+     const tile=page.locator('.student-evaluation-summary [data-student-explanation="'+kind+'"]');
+     assert(await tile.isVisible());
+     assert.equal(await tile.locator('.grade-chip,.grade-empty').textContent(),expected[kind],name+' incorrect '+kind);
+   }
+   const itaca=await page.locator('.student-evaluation-summary [data-student-explanation="itaca"] .student-evaluation-score').innerText();
+   assert.match(itaca.trim(),/^(?:—|\d{1,2})(?:\s*!)?$/,name+' Ítaca debe ser entera');
+ };
+ await verifyEvaluationSummary(secondGrades[selectedStudentId]);
  assert.equal(await evaluation.inputValue(),activeId,name+' el visor ignora la evaluación activa');
  assert.equal(await page.locator('.student-assessment-block:visible').count(),0);
  await page.locator('#present-student').click();
@@ -246,7 +265,9 @@ async function auditStudentPresentation(page,name){
  assert(await privateView.isVisible());
  assert.equal(await page.locator('.shell,.tabs,.class-toolbar,#previous-student,#next-student,#hide-student,[data-open-student],[data-class-stat]').count(),0);
  assert(!(await page.locator('#app').textContent()).includes(otherName),name+' hay otro alumno en el DOM');
+ await verifyEvaluationSummary(secondGrades[selectedStudentId]);
  await evaluation.selectOption(firstId);
+ await verifyEvaluationSummary(firstGrades[selectedStudentId]);
  const modal=page.locator('#modal');
  const categories=privateView.locator('[data-student-section="categories"]');
  assert(await categories.isVisible());
