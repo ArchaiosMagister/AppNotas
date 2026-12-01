@@ -4,6 +4,14 @@ import assert from 'node:assert/strict';
  * but the complete text and score must remain inside their own tracks. */
 export async function assertStudentLayout(page,context){
  await page.locator('.student-summary-grid').waitFor();
+ const totals=await page.locator('.student-evaluation-tile').evaluateAll(tiles=>tiles.map(tile=>{
+   const r=tile.getBoundingClientRect(),label=tile.querySelector('.student-evaluation-label'),score=tile.querySelector('.student-evaluation-score');
+   const a=label.getBoundingClientRect(),b=score.getBoundingClientRect();
+   return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,viewport:document.documentElement.clientWidth,overflow:tile.scrollWidth-tile.clientWidth,separate:a.bottom<=b.top+1,visible:b.width>0&&b.height>0};
+ }));
+ assert.equal(totals.length,2,context+' dos notas globales');
+ assert(totals.every(t=>t.left>=-1&&t.right<=t.viewport+1&&t.overflow<=1&&t.separate&&t.visible),context+' resumen de evaluación desbordado '+JSON.stringify(totals));
+ assert(Math.abs(totals[0].width-totals[1].width)<=1&&totals[0].right<=totals[1].left+1,context+' tarjetas no alineadas');
  const disclosure=page.locator('[data-student-competencies]');
  const wasOpen=await disclosure.getAttribute('open')!==null;
  if(!wasOpen)await disclosure.locator(':scope > summary').click();

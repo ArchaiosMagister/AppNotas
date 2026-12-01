@@ -2391,6 +2391,10 @@ function renderStudentView(){
       <label>Evaluación <select id="student-period-select">${periods.map(period=>opt(period.id,period.name,p.id)).join('')}</select></label>
       <span class="student-summary-scale">Categorías /10 · Competencias 1–4</span>
     </div>
+    <div class="student-evaluation-summary" role="group" aria-label="Calificaciones de la evaluación seleccionada">
+      <button type="button" class="student-evaluation-tile" data-student-explanation="academic" aria-label="Media de la evaluación · Ver cálculo"><span class="student-evaluation-label">Media de la evaluación</span><span class="student-evaluation-score">${gradeChip(overallGrade(doc,student.id,groupId,p.id))}</span><small>Sobre 10</small></button>
+      <button type="button" class="student-evaluation-tile" data-student-explanation="itaca" aria-label="Nota de Ítaca · Ver cálculo"><span class="student-evaluation-label">Nota de Ítaca</span><span class="student-evaluation-score">${itacaChip(doc,student.id,groupId,p.id)}</span><small>Sin decimales</small></button>
+    </div>
   </section>
   <section class="student-period student-summary-grid" data-student-period="${esc(p.id)}">
     ${categorySection}
@@ -3470,7 +3474,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v229-dev');
+      const cache=await caches.open('cuaderno-docente-static-v230-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

@@ -6,10 +6,13 @@ test('ficha de alumno: solo tres secciones con notas por evaluación',()=>{
  const view=app.slice(app.indexOf('function renderStudentView(){'),app.indexOf('function bindStudentView(){'));
  assert.equal((view.match(/=section\('/g)||[]).length,3);
  for(const id of ['categories','specific','key'])assert(view.includes("section('"+id+"'"));
- for(const removed of ['renderActivities','renderRubricBreakdown','toggle-student-sections','Evaluación final del curso','Media académica','Nota Ítaca'])assert(!view.includes(removed),removed);
+ for(const removed of ['renderActivities','renderRubricBreakdown','toggle-student-sections','Evaluación final del curso'])assert(!view.includes(removed),removed);
  assert(view.includes('effectiveCategories(doc,groupId,p.id)'));
  assert(view.includes('keyCompetencyResults(doc,student.id,groupId,p.id)'));
  assert(view.includes('presenting?[]:allStudents()'));
+ assert(view.includes('student-evaluation-summary'));
+ assert(view.includes('gradeChip(overallGrade(doc,student.id,groupId,p.id))'));
+ assert(view.includes('itacaChip(doc,student.id,groupId,p.id)'));
  assert(view.includes('data-student-competencies'));
  assert(view.includes('data-student-category'));
  assert(view.includes('studentCategoryDisclosure(doc,student.id,groupId,p.id,c,'));

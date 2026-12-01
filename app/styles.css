@@ -4877,3 +4877,14 @@ html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{co
   min-height:25px;padding:3px 4px;font-size:12px;line-height:1.2;
   border-radius:6px;
 }
+
+/* Resumen de la evaluación seleccionada, también en presentación privada. */
+.student-evaluation-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;min-width:0}
+.student-evaluation-tile{font:inherit;display:grid;grid-template-rows:minmax(2.6em,auto) 44px auto;justify-items:center;align-items:center;gap:4px;min-width:0;min-height:44px;padding:8px 6px;border:1px solid var(--line);border-radius:11px;background:var(--raised);color:var(--ink);text-align:center;cursor:pointer;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.student-evaluation-tile:hover,.student-evaluation-tile:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.student-evaluation-label{font-size:13px;font-weight:750;line-height:1.3;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.student-evaluation-tile small{font-size:11px;color:var(--muted);line-height:1.3;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.student-evaluation-score{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%;position:relative}
+.student-evaluation-score>.grade-chip,.student-evaluation-score>.grade-empty{display:inline-flex;align-items:center;justify-content:center;width:76px;min-width:0;max-width:100%;min-height:36px;font-size:21px;font-weight:750;box-sizing:border-box;border-radius:8px;margin:0;padding:4px 5px}
+.student-evaluation-score>.itaca-guard-indicator{position:absolute;left:100%;margin-left:3px}
+html[data-theme="oled"] .student-evaluation-tile{background:#000}
