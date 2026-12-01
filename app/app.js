@@ -2368,7 +2368,36 @@ function renderStudentView(){
   const periods=[...STATE.doc.periods].sort((a,b)=>a.order-b.order);
   const doc=STATE.doc,groupId=STATE.groupId;
   const p=doc.periods.find(period=>period.id===STATE.studentPeriodId)??currentPeriod();
-  STATE.studentPeriodId=p.id;
+  const finalSelected=STATE.studentPeriodId==='final';
+  if(!finalSelected)STATE.studentPeriodId=p.id;
+  const teachingControls=`<div class="student-navigation" role="group" aria-label="Cambiar de alumno"><button class="btn" type="button" id="previous-student" ${previous?'':'disabled'} aria-label="Alumno anterior">← Anterior</button><span class="student-position">${position+1} de ${students.length}</span><button class="btn" type="button" id="next-student" ${next?'':'disabled'} aria-label="Alumno siguiente">Siguiente →</button></div><div class="student-view-actions"><button class="btn" type="button" id="hide-student">Volver al listado</button><button class="btn primary" type="button" id="present-student">Mostrar al alumno</button></div>`;
+  const header=`    <div class="student-detail-head">
+      <div><h2 id="student-view-title" tabindex="-1">${esc(student.name)}</h2><p class="subtitle">${esc(currentGroup().name)}${!presenting&&student.originGroup?' · Grupo de procedencia: '+studentOriginBadge(student):''}</p></div>
+      ${presenting?exitButton:teachingControls}
+    </div>
+    <div class="student-view-options">
+      <label>Evaluación <select id="student-period-select">${periods.map(period=>opt(period.id,period.name,STATE.studentPeriodId)).join('')}${opt('final','Evaluación final',STATE.studentPeriodId)}</select></label>
+      <span class="student-summary-scale">${finalSelected?'Nota final /10':'Categorías /10 · Competencias 1–4'}</span>
+    </div>
+`;
+  if(finalSelected){
+    const annual=finalEvidence(doc,student.id,groupId);
+    const counts=e=>annual.used.includes(e)&&(annual.rule!=='weighted_mean'||e.weight>0);
+    const pending=annual.evidence.some(e=>e.included&&(annual.rule!=='weighted_mean'||e.weight>0)&&e.value===null);
+    const rows=annual.evidence.map(e=>{
+      const status=e.manual!==null?'Nota manual':e.value===null?'Sin calificar':'Media de la evaluación';
+      const usage=counts(e)?'Incluida en el cálculo':'No computa';
+      const weight=annual.rule==='weighted_mean'?' · Peso '+studentEvidenceNumber(e.weight):'';
+      return `<div class="student-final-period-row"><div><strong>${esc(e.name)}</strong><small>${esc(status+' · '+usage+weight)}</small></div>${gradeChip(e.value)}</div>`;
+    }).join('');
+    return `<section class="panel panel-pad student-privacy">${header}
+      <div class="student-evaluation-summary student-evaluation-summary-final" role="group" aria-label="Calificación final">
+        <button type="button" class="student-evaluation-tile" data-student-explanation="final" aria-label="Nota final · Ver cálculo"><span class="student-evaluation-label">Nota final</span><span class="student-evaluation-score">${gradeChip(annual.grade)}</span><small>Sobre 10 · Ver cálculo</small></button>
+      </div>
+      ${annual.issue?'<p class="warning-calculation">Revisa las notas de las evaluaciones incluidas.</p>':pending?'<p class="hint">Cálculo con las notas disponibles; hay evaluaciones pendientes de calificar.</p>':''}
+    </section>
+    <section class="panel panel-pad student-final-summary" data-student-period="final"><h3>Notas de las evaluaciones</h3><p class="hint">${esc(FINAL_RULE_LABELS[annual.rule])}.</p><div class="student-final-period-list">${rows||'<p class="hint">Sin evaluaciones.</p>'}</div></section>`;
+  }
   const categories=effectiveCategories(doc,groupId,p.id);
   const evidenceByCategory=new Map(calculationBreakdown(doc,student.id,groupId,p.id).map(e=>[e.categoryId,e]));
   const {all,forMean}=studentCompetencies();
@@ -2381,16 +2410,8 @@ function renderStudentView(){
   }).join('')}${studentGradeButton('competency-mean','Media aritmética de competencias',`<span class="student-mean-value">${keyCompetencyLevelChip(average)}${average===null?'':`<small>${esc(competencySourceGrade(average))} / 10</small>`}</span>`)}`:'<p class="hint">No hay competencias configuradas.</p>');
   const keyResults=keyCompetencyResults(doc,student.id,groupId,p.id);
   const keySection=section('key','Competencias clave',keyResults.length?keyResults.map(r=>studentGradeButton('key:'+r.code,r.code,keyCompetencyLevelChip(r.grade),r.code+' · '+r.name)).join(''):'<p class="hint">No hay conexiones curriculares verificadas para este grupo.</p>');
-  const teachingControls=`<div class="student-navigation" role="group" aria-label="Cambiar de alumno"><button class="btn" type="button" id="previous-student" ${previous?'':'disabled'} aria-label="Alumno anterior">← Anterior</button><span class="student-position">${position+1} de ${students.length}</span><button class="btn" type="button" id="next-student" ${next?'':'disabled'} aria-label="Alumno siguiente">Siguiente →</button></div><div class="student-view-actions"><button class="btn" type="button" id="hide-student">Volver al listado</button><button class="btn primary" type="button" id="present-student">Mostrar al alumno</button></div>`;
   return `<section class="panel panel-pad student-privacy">
-    <div class="student-detail-head">
-      <div><h2 id="student-view-title" tabindex="-1">${esc(student.name)}</h2><p class="subtitle">${esc(currentGroup().name)}${!presenting&&student.originGroup?' · Grupo de procedencia: '+studentOriginBadge(student):''}</p></div>
-      ${presenting?exitButton:teachingControls}
-    </div>
-    <div class="student-view-options">
-      <label>Evaluación <select id="student-period-select">${periods.map(period=>opt(period.id,period.name,p.id)).join('')}</select></label>
-      <span class="student-summary-scale">Categorías /10 · Competencias 1–4</span>
-    </div>
+    ${header}
     <div class="student-evaluation-summary" role="group" aria-label="Calificaciones de la evaluación seleccionada">
       <button type="button" class="student-evaluation-tile" data-student-explanation="academic" aria-label="Media de la evaluación · Ver cálculo"><span class="student-evaluation-label">Media de la evaluación</span><span class="student-evaluation-score">${gradeChip(overallGrade(doc,student.id,groupId,p.id))}</span><small>Sobre 10</small></button>
       <button type="button" class="student-evaluation-tile" data-student-explanation="itaca" aria-label="Nota de Ítaca · Ver cálculo"><span class="student-evaluation-label">Nota de Ítaca</span><span class="student-evaluation-score">${itacaChip(doc,student.id,groupId,p.id)}</span><small>Sin decimales</small></button>
@@ -3474,7 +3495,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v231-dev');
+      const cache=await caches.open('cuaderno-docente-static-v232-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
