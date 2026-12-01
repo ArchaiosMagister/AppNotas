@@ -4731,3 +4731,124 @@ table.comp-table.competency-results-table.competency-grid-table .competency-grid
  .student-presentation{padding:10px}
  .student-directory-choice{gap:7px;padding:8px}
 }
+
+/* AppNotas · identidad clásica compartida, sin dependencias externas. */
+.appnotas-emblem{display:block;width:100%;height:100%;max-width:100%;flex:none}
+.appnotas-emblem .emblem-latin{color:#356341}
+.appnotas-emblem .emblem-greek{color:#21578a}
+.appnotas-emblem .emblem-column{color:#234638}
+.classical-entry.unlock-screen{
+ min-height:100vh;min-height:100dvh;justify-content:center;box-sizing:border-box;
+ padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at 12% 0%,#dce8d9,transparent 52%),radial-gradient(ellipse at 96% 90%,#dce9f4,transparent 54%),#f5f2eb;
+}
+.classical-entry .classical-entry-card{box-sizing:border-box;width:min(100%,470px);max-width:100%;min-width:0;background:#fffdf8;border:1px solid #e1ded1;border-radius:22px;padding:24px;box-shadow:0 12px 40px #223a3020;overflow-wrap:anywhere}
+.entry-brand{text-align:center;display:grid;justify-items:center;gap:3px;margin-bottom:12px}
+.entry-emblem{width:92px;height:92px}
+.entry-brand h1{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:clamp(34px,9vw,45px);line-height:1.04;letter-spacing:-.035em;font-weight:650;color:#234638;margin:0}
+.entry-brand .entry-subtitle{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:19px;font-style:italic;line-height:1.2;color:#43594c;margin:0}
+.entry-brand .entry-caption{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin:2px 0 0;color:var(--muted)}
+.entry-rule{height:2px;width:96px;margin:5px 0;background:linear-gradient(90deg,#356341 0 48%,transparent 48% 52%,#21578a 52%)}
+.classical-entry-card>p{margin:8px 0;line-height:1.4;text-align:center}
+.classical-entry-card #unlock-form{display:grid;gap:6px;min-width:0;margin-top:12px}
+.classical-entry-card #unlock-form label{margin:7px 0 0;font-weight:700}
+.classical-entry-card #unlock-form .text-field{min-width:0;width:100%;height:48px;border-radius:11px;font-size:16px;box-sizing:border-box}
+.classical-entry-card #unlock-form .btn{min-height:48px;margin:0;white-space:normal;overflow-wrap:anywhere}
+.classical-entry-card #unlock-form .btn.primary{background:#234e3a;border-color:#234e3a;color:white;font-weight:750}
+.classical-entry-card #unlock-form .modal-actions{margin-top:0;display:grid;grid-template-columns:1fr;gap:7px}
+.classical-entry-card .unlock-error{margin:0;min-height:0}
+.classical-entry-card .unlock-error:empty{display:none}
+.entry-security{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:10px;padding:12px 0;margin-top:12px;border-top:1px solid var(--line);color:#234e3a}
+.entry-security svg{width:26px;height:26px}
+.entry-security strong{display:block;font-size:13px}
+.entry-security small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.entry-secondary{display:grid;gap:7px;min-width:0}
+.classical-entry-card .entry-secondary .btn{margin:0;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.classical-entry-card .entry-secondary p{margin:3px 0;font-size:12px;line-height:1.35}
+.classical-entry-card .entry-secondary .pwa-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.classical-entry-card .entry-secondary .pwa-controls .btn{font-size:11px;padding:6px;gap:4px}
+.classical-entry-card .entry-secondary .unlock-help-primary{min-height:44px;font-size:13px}
+.classical-entry-card .entry-secondary .unlock-dropbox{margin:0}
+html[data-theme="dark"] .classical-entry.unlock-screen{background:radial-gradient(ellipse at 0% 0%,#172b27,transparent 60%),#101a23}
+html[data-theme="dark"] .classical-entry .classical-entry-card{background:var(--surface);border-color:var(--line)}
+html[data-theme="oled"] .classical-entry.unlock-screen{background:#000}
+html:is([data-theme="dark"],[data-theme="oled"]) .entry-brand h1,html:is([data-theme="dark"],[data-theme="oled"]) .entry-brand .entry-subtitle,html:is([data-theme="dark"],[data-theme="oled"]) .entry-security{color:#c4e7d2}
+html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-latin{color:#8ac49b}
+html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-greek{color:#91c4f1}
+html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{color:#c4e7d2}
+/* Remove the redundant ornamental frieze. Preserve the subject colour and
+   the existing actions, safe areas and 44px touch targets. */
+.shell>.topbar{padding-top:max(8px,env(safe-area-inset-top,0px))!important;padding-bottom:7px;gap:6px 10px}
+.shell>.topbar::before{display:none!important}
+.shell>.topbar>.brand .appnotas-brand-mark{
+ background:#fffdf5!important;color:#234638!important;border:1px solid #e3dcc7!important;border-radius:11px;
+ width:48px;height:48px;min-width:48px;box-sizing:border-box;padding:4px;box-shadow:none!important;
+}
+.shell>.topbar>.brand .brand-copy strong{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(23px,2.4vw,31px);line-height:1.05;font-weight:650;letter-spacing:-.03em}
+.shell>.topbar>.brand .brand-copy small{font-size:11px;letter-spacing:0;text-transform:none;line-height:1.2}
+.shell>.topbar>.academic-year-tools{gap:5px}
+.shell>.topbar>.academic-year-tools .theme-picker{color:inherit}
+@media(min-width:1220px){
+ .shell:not(.student-focus)>.topbar{grid-template-columns:minmax(150px,1fr) auto auto auto;gap:8px}
+ .shell:not(.student-focus)>.topbar>.academic-year-tools{grid-column:2;grid-row:1;flex-wrap:nowrap;justify-content:flex-end}
+ .shell:not(.student-focus)>.topbar>.topmeta{grid-column:3;grid-row:1;flex-wrap:nowrap}
+ .shell:not(.student-focus)>.topbar>.header-tools{grid-column:4;grid-row:1}
+ .shell:not(.student-focus)>.topbar>.topmeta .security-pill{display:none}
+ .shell:not(.student-focus)>.topbar>.topmeta .dropbox-sync-btn{width:44px;min-width:44px;padding:5px}
+ .shell:not(.student-focus)>.topbar>.topmeta .dropbox-label{display:none}
+ .shell:not(.student-focus)>.topbar>.academic-year-tools .theme-picker{flex-wrap:nowrap}
+ .shell:not(.student-focus)>.topbar>.academic-year-tools .theme-picker select{max-width:145px}
+ .shell:not(.student-focus)>.topbar>.header-tools>summary{width:44px;min-width:44px;padding:5px}
+ .shell:not(.student-focus)>.topbar>.header-tools .settings-label{display:none}
+}
+@media(min-width:651px) and (max-width:1219px){
+ .shell>.topbar>.academic-year-tools{justify-content:flex-start}
+}
+@media(max-width:650px){
+ .classical-entry .classical-entry-card{padding:18px 16px}
+ .entry-emblem{width:74px;height:74px}
+ .entry-brand{margin-bottom:8px}
+ .shell>.topbar>.brand .appnotas-brand-mark{width:42px;height:42px;min-width:42px;padding:3px}
+ .shell>.topbar>.topmeta{grid-template-columns:92px minmax(0,1fr) 44px minmax(62px,auto);gap:4px}
+ .shell>.topbar>.topmeta #save-status{grid-column:2;grid-row:1;min-width:0;width:100%;font-size:10px;overflow-wrap:anywhere}
+ .shell>.topbar>.topmeta .history-actions{grid-column:1;grid-row:1}
+ .shell>.topbar>.topmeta .dropbox-sync-btn{grid-column:3;grid-row:1;min-width:44px;width:44px;padding:4px}
+ .shell>.topbar>.topmeta .dropbox-label{display:none}
+ .shell>.topbar>.topmeta .lock-btn{grid-column:4;grid-row:1;min-width:62px;padding:4px}
+ /* In the student view there is no undo/redo group. Use both complete
+    rows instead of leaving empty tracks or compressing the save status. */
+ .shell.student-focus>.topbar>.topmeta{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shell.student-focus>.topbar .topmeta #save-status{grid-column:1/-1;grid-row:1;width:100%;max-width:none;min-height:24px}
+ .shell.student-focus>.topbar .topmeta .dropbox-sync-btn{grid-column:1;grid-row:2;width:100%}
+ .shell.student-focus>.topbar .topmeta .dropbox-label{display:inline}
+ .shell.student-focus>.topbar .topmeta .lock-btn{grid-column:2;grid-row:2;width:100%}
+ .shell>.topbar>.academic-year-tools{grid-row:3;gap:5px}
+ .shell>.topbar>.academic-year-tools .theme-picker{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);font-size:11px;gap:5px}
+ .shell>.topbar>.academic-year-tools .theme-picker select{width:100%;min-width:0}
+ .shell>.topbar>.academic-year-tools #academic-rollover{flex:0 0 auto;min-width:44px;font-size:11px;padding:5px 7px}
+}
+/* Summary stays compact until the teacher opens a category or competencies. */
+.student-summary-grid.student-period[data-student-period]{grid-template-columns:minmax(0,1fr);max-width:1120px}
+.student-summary-card[data-student-section="categories"]{grid-column:auto}
+.student-summary-category>summary,.student-competency-disclosure>summary{list-style:none;cursor:pointer}
+.student-summary-category>summary::-webkit-details-marker,.student-competency-disclosure>summary::-webkit-details-marker{display:none}
+.student-summary-category>summary:focus-visible,.student-competency-disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.student-summary-category>summary .student-disclosure-chevron{display:inline-block;font-size:20px;line-height:1;vertical-align:middle;transform:rotate(0);margin-right:3px}
+.student-summary-category[open]>summary .student-disclosure-chevron,.student-competency-disclosure[open]>summary>.student-disclosure-chevron{transform:rotate(90deg)}
+.student-category-elements{padding:6px 8px 10px;min-width:0}
+.student-elements-rule{font-size:12px;color:var(--muted);margin:2px 0 6px;overflow-wrap:anywhere}
+.student-element-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.student-element{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:8px;min-width:0;border-top:1px solid var(--line);padding:6px 0}
+.student-element-label{min-width:0;overflow-wrap:anywhere;white-space:normal;font-size:13px}
+.student-element-label small,.student-element-observation{display:block;font-size:11px;color:var(--muted);margin:3px 0 0;overflow-wrap:anywhere;white-space:normal}
+.student-element-score{min-width:0;width:76px;display:grid;place-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.student-element-score .grade-chip{min-width:0;max-width:100%;width:68px;box-sizing:border-box}
+.student-competency-disclosure{min-width:0;width:100%;box-sizing:border-box;padding:10px 14px;margin:0}
+.student-competency-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-weight:750;font-size:1rem}
+.student-competency-disclosure>summary>.student-disclosure-chevron{font-size:24px;line-height:1}
+.student-competency-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;min-width:0;padding-top:8px}
+.student-competency-disclosure .student-summary-card{padding:10px;border:1px solid var(--line);box-shadow:none}
+@media(max-width:560px){
+ .student-competency-columns{grid-template-columns:minmax(0,1fr)}
+ .student-competency-disclosure{padding:6px 10px}
+}

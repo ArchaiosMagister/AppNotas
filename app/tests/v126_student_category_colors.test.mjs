@@ -13,7 +13,7 @@ test('modo alumno comparte el color de cada categoría en vista agrupada y lista
   const end=js.indexOf('function bindStudentView(){',start);
   assert(start>=0&&end>start);
   const view=js.slice(start,end);
-  assert(view.includes('<div class="student-summary-category student-category-tinted" data-column-category="${esc(c.id)}">'));
+  assert(view.includes('<details class="student-summary-category student-category-tinted" data-column-category="${esc(c.id)}"'));
   assert(view.includes('categoryGrade(doc,student.id,c.id,groupId,p.id)'));
   assert(!view.includes('renderActivities'));
   assert(!view.includes('style="--category-color:'));

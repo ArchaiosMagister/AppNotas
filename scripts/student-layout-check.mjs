@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
  * but the complete text and score must remain inside their own tracks. */
 export async function assertStudentLayout(page,context){
  await page.locator('.student-summary-grid').waitFor();
+ const disclosure=page.locator('[data-student-competencies]');
+ const wasOpen=await disclosure.getAttribute('open')!==null;
+ if(!wasOpen)await disclosure.locator(':scope > summary').click();
  const result=await page.evaluate(()=>{
   const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   const rows=[...document.querySelectorAll('.student-summary-row')].map(row=>{
@@ -25,4 +28,5 @@ export async function assertStudentLayout(page,context){
   assert(r.chip&&r.chip.width>0&&r.chip.height>0&&r.chip.left>=r.score.left-1&&r.chip.right<=r.score.right+1,context+' nota fuera de pista '+JSON.stringify(r));
   assert(Math.abs((r.chip.left+r.chip.right)/2-(r.score.left+r.score.right)/2)<=1,context+' nota no centrada '+JSON.stringify(r));
  }
+ if(!wasOpen)await disclosure.locator(':scope > summary').click();
 }
