@@ -70,7 +70,7 @@ def parse(doc,spec):
   m=re.match(r'^(\d+)\.(\d+)\.?\s+(.+)$',t)
   if m:
    assert ce_id==int(m[1]),(id,'criterion CE mismatch',t)
-   current={'id':m[1]+'.'+m[2],'competencia':ce_id,'texto':m[3],'page':p-start+1,'dogvPage':p+1}
+   current={'id':m[1]+'.'+m[2],'codigo':m[1]+'.'+m[2],'competencia':ce_id,'texto':m[3],'page':p-start+1,'dogvPage':p+1}
    criteria.append(current)
   elif current is not None:current['texto']+=' '+t
   else:raise ValueError((id,'unexpected criterion content',t))
@@ -81,11 +81,11 @@ def parse(doc,spec):
  for p,t in data[s+1:]:
   m=re.match(r'^([A-Z])\.\s+(.+)$',t)
   if m:
-   block={'id':m[1],'titulo':m[2],'page':p-start+1,'dogvPage':p+1,'items':[],'subbloques':[]};blocks.append(block);sub=None;item=None;continue
+   block={'id':m[1],'codigo':m[1],'titulo':m[2],'page':p-start+1,'dogvPage':p+1,'items':[],'subbloques':[]};blocks.append(block);sub=None;item=None;continue
   assert block is not None,(id,'unexpected block',t)
   m=re.match(r'^(\d+)\.\s+(.+)$',t)
   if m:
-   sub={'id':block['id']+'.'+m[1],'titulo':m[2],'page':p-start+1,'dogvPage':p+1,'items':[]};block['subbloques'].append(sub);item=None;continue
+   sub={'id':block['id']+'.'+m[1],'codigo':block['id']+'.'+m[1],'titulo':m[2],'page':p-start+1,'dogvPage':p+1,'items':[]};block['subbloques'].append(sub);item=None;continue
   if t.startswith(('− ','– ','- ','• ')):
    dest=sub if sub else block
    item={'texto':t[2:].strip(),'page':p-start+1,'dogvPage':p+1};dest['items'].append(item)
@@ -95,7 +95,7 @@ def parse(doc,spec):
  assert blocks and [x['id'] for x in blocks]==[chr(65+i) for i in range(len(blocks))],(id,'block sequence')
  assert all(b['items'] or b['subbloques'] for b in blocks),(id,'empty block')
  assert all(sb['items'] for b in blocks for sb in b['subbloques']),(id,'empty subblock')
- return {'id':id,'materia':title,'curso':course,'version':'2026','norma':'Decreto 103/2026, DOGV 10396, 02.07.2026','fuente_web':URL,'fuente_pdf':'./data/curriculos/'+id+'.pdf','review':'pending-visual','presentacion':'\n\n'.join(t for _,t in data[:c]),'competencias':ce,'criterios':criteria,'saberes':blocks,'otros':[]}
+ return {'id':id,'materia':title,'titulo':title,'estado':'nuevo','curso':course,'version':'2026','norma':'Decreto 103/2026, DOGV 10396, 02.07.2026','fuente_web':URL,'fuente_pdf':'./data/curriculos/'+id+'.pdf','review':'pending-visual','presentacion':'\n\n'.join(t for _,t in data[:c]),'competencias':ce,'criterios':criteria,'saberes':blocks,'otros':[],'complementos':[]}
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('pdf');ap.add_argument('output');args=ap.parse_args()
  src=pathlib.Path(args.pdf);out=pathlib.Path(args.output);out.mkdir(parents=True,exist_ok=True)

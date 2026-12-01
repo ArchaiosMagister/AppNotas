@@ -24,11 +24,11 @@ export function sourceForSubject(group,version='auto'){
  const year=Number.parseInt(group.course?.slice(0,4),10);
  if(!Number.isFinite(year))return null;
  const current=[...spec.versions].reverse().find(x=>year>=x[1]);
- const selected=version==='auto'?current:spec.versions.find(x=>x[0]===version);
+ const selected=version==='auto'?current:(spec.versions.find(x=>x[0]===version)??current);
  if(!selected)return null;
  const [v,start,url]=selected,id=spec.id+'-'+v;
  const data=CURRICULA[id]??null;
- return {data,version:v,id,url,availableVersions:spec.versions.map(([version,start])=>({version,start})),future:year<start,warning:year<start?'Versión futura: no utilizar en la evaluación de este curso.':data?.review==='pending-visual'?'Transcripción automática del DOGV pendiente de cotejo visual completo. Solo para consulta de desarrollo.':''};
+ return {data,version:v,id,url,availableVersions:spec.versions.map(([version,start])=>({version,start})),future:year<start,warning:[year<start?'Versión futura: no utilizar en la evaluación de este curso.':'',data?.review==='pending-visual'?'Transcripción automática del DOGV pendiente de cotejo visual completo. Solo para consulta de desarrollo.':''].filter(Boolean).join(' ')};
 }
 export function evaluableCurriculum(group,version='auto'){
  const selected=sourceForSubject(group,version);
