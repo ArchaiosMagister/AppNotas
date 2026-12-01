@@ -169,3 +169,30 @@ test('las convocatorias anteriores por unificar nunca se archivan automáticamen
  assert(html.includes('2026-12-18'));
  assertModel(f.doc);
 });
+
+test('evaluaciones desplegables, niveles en orden académico y grupos separados sin duplicar tarjetas',()=>{
+ const f=fixture(),{doc,year,periods}=f;
+ addStudent(doc,f.latin.id,{name:'Berta',originGroup:'B'});
+ addStudent(doc,f.greek.id,{name:'Alicia',originGroup:'1.º BACH A'});
+ const fourth=addGroup(doc,'4.º ESO','Latín 4.º','2026-2027','4eso');
+ const second=addGroup(doc,'2.º BACH','Latín II','2026-2027','2bach');
+ addStudent(doc,fourth.id,{name:'Celia',originGroup:'4.º ESO C'});
+ addStudent(doc,second.id,{name:'David',originGroup:'A'});
+ const before=structuredClone(doc);
+ const html=renderEvaluationPeriodBoard(doc,year,undefined,{today:'2026-12-01'});
+ const first=html.slice(html.indexOf('data-evaluation-section="'+periods[0].id+'"'),
+  html.indexOf('data-evaluation-section="'+periods[1].id+'"'));
+ assert(first.includes('data-eval-period-toggle="'+periods[0].id+'" open'));
+ assert(!html.includes('data-eval-period-toggle="'+periods[1].id+'" open'));
+ const levels=['4eso','1bach','2bach'].map(level=>first.indexOf('data-eval-level="'+level+'"'));
+ assert(levels.every((pos,i)=>pos>=0&&(!i||pos>levels[i-1])));
+ const bach=first.slice(levels[1],levels[2]);
+ assert.equal((bach.match(/data-eval-class-group="Grupo A"/g)||[]).length,1);
+ assert.equal((bach.match(/data-eval-class-group="Grupo B"/g)||[]).length,1);
+ assert(first.includes('data-eval-class-group="Grupo C"'));
+ const reopened=renderEvaluationPeriodBoard(doc,year,undefined,{expandedPeriods:{[periods[0].id]:false,[periods[1].id]:true}});
+ assert(!reopened.includes('data-eval-period-toggle="'+periods[0].id+'" open'));
+ assert(reopened.includes('data-eval-period-toggle="'+periods[1].id+'" open'));
+ assert.deepEqual(doc,before);
+ assertModel(doc);
+});

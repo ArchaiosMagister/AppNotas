@@ -83,6 +83,9 @@ export function bindEvaluationWorkspace(doc,ui,ctx){
   ctx.commit(d=>setEvaluationPastMode(d,event.currentTarget.checked?'all':'auto'),
    'Preferencia de sesiones pasadas').catch(ctx.fail);
  });
+ all('[data-eval-period-toggle]').forEach(details=>details.addEventListener('toggle',()=>{
+  ui.evaluationPeriodsExpanded={...(ui.evaluationPeriodsExpanded||{}),[details.dataset.evalPeriodToggle]:details.open};
+ }));
  all('[data-eval-past-period]').forEach(details=>details.addEventListener('toggle',()=>{
   ui.evaluationPastExpanded={...(ui.evaluationPastExpanded||{}),[details.dataset.evalPastPeriod]:details.open};
  }));
@@ -92,7 +95,7 @@ export function bindEvaluationWorkspace(doc,ui,ctx){
  $('#eval-workspace-year')?.addEventListener('change',event=>{
   const selected=event.currentTarget.value;
   ctx.commit(d=>setActiveYear(d,selected),'Cambiar curso de evaluaciones').then(()=>{
-   ui.plannerEvaluationView=null;ui.plannerEvalOpenCards={};ui.plannerEvalOpenPeriods={};ui.evaluationPastExpanded={};
+   ui.plannerEvaluationView=null;ui.plannerEvalOpenCards={};ui.plannerEvalOpenPeriods={};ui.evaluationPastExpanded={};ui.evaluationPeriodsExpanded={};
    ui.plannerDate=activeYear(ctx.getDoc()).start;redraw();
   }).catch(ctx.fail);
  });

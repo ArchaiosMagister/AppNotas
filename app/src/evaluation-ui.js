@@ -24,7 +24,7 @@ const checkSources=(doc,tutorship)=>tutorship.sources.map(s=>{
  * sesiones (uno por materia y otro por tutoría) como ocurría antes. */
 export function renderSharedEvaluation(doc,year,ui,section='all',prefetchedCards=null){
  if(section==='sesiones')return renderEvaluationPeriodBoard(doc,year,prefetchedCards??undefined,{
-  showPast:doc.settings?.evaluationPastMode==='all',expandedPast:ui.evaluationPastExpanded||{}
+  showPast:doc.settings?.evaluationPastMode==='all',expandedPast:ui.evaluationPastExpanded||{},expandedPeriods:ui.evaluationPeriodsExpanded||{}
  });
  if(section==='notas')return ui.plannerEvaluationView?renderTutorViewer(doc,ui.plannerEvaluationView):'';
  const tutors=(doc.tutorships||[]).filter(t=>t.course===year.name);
