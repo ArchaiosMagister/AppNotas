@@ -29,11 +29,16 @@ try{
     const page=await context.newPage(), errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
+    await page.locator('.classical-entry .entry-emblem .appnotas-emblem').waitFor();
+    const entrySizes=mobile?[[320,568],[390,844],[834,1194]]:[[1440,900]];
+    for(const [width,height] of entrySizes){await page.setViewportSize({width,height});const bounds=await page.evaluate(()=>{const card=document.querySelector('.classical-entry-card').getBoundingClientRect();const form=document.querySelector('#unlock-form').getBoundingClientRect();return {vw:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,left:card.left,right:card.right,formLeft:form.left,formRight:form.right};});assert(bounds.scroll<=bounds.vw+2&&bounds.left>=0&&bounds.right<=bounds.vw+1&&bounds.formLeft>=bounds.left&&bounds.formRight<=bounds.right,engine+' login overflow '+JSON.stringify(bounds));await page.screenshot({path:out+'/'+engine+'-'+width+'-login.png'});}
+    await page.setViewportSize({width:mobile?390:1440,height:mobile?844:900});
     const password='Frase ficticia para pruebas de cabecera 2026';
     await page.locator('#password').fill(password);
     await page.locator('#confirm-password').fill(password);
     await page.locator('[data-create-mode="demo"]').click();
     await page.locator('.tabs [data-tab="cuaderno"]').waitFor({timeout:30000});
+    assert.equal(await page.locator('.topbar .appnotas-emblem').count(),1);
     assert.equal(await page.locator('.tabs [data-tab="ajustes"]').count(),0);
     assert.equal(await page.locator('.header-tools [data-tab="ajustes"]').count(),1);
     assert.equal(await page.locator('.header-tools #close-notebook').count(),1);

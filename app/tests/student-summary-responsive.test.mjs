@@ -10,6 +10,10 @@ test('ficha de alumno: solo tres secciones con notas por evaluación',()=>{
  assert(view.includes('effectiveCategories(doc,groupId,p.id)'));
  assert(view.includes('keyCompetencyResults(doc,student.id,groupId,p.id)'));
  assert(view.includes('presenting?[]:allStudents()'));
+ assert(view.includes('data-student-competencies'));
+ assert(view.includes('data-student-category'));
+ assert(view.includes('studentCategoryDisclosure(doc,student.id,groupId,p.id,c,'));
+ assert(!view.includes('data-student-competencies open'));
 });
 test('pistas separadas y acotadas sin depender del contenido',()=>{
  assert(css.includes('grid-template-columns:minmax(0,1fr) 76px'));

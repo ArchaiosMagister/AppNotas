@@ -250,15 +250,23 @@ async function auditStudentPresentation(page,name){
  const modal=page.locator('#modal');
  const categories=privateView.locator('[data-student-section="categories"]');
  assert(await categories.isVisible());
- await categories.locator('[data-student-explanation]').first().click();
- assert.match(await modal.innerText(),/Examen UD2/);
- await modal.locator('#close-info').click();
+ const category=categories.locator('[data-student-category]').filter({hasText:'Examen UD2'}).first();
+ assert.equal(await category.getAttribute('open'),null);
+ await category.locator(':scope > summary').click();
+ assert(await category.locator('.student-element-list').isVisible());
+ assert.match(await category.innerText(),/Examen UD2/);
+ await category.locator(':scope > summary').click();
+ const disclosure=privateView.locator('[data-student-competencies]');
  const competencies=privateView.locator('[data-student-section="specific"]');
+ assert.equal(await disclosure.getAttribute('open'),null);
+ assert(!(await competencies.isVisible()));
+ await disclosure.locator(':scope > summary').click();
  assert(await competencies.isVisible());
  assert.match(await competencies.locator('[data-student-explanation="competency-mean"]').innerText(),/7,85\s*\/\s*10/);
  assert.equal(await privateView.locator('[data-student-section]').count(),3);
  assert.equal(await privateView.locator('.student-assessment-block,#toggle-student-sections,.redesign-evolution,[data-student-period-order]').count(),0);
  assert(await privateView.locator('[data-student-section="key"]').isVisible());
+ await disclosure.locator(':scope > summary').click();
  const originalViewport=page.viewportSize();
  for(const [width,height] of [[320,568],[390,844],[430,932],[834,1194]]){
    await page.setViewportSize({width,height});
