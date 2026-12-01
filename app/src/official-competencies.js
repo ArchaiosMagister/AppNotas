@@ -66,7 +66,118 @@ const GR2_2022={
       "page": 5
     }
   ],
-  "criterios": []
+  "criterios": [
+  {
+    "competencia": 1,
+    "codigo": "1.1",
+    "texto": "Identificar y analizar en profundidad los aspectos morfológicos del griego (excepciones e irregularidades de la declinación y conjugación) en textos clásicos griegos."
+  },
+  {
+    "competencia": 1,
+    "codigo": "1.2",
+    "texto": "Distinguir y analizar en profundidad los aspectos sintácticos del griego en textos clásicos."
+  },
+  {
+    "competencia": 1,
+    "codigo": "1.3",
+    "texto": "Reconocer y clasificar las oraciones y las construcciones sintácticas griegas en textos clásicos helenos."
+  },
+  {
+    "competencia": 1,
+    "codigo": "1.4",
+    "texto": "Utilizar de manera precisa la formación y función de las formas personales y no personales del verbo griego en textos clásicos."
+  },
+  {
+    "competencia": 1,
+    "codigo": "1.5",
+    "texto": "Valorar la lengua griega como medio para la comprensión y conocimiento del origen de muchas palabras del léxico del alumnado y como puerta de acceso a un vocabulario más específico de naturaleza filosófica o científica."
+  },
+  {
+    "competencia": 2,
+    "codigo": "2.1",
+    "texto": "Conocer y aplicar las reglas de fundamentales para deducir la evolución de las palabras griegas a las lenguas cooficiales de la Comunidad Valenciana"
+  },
+  {
+    "competencia": 2,
+    "codigo": "2.2",
+    "texto": "Manejar adecuadamente los mecanismos de derivación y composición en las lenguas conocidas por el alumnado."
+  },
+  {
+    "competencia": 2,
+    "codigo": "2.3",
+    "texto": "Inferir el significado de algunos tecnicismos y neologismos aplicando los principales fundamentos de la derivación y composición con elementos griegos."
+  },
+  {
+    "competencia": 2,
+    "codigo": "2.4",
+    "texto": "Adoptar una actitud de respeto hacia la diversidad como riqueza cultural y lingüística reflexionando sobre los estereotipos lingüísticos."
+  },
+  {
+    "competencia": 3,
+    "codigo": "3.1",
+    "texto": "Aplicar los conocimientos sobre elementos y construcciones morfológicas y sintácticas regulares e irregulares en la interpretación y traducción de textos clásicos."
+  },
+  {
+    "competencia": 3,
+    "codigo": "3.2",
+    "texto": "Ajustar el significado de los términos griegos teniendo en cuenta la información proporcionada en los textos y utilizando los soportes necesarios para su traducción."
+  },
+  {
+    "competencia": 3,
+    "codigo": "3.3",
+    "texto": "Leer pasajes y textos griegos clásicos poniéndolos en el contexto de la literatura griega."
+  },
+  {
+    "competencia": 3,
+    "codigo": "3.4",
+    "texto": "Interpretar y traducir textos helenos adaptados u originales de diferentes géneros literarios, apreciando las semejanzas y coincidencias con otras lenguas conocidas."
+  },
+  {
+    "competencia": 3,
+    "codigo": "3.5",
+    "texto": "Reflexionar sobre las propias traducciones proponiendo y argumentando los cambios a partir de la reflexión lingüística."
+  },
+  {
+    "competencia": 4,
+    "codigo": "4.1",
+    "texto": "Identificar y reflexionar sobre los elementos esenciales de los géneros literarios griegos con el fin de reconocer sus estructuras básicas y contrastarlos con textos de la literatura actual."
+  },
+  {
+    "competencia": 4,
+    "codigo": "4.2",
+    "texto": "Revisar la presencia de elementos de la mitología clásica en la literatura actual."
+  },
+  {
+    "competencia": 4,
+    "codigo": "4.3",
+    "texto": "Planificar y realizar sencillas investigaciones en formatos analógicos o digitales sobre las contribuciones de la cultura helena, utilizando diversas fuentes de información."
+  },
+  {
+    "competencia": 4,
+    "codigo": "4.4",
+    "texto": "Argumentar y debatir respetuosamente sobre la importancia de la cultura griega para el desarrollo de una sociedad democrática y global."
+  },
+  {
+    "competencia": 5,
+    "codigo": "5.1",
+    "texto": "Investigar sobre el legado patrimonial en el arte y la cultura heredado de la civilización griega."
+  },
+  {
+    "competencia": 5,
+    "codigo": "5.2",
+    "texto": "Identificar y explicar la importancia de la tradición griega como fuente de inspiración en las manifestaciones culturales y artísticas posteriores."
+  },
+  {
+    "competencia": 5,
+    "codigo": "5.3",
+    "texto": "Diseñar, planificar y realizar actividades sobre el legado de la literatura griega para percibir su presencia en nuestra cultura actual."
+  },
+  {
+    "competencia": 5,
+    "codigo": "5.4",
+    "texto": "Mostrar interés y respeto por el descubrimiento y puesta en valor del legado griego para indagar en su vigencia en el mundo actual."
+  }
+]
 };
 
 /** Catálogo oficial, consultable por grupo sin modificar notas ni inventar ponderaciones. */
@@ -85,15 +196,12 @@ export function curriculumForGroup(group,version='auto'){
     const selected=version==='auto'?(firstYear>=2027?'2026':'2022'):version;
     if(!['2022','2026'].includes(selected))throw new Error('Versión curricular no disponible.');
     return {data:selected==='2022'?GR2_2022:CURRICULA.gr2,version:selected,
-      warning:selected==='2022'?'Currículo 2022: conexiones y enunciados incorporados. Los criterios completos se consultan en la fuente oficial. Las vinculaciones de la versión 2026 se conservan por separado.':
+      warning:selected==='2022'?'Currículo 2022: conexiones, enunciados y criterios de 2.º incorporados. Las vinculaciones de la versión 2026 se conservan por separado.':
       (!Number.isFinite(firstYear)||firstYear<2027)?'La versión 2026 se presenta como referencia futura.':''};
   }
   const data=bySubject[group.subject];
   if(!data)return null;
-  const firstYear=Number.parseInt(group.course?.slice(0,4),10);
-  const warning=group.subject==='Griego II'&&(!Number.isFinite(firstYear)||firstYear<2027)
-    ?'La fuente aportada de Griego II es la versión 2026, aplicable a partir de 2027–2028. No se ha aportado el currículo de 2022 para 2026–2027; consulta este repertorio como referencia futura.':'';
-  return {data,version:data.version,warning};
+  return {data,version:data.version,warning:''};
 }
 export function officialCompetenciesForGroup(group,version='auto'){
   const cfg=curriculumForGroup(group,version);

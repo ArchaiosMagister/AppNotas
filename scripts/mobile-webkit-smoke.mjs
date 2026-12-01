@@ -238,7 +238,7 @@ async function auditStudentPresentation(page,name){
  await directory.first().click();
  const evaluation=page.locator('#student-period-select');
  assert.equal(await evaluation.inputValue(),activeId,name+' el visor ignora la evaluación activa');
- assert.equal(await page.locator('.student-assessment-block').count(),0);
+ assert.equal(await page.locator('.student-assessment-block:visible').count(),0);
  await page.locator('#present-student').click();
 
  const privateView=page.locator('.student-presentation');
@@ -256,16 +256,27 @@ async function auditStudentPresentation(page,name){
  assert.match(await modal.innerText(),/umbral de 0,50/);
  await modal.locator('#close-info').click();
 
- const competencies=privateView.locator('.student-competencies');
+ const competencies=privateView.locator('[data-student-section="specific"]');
  assert.equal(await competencies.getAttribute('open'),null);
  await competencies.locator('summary').click();
  assert.match(await competencies.innerText(),/Media aritmética de competencias/);
  assert.match(await competencies.locator('[data-student-explanation="competency-mean"]').innerText(),/7,85\s*\/\s*10/);
- await privateView.getByRole('button',{name:'Vista completa'}).click();
- assert(await privateView.locator('.student-assessment-block').count()>0);
+ const activitySection=privateView.locator('[data-student-section="activities"]');
+ assert.equal(await activitySection.getAttribute('open'),null);
+ await activitySection.locator(':scope > summary').click();
+ assert(await activitySection.locator('.student-assessment-block:visible').count()>0);
  assert.equal(await privateView.locator('[data-student-period-order]').count(),0);
- await privateView.getByRole('button',{name:'Vista simplificada'}).click();
- assert.equal(await privateView.locator('.student-assessment-block').count(),0);
+ await activitySection.locator(':scope > summary').click();
+ assert.equal(await privateView.locator('.student-assessment-block:visible').count(),0);
+ assert.equal(await privateView.locator('[data-student-section]').count(),8);
+ const keys=privateView.locator('[data-student-section="key"]');
+ await keys.locator(':scope > summary').click();
+ assert.equal(await keys.getAttribute('open'),'');
+ assert(await competencies.getAttribute('open')!==null,'Los apartados son independientes');
+ await privateView.locator('#toggle-student-sections').click();
+ assert.equal(await privateView.locator('[data-student-section][open]').count(),8);
+ await privateView.locator('#toggle-student-sections').click();
+ assert.equal(await privateView.locator('[data-student-section][open]').count(),0);
  const contentFits=await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2);
  assert(contentFits,name+' la presentación desborda la pantalla');
  await privateView.locator('#exit-student-presentation').click();

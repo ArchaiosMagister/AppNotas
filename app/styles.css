@@ -4619,3 +4619,10 @@ html[data-theme="oled"] .grade-info-popover{background:#090909;border-color:#6b7
 .key-grade-button:focus-visible{outline:2px solid var(--accent)}
 .key-grade-button small{font-size:.75rem}
 @media(max-width:540px){.student-section{padding:.75rem!important}.student-section-body{gap:.5rem}.student-view-options{flex-wrap:wrap}.student-section .student-grade-button{white-space:normal}}
+
+.key-level-badge.competency-level-badge{min-width:42px;width:42px;max-width:42px;height:40px;min-height:40px;justify-content:center;padding:.3rem;box-sizing:border-box}
+.student-section .key-level-badge{flex:none}
+.student-section .student-grade-button>span:first-child{min-width:0;overflow-wrap:anywhere}
+.student-section>.student-section-body>.student-period-body{min-width:0}
+.student-period[data-student-period]{display:grid;gap:.75rem;max-width:100%;margin-inline:auto}
+.student-section.student-final-summary{max-width:100%;margin:0}
