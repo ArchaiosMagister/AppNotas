@@ -4815,9 +4815,13 @@ html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{co
  .shell>.topbar>.topmeta .dropbox-sync-btn{grid-column:3;grid-row:1;min-width:44px;width:44px;padding:4px}
  .shell>.topbar>.topmeta .dropbox-label{display:none}
  .shell>.topbar>.topmeta .lock-btn{grid-column:4;grid-row:1;min-width:62px;padding:4px}
- .shell.student-focus>.topbar .topmeta #save-status{grid-column:1/3;grid-row:1}
- .shell.student-focus>.topbar .topmeta .dropbox-sync-btn{grid-column:3;grid-row:1}
- .shell.student-focus>.topbar .topmeta .lock-btn{grid-column:4;grid-row:1}
+ /* In the student view there is no undo/redo group. Use both complete
+    rows instead of leaving empty tracks or compressing the save status. */
+ .shell.student-focus>.topbar>.topmeta{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shell.student-focus>.topbar .topmeta #save-status{grid-column:1/-1;grid-row:1;width:100%;max-width:none;min-height:24px}
+ .shell.student-focus>.topbar .topmeta .dropbox-sync-btn{grid-column:1;grid-row:2;width:100%}
+ .shell.student-focus>.topbar .topmeta .dropbox-label{display:inline}
+ .shell.student-focus>.topbar .topmeta .lock-btn{grid-column:2;grid-row:2;width:100%}
  .shell>.topbar>.academic-year-tools{grid-row:3;gap:5px}
  .shell>.topbar>.academic-year-tools .theme-picker{flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);font-size:11px;gap:5px}
  .shell>.topbar>.academic-year-tools .theme-picker select{width:100%;min-width:0}
