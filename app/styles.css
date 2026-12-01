@@ -4665,3 +4665,69 @@ table.comp-table.competency-results-table.competency-grid-table .competency-grid
 table.comp-table.competency-results-table.competency-grid-table .competency-grid-mean{
   grid-row:3;display:block;font-size:10px;line-height:14px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center;
 }
+
+/* Ficha de alumno: tres bloques de solo lectura y dos pistas separadas
+   para texto y nota. No depende del ancho intrínseco de un descriptor. */
+.student-summary-grid.student-period[data-student-period]{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;
+ box-sizing:border-box;width:100%;max-width:1120px;min-width:0;margin-inline:auto;
+}
+.student-summary-card{min-width:0;width:100%;box-sizing:border-box;margin:0;padding:14px}
+.student-summary-card h3{margin:0 0 10px;overflow-wrap:anywhere;white-space:normal;font-size:1rem}
+.student-summary-list{display:grid;min-width:0;gap:5px}
+.student-summary-category{min-width:0;border-left:3px solid var(--category-color,var(--line));border-radius:8px}
+.student-summary-card .student-summary-row{
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;
+ gap:8px;width:100%;min-width:0;max-width:100%;min-height:44px;padding:4px 6px;
+ margin:0;white-space:normal;overflow-wrap:anywhere;text-align:left;
+ border:1px solid var(--line);border-radius:8px;
+}
+.student-summary-card .student-summary-row .student-grade-label{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
+.student-summary-card .student-summary-row .student-score{
+ display:grid;place-items:center;min-width:0;width:76px;max-width:76px;margin:0;padding:0;
+ color:inherit;white-space:nowrap;line-height:1.25;font-variant-numeric:tabular-nums;
+}
+.student-summary-card .student-score .grade-chip{box-sizing:border-box;min-width:0;width:68px;max-width:100%;margin:0;text-align:center}
+.student-summary-card .student-score .key-level-badge,.student-summary-card .student-score .grade-empty{
+ display:grid;place-items:center;box-sizing:border-box;width:44px;min-width:44px;max-width:44px;
+ height:44px;min-height:44px;max-height:44px;padding:0;margin:0;line-height:1;
+}
+.student-summary-card .student-score .grade-empty{border:1px solid var(--line);border-radius:10px}
+.student-mean-value{display:grid;justify-items:center;gap:2px;max-width:100%}
+.student-mean-value small{font-size:11px;line-height:1.25;white-space:nowrap;color:var(--muted)}
+.student-summary-scale{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.student-privacy,.student-privacy .student-detail-head,.student-detail-head>div,.student-view-actions,.student-navigation,.student-view-options,.student-view-options label{min-width:0;max-width:100%;box-sizing:border-box}
+.student-detail-head h2,.student-detail-head .subtitle,.student-directory-choice>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.student-privacy .btn,.student-directory-choice{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.student-view-options label select{min-width:0;max-width:100%}
+.student-directory-choice>span:nth-child(2){flex:1 1 0;min-width:0}
+.student-directory-choice .student-directory-arrow,.student-directory-choice .student-directory-avatar{flex-shrink:0}
+.student-directory-grid{max-width:100%;min-width:0}
+.student-summary-card .hint{overflow-wrap:anywhere}
+.competency-evidence-list>li{display:grid!important;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box}
+.competency-evidence-label{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.competency-evidence-score{display:grid;justify-items:center;gap:3px;min-width:0;white-space:nowrap}
+.competency-evidence-score small{font-size:11px;color:var(--muted)}
+#modal .student-evidence-list>li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;min-width:0;align-items:center}
+#modal .student-evidence-list>li>span:first-child,#modal .student-evidence .cardline>strong,#modal h2{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#modal .student-evidence .cardline{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px}
+#modal .modal-inner{min-width:0;max-width:100%;box-sizing:border-box}
+.competency-view,.competency-view>.panel,.official-competency-grid,.official-competency-grid>.competency-item,.comp-head,.comp-head>h3,.comp-linked-criteria{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.competency-results-scroll{display:block;box-sizing:border-box;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:850px){
+ .student-summary-grid.student-period[data-student-period]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .student-summary-card[data-student-section="categories"]{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .student-summary-grid.student-period[data-student-period]{grid-template-columns:minmax(0,1fr);gap:10px}
+ .student-summary-card{padding:10px}
+ .student-summary-card .student-summary-row{padding:3px 6px}
+ .student-navigation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;width:100%}
+ .student-navigation .btn{width:100%;padding-inline:6px;min-height:44px}
+ .student-position{min-width:0;font-size:11px}
+ .student-view-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ .student-view-options{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .student-view-options label{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .student-presentation{padding:10px}
+ .student-directory-choice{gap:7px;padding:8px}
+}

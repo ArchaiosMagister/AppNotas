@@ -97,10 +97,9 @@ test('los controles y datos del modo alumno siguen presentes, sin exponer a otro
   assert(start>0&&end>start);
   const view=app.slice(start,end);
   for(const marker of [
-    'student-privacy','student-category','student-assessment-block',
-    'student-rubric-breakdown','student-assessment-observation',
-    'student-period-grades','student-final-summary','previous-student',
-    'next-student','hide-student','categoryGrade(','overallGrade(','finalGrade('
+    'student-privacy','student-category-tinted','student-summary-card',
+    'student-summary-grid','previous-student','next-student','hide-student',
+    'categoryGrade(','competencyGrade(','keyCompetencyResults('
   ])assert(view.includes(marker),'Falta funcionalidad original: '+marker);
   assert(view.includes('presenting?exitButton:teachingControls'));
   assert(!view.includes('group.students.map('));

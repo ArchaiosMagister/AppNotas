@@ -1,5 +1,6 @@
 // Prueba real de renderizado y gestos con datos ficticios: Chromium móvil + WebKit.
 import assert from 'node:assert/strict';
+import {assertStudentLayout} from './student-layout-check.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -246,37 +247,24 @@ async function auditStudentPresentation(page,name){
  assert.equal(await page.locator('.shell,.tabs,.class-toolbar,#previous-student,#next-student,#hide-student,[data-open-student],[data-class-stat]').count(),0);
  assert(!(await page.locator('#app').textContent()).includes(otherName),name+' hay otro alumno en el DOM');
  await evaluation.selectOption(firstId);
- await privateView.locator('[data-student-explanation="academic"]').click();
  const modal=page.locator('#modal');
- assert.match(await modal.innerText(),/Media ponderada.*categorías/);
+ const categories=privateView.locator('[data-student-section="categories"]');
+ assert(await categories.isVisible());
+ await categories.locator('[data-student-explanation]').first().click();
  assert.match(await modal.innerText(),/Examen UD2/);
- assert.match(await modal.innerText(),/60 % configurado/);
  await modal.locator('#close-info').click();
- await privateView.locator('[data-student-explanation="itaca"]').click();
- assert.match(await modal.innerText(),/umbral de 0,50/);
- await modal.locator('#close-info').click();
-
  const competencies=privateView.locator('[data-student-section="specific"]');
- assert.equal(await competencies.getAttribute('open'),null);
- await competencies.locator('summary').click();
- assert.match(await competencies.innerText(),/Media aritmética de competencias/);
+ assert(await competencies.isVisible());
  assert.match(await competencies.locator('[data-student-explanation="competency-mean"]').innerText(),/7,85\s*\/\s*10/);
- const activitySection=privateView.locator('[data-student-section="activities"]');
- assert.equal(await activitySection.getAttribute('open'),null);
- await activitySection.locator(':scope > summary').click();
- assert(await activitySection.locator('.student-assessment-block:visible').count()>0);
- assert.equal(await privateView.locator('[data-student-period-order]').count(),0);
- await activitySection.locator(':scope > summary').click();
- assert.equal(await privateView.locator('.student-assessment-block:visible').count(),0);
- assert.equal(await privateView.locator('[data-student-section]').count(),8);
- const keys=privateView.locator('[data-student-section="key"]');
- await keys.locator(':scope > summary').click();
- assert.equal(await keys.getAttribute('open'),'');
- assert(await competencies.getAttribute('open')!==null,'Los apartados son independientes');
- await privateView.locator('#toggle-student-sections').click();
- assert.equal(await privateView.locator('[data-student-section][open]').count(),8);
- await privateView.locator('#toggle-student-sections').click();
- assert.equal(await privateView.locator('[data-student-section][open]').count(),0);
+ assert.equal(await privateView.locator('[data-student-section]').count(),3);
+ assert.equal(await privateView.locator('.student-assessment-block,#toggle-student-sections,.redesign-evolution,[data-student-period-order]').count(),0);
+ assert(await privateView.locator('[data-student-section="key"]').isVisible());
+ const originalViewport=page.viewportSize();
+ for(const [width,height] of [[320,568],[390,844],[430,932],[834,1194]]){
+   await page.setViewportSize({width,height});
+   await assertStudentLayout(page,name+' alumno privado '+width);
+ }
+ await page.setViewportSize(originalViewport);
  const contentFits=await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2);
  assert(contentFits,name+' la presentación desborda la pantalla');
  await privateView.locator('#exit-student-presentation').click();

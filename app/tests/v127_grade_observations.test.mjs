@@ -182,9 +182,11 @@ test('interfaz: editar desde todas las casillas y mostrar al alumno solo con per
  assert(app.includes('openGradeObservation(b.dataset.observationStudent,b.dataset.observationAssessment)'));
  assert(app.includes('const scroll={x:window.scrollX,y:window.scrollY'));
  const student=app.slice(app.indexOf('function renderStudentView(){'),app.indexOf('function bindStudentView(){'));
- assert(student.includes('observation?.visibleToStudent?'));
- assert(student.includes('esc(observation.text)'));
- assert(student.includes('student-assessment-observation'));
+ assert(!student.includes('student-assessment-observation'),'Sin observaciones en la ficha resumida');
+ const detail=app.slice(app.indexOf('function explainStudentGrade('),app.indexOf('function renderStudentView(){'));
+ assert(detail.includes('observation?.visibleToStudent?'));
+ assert(detail.includes('esc(observation.text)'));
+ assert(detail.includes('student-assessment-observation'));
  assert(app.includes('Mostrar también en el Modo sesión de evaluación'));
  assert(app.includes('Privada por defecto'));
  assert(css.includes('.grade-table .grade-observation-button.has-observation'));
