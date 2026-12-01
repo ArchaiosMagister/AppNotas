@@ -3,6 +3,7 @@
 const DB_NAME='cuaderno-docente-v1';
 const STORE='vault';
 const DROPBOX_KEY='dropbox-credential-v1';
+const PREVIOUS_SAVE_KEY='previous-save-v1';
 
 function durableWrite(db){
   try{
@@ -43,7 +44,7 @@ export async function readEnvelope(db){return new Promise((resolve,reject)=>{
  * expected es obligatorio: null = almacén vacío; objeto = versión exacta que se leyó.
  * Leer y escribir EN LA MISMA transacción evita carreras entre pestañas.
  */
-export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefined){return new Promise((resolve,reject)=>{
+export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefined,keepPrevious=false){return new Promise((resolve,reject)=>{
   let settled=false;
   if(expected===undefined){reject(new Error('Falta la versión esperada: se ha rechazado un guardado inseguro.'));return;}
   const done=(err)=>{if(settled)return;settled=true;err?reject(err):resolve();};
@@ -59,7 +60,12 @@ export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefin
   function finish(previous){
     try{
       // A key change or empty installation invalidates any stale device link.
-      if(!previous||previous.salt!==envelope.salt||previous.iterations!==envelope.iterations)store.delete(DROPBOX_KEY);
+      if(!previous||previous.salt!==envelope.salt||previous.iterations!==envelope.iterations){
+        store.delete(DROPBOX_KEY);store.delete(PREVIOUS_SAVE_KEY);
+      }else if(keepPrevious&&!sameEnvelope(previous,envelope)){
+        // The previous encrypted envelope is stored atomically with the new one.
+        store.put({version:1,createdAt:new Date().toISOString(),envelope:previous},PREVIOUS_SAVE_KEY);
+      }
       store.put(envelope,'main');
     }catch(e){abort(e);}
   }
@@ -84,6 +90,14 @@ export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefin
 /** Solo para restauraciones: conserva el sobre cifrado previo y sustituye el principal
  * en UNA transacción. Una restauración fallida no debe borrar el cuaderno anterior. */
 const RECOVERY_KEY='pre-restore';
+export function readPreviousSave(db){return new Promise((resolve,reject)=>{
+  const t=db.transaction(STORE,'readonly'),r=t.objectStore(STORE).get(PREVIOUS_SAVE_KEY);
+  let record=null;
+  r.onsuccess=()=>{record=r.result??null;};
+  t.oncomplete=()=>resolve(record);
+  t.onerror=()=>reject(t.error||Error('No se pudo leer el guardado anterior.'));
+  t.onabort=()=>reject(t.error||Error('Lectura interrumpida.'));
+});}
 export function readRecoveryEnvelope(db){return new Promise((resolve,reject)=>{
   let t,record=null;
   try{t=db.transaction(STORE,'readonly');}catch(e){reject(e);return;}
@@ -113,7 +127,7 @@ export function replaceEnvelopeWithRecovery(db,envelope,expected){return new Pro
     try{
       if(previous){rescue={version:1,createdAt:new Date().toISOString(),envelope:previous};store.put(rescue,RECOVERY_KEY);}
       else store.delete(RECOVERY_KEY);
-      store.delete(DROPBOX_KEY);
+      store.delete(DROPBOX_KEY);store.delete(PREVIOUS_SAVE_KEY);
       store.put(envelope,'main');
     }catch(e){done(e);try{t.abort();}catch{}}
   };
@@ -139,7 +153,7 @@ export function swapRecoveryEnvelope(db,expectedMain,expectedRecovery,replacemen
     try{
       if(main){rescue={version:1,createdAt:new Date().toISOString(),envelope:main};store.put(rescue,RECOVERY_KEY);}
       else store.delete(RECOVERY_KEY);
-      store.delete(DROPBOX_KEY);
+      store.delete(DROPBOX_KEY);store.delete(PREVIOUS_SAVE_KEY);
       store.put(replacement,'main');
     }catch(e){done(e);try{t.abort();}catch{}}
   };
@@ -240,7 +254,7 @@ export function installDropboxNotebook(db,envelope,record){return new Promise((r
   r.onerror=()=>abort(r.error||new Error('Cannot check local notebook.'));
   r.onsuccess=()=>{
     if(r.result!=null){abort(new EnvelopeConflictError());return;}
-    try{store.put(envelope,'main');store.put(record,DROPBOX_KEY);}catch(e){abort(e);}
+    try{store.delete(PREVIOUS_SAVE_KEY);store.put(envelope,'main');store.put(record,DROPBOX_KEY);}catch(e){abort(e);}
   };
 });}
 
