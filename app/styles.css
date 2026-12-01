@@ -2690,8 +2690,8 @@ html[data-theme="oled"] .onboarding-guide .onboarding-critical{
   font-size:11px;font-weight:800;line-height:1.25;
   white-space:normal;
 }
-.competency-level-1{background:#e2f6eb;color:#12563c}
-.competency-level-2{background:#e5f0ff;color:#204e82}
+.competency-level-1{background:#e5f0ff;color:#204e82}
+.competency-level-2{background:#e2f6eb;color:#12563c}
 .competency-level-3{background:#fff1d4;color:#765012}
 .competency-level-4{background:#fce1e3;color:#83272e}
 .competency-source-grade{
@@ -2706,9 +2706,9 @@ html[data-theme="oled"] .onboarding-guide .onboarding-critical{
 .class-stat-popover .competency-level-cell{max-width:165px}
 .class-stat-popover .competency-level-badge{min-width:105px}
 html[data-theme="dark"] .competency-level-1,
-html[data-theme="oled"] .competency-level-1{background:#10392d;color:#b2f3cc}
+html[data-theme="oled"] .competency-level-1{background:#15344f;color:#c3e2ff}
 html[data-theme="dark"] .competency-level-2,
-html[data-theme="oled"] .competency-level-2{background:#15344f;color:#c3e2ff}
+html[data-theme="oled"] .competency-level-2{background:#10392d;color:#b2f3cc}
 html[data-theme="dark"] .competency-level-3,
 html[data-theme="oled"] .competency-level-3{background:#4a3618;color:#ffe6a8}
 html[data-theme="dark"] .competency-level-4,
