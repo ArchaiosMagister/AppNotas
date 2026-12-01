@@ -6,7 +6,7 @@ import {overallGrade,competencyGrade,normalizedScore} from '../src/calculations.
 import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency} from '../src/official-competencies.js';
 import {CURRICULA} from '../src/curriculum-data.js';
 const base=new URL('../',import.meta.url);
-const official=[['4eso','Latín 4.º','lat4'],['1bach','Latín I','lat1'],['1bach','Griego I','gr1'],['2bach','Latín II','lat2-2022'],['2bach','Griego II','gr2']];
+const official=[['4eso','Latín 4.º','lat4'],['1bach','Latín I','lat1'],['1bach','Griego I','gr1'],['2bach','Latín II','lat2-2022'],['2bach','Griego II','gr2-2022']];
 test('se incorporan las cinco competencias específicas oficiales de cada materia con su enunciado completo',()=>{
  const d=initialNotebook();
  for(const [level,subject,expected] of official){
@@ -21,7 +21,7 @@ test('se incorporan las cinco competencias específicas oficiales de cada materi
     assert.equal(c.source,catalog.data.norma);
     assert.equal(c.enunciado,catalog.data.competencias.find(x=>'CE'+x.id===c.code).enunciado);
   }
-  if(subject==='Griego II')assert.match(catalog.warning,/referencia futura/);
+  if(subject==='Griego II')assert.match(catalog.warning,/Currículo 2022/);
  }
  assertModel(d);
 });
