@@ -18,10 +18,24 @@ test('concurrent preferences converge by group; same-group conflict has determin
 test('ciphertext authenticated with separate AAD, wrong book and tampering rejected',async()=>{
  const {key,envelope}=await createVault('contraseña ficticia de pruebas',doc);
  const salt=Uint8Array.from(atob(envelope.salt),c=>c.charCodeAt(0)),p=rememberPeriod(emptyPeriodPreferences('book'),'g1','p2','a');
- const sealed=await sealPeriodPreferences(p,key,salt);assert(!JSON.stringify(sealed).includes('g1'));assert.deepEqual(await openPeriodPreferences(sealed,key,salt,'book'),p);
+ const sealed=await sealPeriodPreferences(p,key,salt);
+ // Random Base64 may contain any short substring, including a group ID.
+ // Verify the exact public envelope and authenticated ciphertext instead.
+ assert.deepEqual(Object.keys(sealed).sort(),['data','format','iterations','iv','kdf','salt','version']);
+ const ciphertext=Uint8Array.from(atob(sealed.data),c=>c.charCodeAt(0));
+ const iv=Uint8Array.from(atob(sealed.iv),c=>c.charCodeAt(0));
+ assert.equal(iv.length,12);
+ assert.equal(ciphertext.length,new TextEncoder().encode(JSON.stringify(p)).length+16);
+ await assert.rejects(crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext),{name:'OperationError'});
+ await assert.rejects(crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('wrong-context')},key,ciphertext),{name:'OperationError'});
+ assert.deepEqual(await openPeriodPreferences(sealed,key,salt,'book'),p);
  await assert.rejects(openPeriodPreferences(sealed,key,salt,'other'));
  await assert.rejects(unlockVault('contraseña ficticia de pruebas',sealed));
- await assert.rejects(openPeriodPreferences({...sealed,data:sealed.data.slice(0,-8)+'AAAAAAAA'},key,salt,'book'));
+ // Flip an actual ciphertext bit and then an authentication-tag bit.
+ for(const index of [0,ciphertext.length-1]){
+  const altered=ciphertext.slice();altered[index]^=1;
+  await assert.rejects(openPeriodPreferences({...sealed,data:btoa(String.fromCharCode(...altered))},key,salt,'book'),{name:'OperationError'});
+ }
 });
 test('two simulated devices merge with CAS without changing academic envelope',async()=>{
  const {key,envelope}=await createVault('contraseña ficticia de pruebas',doc),salt=Uint8Array.from(atob(envelope.salt),c=>c.charCodeAt(0));
