@@ -103,7 +103,7 @@ function renderPatioPanel(y){
       '<summary><span>Semana del '+esc(patioWeekDate(week))+' al '+esc(patioWeekDate(addDays(week,6)))+
       '</span><small>'+esc(patioCount(days.length,'guardia','guardias'))+'</small></summary>'+
       '<div class="planner-patio-entries">'+days.map(e=>
-       '<div class="planner-patio-entry"><div><strong>'+esc(e.date)+' · '+esc((e.time||'')+(e.endTime?'–'+e.endTime:''))+'</strong>'+
+       '<div class="planner-patio-entry"><div><strong>'+esc(longDate(e.date))+' · '+esc((e.time||'')+(e.endTime?'–'+e.endTime:''))+'</strong>'+
        '<p>'+esc(e.title)+'</p><small>'+esc(e.notes||'')+'</small></div>'+
        '<div class="planner-patio-entry-actions">'+action('Editar','data-edit-event="'+esc(e.id)+'"')+
        action('Calendario','data-export-event="'+esc(e.id)+'"')+'</div></div>').join('')+'</div></details>';

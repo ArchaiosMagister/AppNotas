@@ -4888,3 +4888,23 @@ html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{co
 .student-evaluation-score>.grade-chip,.student-evaluation-score>.grade-empty{display:inline-flex;align-items:center;justify-content:center;width:76px;min-width:0;max-width:100%;min-height:36px;font-size:21px;font-weight:750;box-sizing:border-box;border-radius:8px;margin:0;padding:4px 5px}
 .student-evaluation-score>.itaca-guard-indicator{position:absolute;left:100%;margin-left:3px}
 html[data-theme="oled"] .student-evaluation-tile{background:#000}
+
+/* Evaluaciones: acordeón de trimestres y jerarquía visual curso/grupo. */
+.eval-period-toggle>summary{cursor:pointer;list-style:none;min-height:44px;margin:0;padding:0;border-bottom:0;justify-content:flex-start}
+.eval-period-toggle>summary::-webkit-details-marker{display:none}
+.eval-period-toggle>summary::before{content:'›';font-size:22px;line-height:1;color:var(--muted);transition:transform .15s}
+.eval-period-toggle[open]>summary::before{transform:rotate(90deg)}
+.eval-period-toggle>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.eval-period-title{font-size:17px;font-weight:790;color:var(--ink)}
+.eval-period-toggle>summary>span{margin-left:auto}
+.eval-period-toggle[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:13px}
+.eval-period-levels{display:grid;gap:16px;min-width:0}
+.eval-period-level{min-width:0}
+.eval-period-level+.eval-period-level{border-top:1px solid var(--line);padding-top:14px}
+.eval-period-level>h4{margin:0 0 9px;font-size:15px;color:var(--ink);font-weight:780}
+.eval-period-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;align-items:start;min-width:0}
+.eval-period-group{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--raised);padding:10px}
+.eval-period-group>h5{margin:0 0 8px;color:var(--ink);font-size:13px;font-weight:760;overflow-wrap:anywhere}
+.eval-period-group>.eval-period-cards{grid-template-columns:minmax(0,1fr)}
+.eval-past-archive>.eval-period-levels{margin:10px 0 4px}
+@media(max-width:420px){.eval-period-groups{grid-template-columns:minmax(0,1fr)}.eval-period-toggle>summary>span{margin-left:0}}

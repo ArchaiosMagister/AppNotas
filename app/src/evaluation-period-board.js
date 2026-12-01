@@ -1,6 +1,7 @@
 import {sessionPresentation} from './evaluation-session-presentation.js';
 import {localToday} from './planner.js';
-import {tutorshipEvent,tutorshipLegacyEvents} from './evaluation-groups.js';
+import {tutorshipEvent,tutorshipLegacyEvents,normalizeStudentName} from './evaluation-groups.js';
+import {COURSE_SUBJECTS} from './model.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const button=(title,attrs,cls='btn small')=>
@@ -89,31 +90,86 @@ function periodCard(doc,year,period,card,today){
   '<div class="eval-period-actions">'+actions+'</div></article>';
  return {html,archived};
 }
+// Agrupación exclusivamente visual por nivel y procedencia. No vincula tutorías.
+const levelOrder=Object.keys(COURSE_SUBJECTS);
+const levelPrefixes={'4eso':/^4\s*eso\s+/,'1bach':/^1\s*bach\s+/,'2bach':/^2\s*bach\s+/};
+const sortLabel=(a,b)=>a.localeCompare(b,'es',{numeric:true,sensitivity:'base'});
+const groupKey=value=>normalizeStudentName(value)||String(value).trim().toLocaleLowerCase('es');
+function groupLabel(source,level){
+ const origin=String(source.originGroup||'').trim();
+ const name=String(source.group?.name||'').trim();
+ const norm=value=>normalizeStudentName(value.replace(/[º°ª]/g,''));
+ const normalized=norm(origin||name);
+ const prefix=levelPrefixes[level];
+ const short=normalized.replace(prefix||/^$/,'');
+ // Aceptar una letra explícita o un sufijo de una denominación académica reconocida.
+ if(/^[a-z]$/.test(short))return 'Grupo '+short.toUpperCase();
+ if(origin){
+  const base=norm(name);
+  if(base&&normalized.startsWith(base+' ')){
+   const suffix=normalized.slice(base.length+1);
+   if(/^[a-z]$/.test(suffix))return 'Grupo '+suffix.toUpperCase();
+  }
+  return 'Grupo '+origin;
+ }
+ const subject=norm(String(source.group?.subject||''));
+ if(subject&&normalized.startsWith(subject+' ')){
+  const suffix=normalized.slice(subject.length+1);
+  if(/^[a-z]$/.test(suffix))return 'Grupo '+suffix.toUpperCase();
+ }
+ // Si no consta una procedencia, no inventar una letra ni mezclar grupos de nombre distinto.
+ if(!name||normalized===norm(COURSE_SUBJECTS[level]?.label||'')||
+    (level==='4eso'&&normalized==='4 eso')||
+    (level==='1bach'&&normalized==='1 bach')||
+    (level==='2bach'&&normalized==='2 bach')||normalized===subject)return 'Grupo completo';
+ return name;
+}
+function renderGroupedEntries(entries){
+ const levels=new Map();
+ for(const {card,html} of entries){
+  const level=card.tutorship?.level||card.sources[0]?.group?.level||'other';
+  const key=levelOrder.includes(level)?level:'other';
+  const labels=[...new Set(card.sources.map(source=>groupLabel(source,key)))].sort(sortLabel);
+  const label=labels.join(' / ')||card.name||'Grupo sin identificar';
+  if(!levels.has(key))levels.set(key,new Map());
+  const groups=levels.get(key),group=groupKey(label);
+  if(!groups.has(group))groups.set(group,{label,html:[]});
+  groups.get(group).html.push(html);
+ }
+ return '<div class="eval-period-levels">'+[...levelOrder,'other'].filter(key=>levels.has(key)).map(key=>
+  '<section class="eval-period-level" data-eval-level="'+esc(key)+'"><h4>'+esc(COURSE_SUBJECTS[key]?.label||'Otros cursos')+'</h4>'+
+  '<div class="eval-period-groups">'+[...levels.get(key).values()].sort((a,b)=>sortLabel(a.label,b.label)).map(group=>
+   '<section class="eval-period-group" data-eval-class-group="'+esc(group.label)+'"><h5>'+esc(group.label)+'</h5>'+
+   '<div class="eval-period-cards">'+group.html.join('')+'</div></section>').join('')+
+  '</div></section>').join('')+'</div>';
+}
+
 /** El orden académico determina las secciones: 1.ª, 2.ª, 3.ª evaluación.
  * Cada una muestra todas las tutorías elegibles sin duplicar materias confirmadas. */
 export function renderEvaluationPeriodBoard(doc,year,cards=sessionPresentation(doc,year),{
- today=localToday(),showPast=doc.settings?.evaluationPastMode==='all',expandedPast={}
+ today=localToday(),showPast=doc.settings?.evaluationPastMode==='all',expandedPast={},expandedPeriods={}
 }={}){
  const periods=[...doc.periods].sort((a,b)=>a.order-b.order);
- const content=periods.map(period=>{
-  const entries=cards.map(card=>periodCard(doc,year,period,card,today));
+ const content=periods.map((period,index)=>{
+  const entries=cards.map(card=>({card,...periodCard(doc,year,period,card,today)}));
+  const open=Object.hasOwn(expandedPeriods,period.id)?expandedPeriods[period.id]:index===0;
   const visible=showPast?entries:entries.filter(c=>!c.archived);
   const past=showPast?[]:entries.filter(c=>c.archived);
   const events=year.events.filter(e=>e.type==='evaluation'&&e.periodId===period.id);
   return '<section class="eval-period-section" data-evaluation-section="'+esc(period.id)+'">'+
-   '<div class="eval-period-section-head"><h3>'+esc(period.name)+'</h3><span>'+
+   '<details class="eval-period-toggle" data-eval-period-toggle="'+esc(period.id)+'"'+(open?' open':'')+'>'+
+   '<summary class="eval-period-section-head"><strong class="eval-period-title">'+esc(period.name)+'</strong><span>'+
    esc(cards.length+' '+(cards.length===1?'grupo':'grupos')+' · '+events.length+
-    ' '+(events.length===1?'cita':'citas'))+'</span></div>'+
-   '<div class="eval-period-cards">'+visible.map(entry=>entry.html).join('')+
+    ' '+(events.length===1?'cita':'citas'))+'</span></summary>'+
+   '<div class="eval-period-body">'+renderGroupedEntries(visible)+
    (cards.length?'':'<p class="hint">Todavía no hay grupos de este curso académico.</p>')+
-   '</div>'+
    (past.length?'<details class="eval-past-archive" data-eval-past-period="'+esc(period.id)+'"'+
     (expandedPast[period.id]?' open':'')+'><summary>Sesiones pasadas ('+past.length+')</summary>'+
-    '<div class="eval-period-cards">'+past.map(entry=>entry.html).join('')+'</div></details>':'')+
-   '</section>';
+    renderGroupedEntries(past)+'</details>':'')+
+   '</div></details></section>';
  }).join('');
  return '<div id="plan-evaluations" class="eval-period-board">'+
-  '<p class="hint eval-period-intro">Las reuniones están organizadas por evaluación. '+
+  '<p class="hint eval-period-intro">Despliega cada evaluación para ver las reuniones agrupadas por curso y grupo. '+
   'Programa o edita cada sesión desde su tarjeta. Los grupos con coincidencias pendientes '+
   'conservan sus convocatorias individuales hasta que confirmes la tutoría.</p>'+
   '<label class="eval-past-mode"><input type="checkbox" data-eval-past-mode'+
