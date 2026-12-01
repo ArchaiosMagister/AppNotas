@@ -1,0 +1,23 @@
+name: Exportar referencia de paridad Clásicas (sin despliegue)
+on:
+  push:
+    branches: ['edition/fisica-quimica']
+    paths: ['.github/workflows/fq-reference.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e76151a15af0469d88a9fdb4a933e5d10bd34609
+      - run: |
+          mkdir reference
+          cp -r app scripts reference/
+          git rev-parse HEAD > reference/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appnotas-reference-e76151a
+          path: reference/
