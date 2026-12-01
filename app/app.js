@@ -1893,7 +1893,7 @@ function keyCompetencyDetail(result){
   return `<p>Media aritmética sin ponderación de las competencias específicas vinculadas que tienen nota. Se convierte al nivel 1–4 sin redondeo previo.</p>
     <p>${result.evaluated} de ${result.total} competencias vinculadas evaluadas. ${result.grade===null?'Sin evidencias.':`Media interna: <strong>${esc(competencySourceGrade(result.grade))} / 10</strong> · Nivel ${result.level}.`}</p>
     <ul class="student-competency-list">${result.evidence.map(ce=>`<li><span>${esc(ce.code)} · ${esc(ce.title)}</span>${competencyLevelChip(ce.grade)}</li>`).join('')}</ul>
-    <p class="hint">${esc(result.source)}</p>`;
+    <p class="hint">${esc(result.source)}${result.sourcePdf?` · <a href="${esc(result.sourcePdf)}" target="_blank" rel="noopener noreferrer">Consultar fuente normativa</a>`:''}</p>`;
 }
 function competencyViewSelector(){
   return `<div class="comp-view-selector" role="group" aria-label="Tipo de competencias"><button type="button" class="btn" data-comp-view="specific" aria-pressed="${STATE.competencyResultsView!=='key'}">Específicas</button><button type="button" class="btn" data-comp-view="key" aria-pressed="${STATE.competencyResultsView==='key'}">Clave</button></div>`;
@@ -1901,7 +1901,7 @@ function competencyViewSelector(){
 function renderKeyCompetencies(group){
   const defs=keyCompetencyDefinitions(group),students=allStudents();
   return `<section class="panel panel-pad"><h2>Competencias clave · ${esc(group.subject)}</h2><p class="subtitle">Contribución de la materia · ${esc(currentPeriod()?.name||'')}</p>${competencyViewSelector()}
-    ${defs.length?`<p class="hint">Nivel de adquisición 1–4. Media real de las competencias específicas oficiales de la normativa aplicable; no altera la nota de la materia.</p>
+    ${defs.length?`<p class="hint">Nivel de adquisición 1–4. Media real de las competencias específicas oficiales de la normativa aplicable; no altera la nota de la materia.</p><p class="hint">${esc(defs[0].source)}. Las competencias personalizadas y las vinculaciones de otras versiones quedan fuera del cálculo.</p>
     <div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${defs.map(def=>`<th scope="col"><button type="button" class="btn small" data-key-definition="${esc(def.code)}" title="${esc(def.name)}">${esc(def.code)}</button></th>`).join('')}</tr></thead><tbody>
     ${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${keyCompetencyResults(STATE.doc,st.id,group.id,STATE.periodId).map(r=>`<td><button class="key-grade-button" type="button" data-key-grade="${esc(r.code)}" data-key-student="${esc(st.id)}" aria-label="${esc(r.name)}: ${r.level??'sin evidencias'}"><span>${keyCompetencyLevelChip(r.grade)}</span><small>${r.evaluated}/${r.total}</small></button></td>`).join('')}</tr>`).join('')}
     </tbody></table></div>`:'<p class="hint">No se dispone de conexiones verificadas para el currículo aplicable a este grupo.</p>'}
@@ -2200,8 +2200,8 @@ function studentCompetencies(){
   }));
   const custom=groupCompetencies(doc,groupId).filter(c=>!c.curriculumKey||!catalog?.competencias.some(ce=>ce.key===c.curriculumKey)).map(c=>({id:c.id,title:c.name+(c.curriculumKey?' · Otra versión curricular':'')}));
   const all=[...official,...custom];
-  const officialMean=official.length>0;
-  const forMean=officialMean?official:custom;
+  const officialMean=official.some(c=>c.id);
+  const forMean=officialMean?official:custom.filter(c=>!doc.competencies.find(x=>x.id===c.id)?.curriculumKey);
   return {all,forMean,officialMean};
 }
 
