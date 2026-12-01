@@ -4908,3 +4908,12 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .eval-period-group>.eval-period-cards{grid-template-columns:minmax(0,1fr)}
 .eval-past-archive>.eval-period-levels{margin:10px 0 4px}
 @media(max-width:420px){.eval-period-groups{grid-template-columns:minmax(0,1fr)}.eval-period-toggle>summary>span{margin-left:0}}
+
+/* Modo alumno: evaluación final de solo lectura. */
+.student-evaluation-summary-final{grid-template-columns:minmax(0,1fr)}
+.student-final-summary{width:100%;max-width:880px;box-sizing:border-box;margin-inline:auto;min-width:0}
+.student-final-period-list{display:grid;gap:8px;min-width:0}
+.student-final-period-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.student-final-period-row>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.student-final-period-row small{color:var(--muted);font-size:12px}
+.student-final-period-row>.grade-chip{flex-shrink:0}

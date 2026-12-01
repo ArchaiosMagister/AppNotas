@@ -26,3 +26,19 @@ test('pistas separadas y acotadas sin depender del contenido',()=>{
  assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  assert(css.includes('overflow-wrap:anywhere'));
 });
+
+test('modo alumno: opción final al terminar los periodos y cálculo anual de solo lectura',()=>{
+ const view=app.slice(app.indexOf('function renderStudentView(){'),app.indexOf('function bindStudentView(){'));
+ assert(view.includes("opt('final','Evaluación final',STATE.studentPeriodId)"));
+ assert(view.includes("if(!finalSelected)STATE.studentPeriodId=p.id"));
+ assert(view.includes('const annual=finalEvidence(doc,student.id,groupId)'));
+ assert(view.includes('gradeChip(annual.grade)'));
+ assert(view.includes('data-student-explanation="final"'));
+ assert(view.includes('data-student-period="final"'));
+ assert(view.includes('annual.used.includes(e)'));
+ assert(view.includes('Nota manual'));
+ assert(view.includes('hay evaluaciones pendientes de calificar'));
+ assert(view.indexOf('if(finalSelected){')<view.indexOf('const categories=effectiveCategories('));
+ assert(!view.includes('commit('));
+ assert(css.includes('.student-evaluation-summary-final{grid-template-columns:minmax(0,1fr)}'));
+});
