@@ -22,3 +22,5 @@ Fuentes:
 - https://noticias.juridicas.com/base_datos/CCAA/740836-correccion-de-errores-d-107-2022-de-5-ago-ca-valenciana-establece-la-ordenacion.html (corrección de X omitida en saberes de 2.º FQ)
 
 Acceso a los PDF directos fallido en la revisión: timeout de DOGV y entorno de ejecución sin red. Los PDF adjuntos al proyecto son de Clásicas, no de ciencias. Mantener el currículo vacío hasta obtener los anexos, no reemplazar por currículo estatal.
+
+Réplica del DOGV 103/2026 localizada: https://anpecomunidadvalenciana.es/openFile.php?link=notices%2Fatt%2F4%2F2026_21842_decreto_103-2026_curri-culo_bachillerat_t1782977467_4_2.pdf . Páginas impresas: Ciencias Generales 47–55; Física 151–159; Física y Química 159–167; Química 370–380. Las páginas limítrofes pueden contener final/inicio de otra materia; el extractor delimita por encabezados exactos y conserva PDF con la página completa. No se considera certificación visual.

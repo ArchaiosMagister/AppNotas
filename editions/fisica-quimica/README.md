@@ -25,3 +25,6 @@ Salida: dist-fq. Para inspección local, servir por HTTP en un puerto independie
 
 ## R0.2 — operaciones de grupos paralelos
 Creación masiva, réplica de actividades originales y configuración a grupos sin configuración previa, importación CSV por clases, comparativa por curso con media y aprobados de Ítaca. Operaciones atómicas por clon validado. Se reutilizan las rúbricas de la biblioteca; no se copian configuración final, condiciones Ítaca, excepciones individuales, alumnos ni notas. Catálogo incorpora El Trabajo Experimental en Física y Química. Ver FUENTES-CURRICULARES.md. CI exclusivo de la rama; no despliega. Pendientes: currículo completo, nivel competencial en comparativa, pruebas navegador, identidad e iconos, sincronización propia.
+
+## R0.3 — selección de currículo por vigencia
+Registro normativo por materia y curso académico; versión futura consultable, no evaluable. El pipeline opcional extrae cuatro materias de Bachillerato del DOGV 2026, conserva los extractos PDF y referencias de página y marca todo como pendiente de cotejo visual. Solo las transcripciones explícitamente verificadas se podrán usar en calificación. La candidata principal no requiere red. El trabajo no certifica ni incorpora aún los currículos de ESO ni los de Bachillerato 2022.

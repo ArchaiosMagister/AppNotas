@@ -1,0 +1,35 @@
+name: Extraer currículo FQ 2026 (candidata, sin despliegue)
+on:
+  push:
+    branches: ['edition/fisica-quimica']
+    paths: ['editions/fisica-quimica/**','.github/workflows/fq-curriculum.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf==1.26.5
+      - name: Obtener PDF oficial publicado en ANPE (réplica DOGV)
+        run: |
+          curl -fL --connect-timeout 15 --max-time 120 --retry 1 'https://anpecomunidadvalenciana.es/openFile.php?link=notices%2Fatt%2F4%2F2026_21842_decreto_103-2026_curri-culo_bachillerat_t1782977467_4_2.pdf' -o /tmp/bach.pdf || curl -fL --connect-timeout 15 --max-time 120 'https://dogv.gva.es/datos/2026/07/02/pdf/2026_21842_es.pdf' -o /tmp/bach.pdf
+      - run: python editions/fisica-quimica/extract-bach2026.py /tmp/bach.pdf curriculum-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curricula-bach-2026-pendientes-de-cotejo
+          path: curriculum-candidate/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node editions/fisica-quimica/build.mjs
+        env:
+          FQ_CURRICULUM_CANDIDATE: curriculum-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appnotas-fq-curriculo-candidata
+          path: dist-fq/

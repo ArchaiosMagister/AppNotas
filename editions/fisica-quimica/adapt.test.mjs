@@ -23,12 +23,12 @@ test('cuatro grupos visibles, selección independiente y contador',()=>{
  assert.match(html,/data-fq-create/);
 });
 test('adaptación compatible con fuentes actuales, sin compartir base ni caché',async()=>{
- const names=['src/model.js','app.js','src/storage.js','src/dropbox-config.js','src/curriculum-data.js','sw.js','manifest.webmanifest','index.html','styles.css'];
+ const names=['src/model.js','app.js','src/storage.js','src/dropbox-config.js','src/curriculum-data.js','src/official-competencies.js','sw.js','manifest.webmanifest','index.html','styles.css'];
  const original=Object.fromEntries(await Promise.all(names.map(async p=>[p,await readFile(new URL('../../app/'+p,import.meta.url),'utf8')])));
  const out=adaptSources(original,COURSES,COLORS);
  assert.match(out['src/storage.js'],/appnotas-fq-v1/);
  assert.match(out['src/dropbox-config.js'],/dropboxConfigured=\(\)=>false/);
- assert.match(out['sw.js'],/appnotas-fq-static-v002/);
+ assert.match(out['sw.js'],/appnotas-fq-static-v003/);
  assert.doesNotMatch(out['sw.js'],/lat4\.pdf/);
  assert.doesNotMatch(out['app.js'],/matching\.length>2\?/);
  assert.match(out['app.js'],/renderFqNavigation\(\{/);
