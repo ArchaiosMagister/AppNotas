@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: appnotas-cloudflare-ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify-and-build:
@@ -39,6 +39,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Comprobar la clasificación de las auditorías
+        run: node --test scripts/ci-scope.test.mjs
       - name: Validar JavaScript reparado
         working-directory: app
         run: |
@@ -49,7 +51,7 @@ jobs:
         env:
           CUADERNO_ROOT: app
         run: node --test scripts/audit-v119.test.mjs
-      - name: Ejecutar 366 pruebas de aplicación y seguridad
+      - name: Ejecutar todas las pruebas de aplicación y seguridad
         working-directory: app
         run: npm test
       - name: Construir sitio estático exclusivo para Cloudflare Pages
