@@ -69,3 +69,14 @@ test('los estilos no fuerzan colores de guardias o departamentos sobre los perso
  assert.match(css,/\.planner-patio-week>summary/);
  assert.match(css,/\.planner-timetable-assignment\{/);
 });
+
+test('cada guardia muestra el día de la semana completo junto a su fecha y horario',()=>{
+ const doc=notebook(),year=activeYear(doc);
+ const dates=['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11'];
+ const names=['lunes','martes','miércoles','jueves','viernes'];
+ year.events=dates.map((date,i)=>({id:'weekday-'+i,type:'patio',date,time:'10:45',endTime:'11:15',title:'Zona '+i}));
+ const before=structuredClone(doc);
+ const html=renderPlanner(doc,{plannerMode:'patio',plannerDate:'2026-12-07'});
+ for(let i=0;i<dates.length;i++)assert.ok(html.includes('<strong>'+names[i]+', '+(7+i)+' de diciembre de 2026 · 10:45–11:15</strong>'));
+ assert.deepEqual(doc,before);
+});
