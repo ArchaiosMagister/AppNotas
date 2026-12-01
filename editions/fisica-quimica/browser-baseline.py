@@ -37,11 +37,16 @@ def exercise(browser,engine,url):
    metrics=p.evaluate('() => ({v:document.documentElement.clientWidth,s:document.documentElement.scrollWidth})')
    p.screenshot(path=str(OUT/f'{engine}-{width}.png'));assert metrics['s']<=metrics['v']+2,(width,metrics)
   steps.append('responsive')
-  p.evaluate('async () => {await navigator.serviceWorker.ready;}');p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
+  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
   p.locator('#lock').click();expect(p.locator('#password')).to_be_visible()
-  ctx.set_offline(True);p.reload();p.locator('#password').fill(password);p.get_by_role('button',name='Desbloquear',exact=True).click()
+  # Test an unavailable server as well as network emulation. The server
+  # deliberately stops listening before WebKit reloads the same origin.
+  if engine=='webkit':
+   server.shutdown();server.server_close()
+  else:ctx.set_offline(True)
+  p.reload();p.locator('#password').fill(password);p.get_by_role('button',name='Desbloquear',exact=True).click()
   expect(p.locator('.fq-group')).to_have_count(4);p.locator('.fq-group').filter(has_text='3A').click();expect(p.locator('.grade-table')).to_contain_text('Ficticio A')
-  steps.append('encrypted reload offline');assert not errors,errors
+  steps.append('encrypted reload with server stopped' if engine=='webkit' else 'encrypted reload offline');assert not errors,errors
   return {'engine':engine,'status':'pass','steps':steps,'pageErrors':errors}
  except Exception:
   try:p.screenshot(path=str(OUT/f'{engine}-failure.png'))
