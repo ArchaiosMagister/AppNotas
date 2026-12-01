@@ -2690,8 +2690,8 @@ html[data-theme="oled"] .onboarding-guide .onboarding-critical{
   font-size:11px;font-weight:800;line-height:1.25;
   white-space:normal;
 }
-.competency-level-1{background:#e2f6eb;color:#12563c}
-.competency-level-2{background:#e5f0ff;color:#204e82}
+.competency-level-1{background:#e5f0ff;color:#204e82}
+.competency-level-2{background:#e2f6eb;color:#12563c}
 .competency-level-3{background:#fff1d4;color:#765012}
 .competency-level-4{background:#fce1e3;color:#83272e}
 .competency-source-grade{
@@ -2706,9 +2706,9 @@ html[data-theme="oled"] .onboarding-guide .onboarding-critical{
 .class-stat-popover .competency-level-cell{max-width:165px}
 .class-stat-popover .competency-level-badge{min-width:105px}
 html[data-theme="dark"] .competency-level-1,
-html[data-theme="oled"] .competency-level-1{background:#10392d;color:#b2f3cc}
+html[data-theme="oled"] .competency-level-1{background:#15344f;color:#c3e2ff}
 html[data-theme="dark"] .competency-level-2,
-html[data-theme="oled"] .competency-level-2{background:#15344f;color:#c3e2ff}
+html[data-theme="oled"] .competency-level-2{background:#10392d;color:#b2f3cc}
 html[data-theme="dark"] .competency-level-3,
 html[data-theme="oled"] .competency-level-3{background:#4a3618;color:#ffe6a8}
 html[data-theme="dark"] .competency-level-4,
@@ -4626,3 +4626,42 @@ html[data-theme="oled"] .grade-info-popover{background:#090909;border-color:#6b7
 .student-section>.student-section-body>.student-period-body{min-width:0}
 .student-period[data-student-period]{display:grid;gap:.75rem;max-width:100%;margin-inline:auto}
 .student-section.student-final-summary{max-width:100%;margin:0}
+
+/* Matriz competencial compacta: una única medida de columna y una única
+   medida de indicador, también para guiones y para la media aritmética. */
+table.comp-table.competency-results-table.comp-table.competency-results-table.competency-grid-table{
+  table-layout:fixed;width:1px;min-width:0;max-width:none;border-collapse:collapse;
+}
+table.comp-table.competency-results-table.competency-grid-table th,table.comp-table.competency-results-table.competency-grid-table td{
+  box-sizing:border-box;width:92px;min-width:92px;max-width:92px;
+  padding:4px 8px;text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;
+}
+table.comp-table.competency-results-table.competency-grid-table th:first-child,table.comp-table.competency-results-table.competency-grid-table td:first-child{
+  width:208px;min-width:208px;max-width:208px;text-align:left;
+}
+table.comp-table.competency-results-table.competency-grid-table th.competency-mean-heading,table.comp-table.competency-results-table.competency-grid-table td.competency-mean-cell{
+  width:92px;min-width:92px;max-width:92px;
+}
+table.comp-table.competency-results-table.competency-grid-table .competency-mean-heading small{display:block;font-size:10px;line-height:1.2}
+table.comp-table.competency-results-table.competency-grid-table .class-stat-heading{display:flex;flex-direction:column;align-items:center;gap:4px}
+table.comp-table.competency-results-table.competency-grid-table .key-definition-button{box-sizing:border-box;width:76px;min-width:0;max-width:100%;height:44px;padding:0 2px;text-align:center}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-value{
+  display:grid;grid-template-rows:14px 44px 14px;justify-items:center;align-items:center;width:100%;min-width:0;gap:0;
+}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-button{
+  grid-row:2;display:grid;place-items:center;box-sizing:border-box;width:44px;min-width:44px;max-width:44px;
+  height:44px;min-height:44px;max-height:44px;padding:0;margin:0;border:0;border-radius:10px;
+  background:none;color:inherit;font:inherit;line-height:1;gap:0;
+}
+table.comp-table.competency-results-table.competency-grid-table button.competency-grid-button{cursor:pointer;touch-action:manipulation}
+table.comp-table.competency-results-table.competency-grid-table button.competency-grid-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-button .key-level-badge,
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-button .grade-empty{
+  display:grid;place-items:center;box-sizing:border-box;width:44px;min-width:44px;max-width:44px;
+  height:44px;min-height:44px;max-height:44px;margin:0;padding:0;line-height:1;border-radius:10px;
+}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-button .grade-empty{border:1px solid var(--line);color:var(--muted)}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-button .key-level-badge strong{font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+table.comp-table.competency-results-table.competency-grid-table .competency-grid-mean{
+  grid-row:3;display:block;font-size:10px;line-height:14px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center;
+}

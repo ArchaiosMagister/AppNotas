@@ -42,13 +42,13 @@ test('la conversión competencial no muta notas ni cambia las medias oficiales d
   assert.equal(overallGrade(doc,student.id,group.id,period.id),original);
   assertModel(doc);
 });
-test('resultados de competencias oficiales y personalizadas muestran nivel, descriptor y media original',async()=>{
+test('resultados de competencias oficiales y personalizadas muestran nivel numérico con detalle accesible',async()=>{
   const app=await read('app.js');
   const begin=app.indexOf('function renderCompetencies(){'),end=app.indexOf('function currentCurriculum(){',begin);
   assert(begin>0&&end>begin);
   const text=app.slice(begin,end);
-  assert(text.includes('competencyLevelChip(competencyGrade('),'Rama de competencias personalizadas');
-  assert(text.includes('const currentGrade=(student,comp)=>comp?.id?competencyLevelChip(competencyGrade('),'Rama oficial');
+  assert(text.includes('specificCompetencyGridValue(student,c,c.name'),'Rama de competencias personalizadas');
+  assert(text.includes('const currentGrade=(student,ce)=>specificCompetencyGridValue('),'Rama oficial');
   assert(!text.includes('gradeChip(competencyGrade('),'No mostrar nota de 0–10 como único resultado');
   assert.equal((text.match(/competencyScaleLegend\(\)/g)||[]).length,2,'Leyenda en las dos ramas');
   const level=app.slice(app.indexOf('function competencyLevelChip('),app.indexOf('function competencyScaleLegend('));

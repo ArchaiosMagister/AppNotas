@@ -176,22 +176,24 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  assert.deepEqual(errors,[]);console.log(name+': actual orthography detail, touch/hover, original grade editing and centers passed');
  await detailPage.locator('[data-academic-quick="competencias"]').click();
  const results=detailPage.locator('.competency-results-table');await results.waitFor();
- assert(await results.getByText('0,60 / 10',{exact:true}).isVisible());
- assert.equal(await results.locator('.competency-mean-cell .competency-source-grade').count(),1);
- assert.match(await results.locator('.competency-mean-cell .competency-source-grade').innerText(),/Media aritmética:/);
+ assert.equal(await results.locator('[data-specific-grade] .key-level-badge strong').first().innerText(),'4');
+ assert.equal(await results.locator('.competency-mean-cell .competency-grid-mean').count(),1);
+ assert.match(await results.locator('.competency-mean-cell .competency-grid-mean').innerText(),/\d+,\d{2} \/ 10/);
+ await results.locator('[data-specific-grade]').first().click();
+ assert.match(await detailPage.locator('#modal').innerText(),/0,60 \/ 10/);
+ await detailPage.locator('#modal #close-info').click();
  const auditCompetencyGeometry=async()=>{
   const result=await results.evaluate(table=>{
    const metrics=[...table.querySelectorAll('tbody tr')].map(row=>[...row.cells].slice(1).map(td=>{
-    const cell=td.getBoundingClientRect(),badge=td.querySelector('.competency-level-badge,.grade-empty'),r=badge.getBoundingClientRect(),source=td.querySelector('.competency-source-grade'),s=source?.getBoundingClientRect();
-    return {dx:Math.abs(r.x+r.width/2-cell.x-cell.width/2),dy:Math.abs(r.y+r.height/2-cell.y-cell.height/2),width:r.width,height:r.height,source:source?.textContent,overflow:td.scrollWidth>td.clientWidth+1||!!source&&(source.scrollWidth>source.clientWidth+1||s.bottom>cell.bottom+1||s.top<r.bottom-1)};
+    const cell=td.getBoundingClientRect(),badge=td.querySelector('.competency-grid-button .key-level-badge,.competency-grid-button .grade-empty'),r=badge.getBoundingClientRect();
+    const button=td.querySelector('.competency-grid-button').getBoundingClientRect();
+    return {dx:Math.abs(r.x+r.width/2-cell.x-cell.width/2),dy:Math.abs(r.y+r.height/2-cell.y-cell.height/2),x:r.x,width:r.width,height:r.height,buttonWidth:button.width,buttonHeight:button.height,cellWidth:cell.width,text:badge.textContent.trim(),overflow:td.scrollWidth>td.clientWidth+1};
    }));
-   const scroller=table.closest('.competency-results-scroll');
-   return {metrics,documentWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,tableWidth:table.getBoundingClientRect().width,scrollWidth:scroller.clientWidth};
+   return {metrics,documentWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
   });
   assert(result.documentWidth<=result.viewport+3,name+' overflow competencial '+JSON.stringify(result));
-  assert(result.metrics.flat().every(m=>m.dx<2&&m.dy<2&&!m.overflow&&Math.abs(m.width-132)<2&&Math.abs(m.height-44)<2),name+' competency alignment '+JSON.stringify(result));
-  assert(result.metrics.flat().every(m=>!m.source||/\d+,\d{2} \/ 10$/.test(m.source)),name+' competency two decimals '+JSON.stringify(result));
-  if(opts.hasTouch)assert(result.tableWidth>=result.scrollWidth-2);
+  assert(result.metrics.flat().every(m=>m.dx<1&&m.dy<1&&!m.overflow&&Math.abs(m.width-44)<.5&&Math.abs(m.height-44)<.5&&Math.abs(m.buttonWidth-44)<.5&&Math.abs(m.buttonHeight-44)<.5&&Math.abs(m.cellWidth-92)<.5&&/^[1-4—]$/.test(m.text)),name+' competency alignment '+JSON.stringify(result));
+  for(const row of result.metrics)for(let i=1;i<row.length;i++)assert(Math.abs(row[i].x-row[i-1].x-92)<.5,name+' uniform spacing '+JSON.stringify(row));
  };
  for(const theme of ['light','dark','oled']){
   await detailPage.locator('.header-tools>summary').click();await detailPage.locator('#theme-select').selectOption(theme);
@@ -201,6 +203,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  await detailPage.locator('[data-comp-view="key"]').click();
  const keyTable=detailPage.locator('.competency-results-table');
  assert.equal(await keyTable.locator('[data-key-definition]').count(),8);
+ await auditCompetencyGeometry();
  const row=keyTable.locator('tbody tr').filter({hasText:'Alumno ficticio'});
  assert.equal(await row.locator('[data-key-grade="STEM"] .key-level-badge strong').innerText(),'1');
  assert.equal(await row.locator('[data-key-grade="CCL"] .key-level-badge strong').innerText(),'4');
@@ -214,9 +217,9 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  assert(await detailPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3));
  await detailPage.locator('[data-comp-view="specific"]').click();
  await detailPage.locator('[data-course-subject="Materia de prueba"]').click();
- await results.waitFor();assert(await results.getByText('7,00 / 10',{exact:true}).isVisible());
+ await results.waitFor();assert.equal(await results.locator('[data-specific-grade] .key-level-badge strong').innerText(),'2');
  await auditCompetencyGeometry();
- assert.deepEqual(errors,[]);console.log(name+': official and custom competency results centered, two decimals, safe scrolling, all themes passed');
+ assert.deepEqual(errors,[]);console.log(name+': official, key and custom competency results centered, 44 px badges, uniform 92 px columns, safe scrolling, all themes passed');
  }finally{await detailsContext.close();}
  }finally{await browser.close();}
 }

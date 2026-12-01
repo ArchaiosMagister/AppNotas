@@ -1889,6 +1889,19 @@ function keyCompetencyLevelChip(score){
   const label=competencyAcquisitionLabel(score);
   return `<span class="competency-level-badge key-level-badge competency-level-${level}" aria-label="Nivel ${level}: ${esc(label)}" title="${esc(label)}"><strong>${level}</strong></span>`;
 }
+/** Las tres tablas usan exactamente el mismo indicador y la misma geometría. */
+function competencyGridValue(score,label,attributes='',showMean=false){
+  const level=competencyAcquisitionLevel(score);
+  const description=level===null?'Sin evidencias':`Nivel ${level}: ${competencyAcquisitionLabel(score)} · ${competencySourceGrade(score)} / 10`;
+  const accessible=esc(label+' · '+description);
+  const chip=keyCompetencyLevelChip(score);
+  const content=attributes?`<button type="button" class="competency-grid-button key-grade-button" ${attributes} aria-label="${accessible}" title="${accessible}">${chip}</button>`:`<span class="competency-grid-button" aria-label="${accessible}" title="${accessible}">${chip}</span>`;
+  return `<span class="competency-grid-value">${content}${showMean&&level!==null?`<small class="competency-grid-mean">${esc(competencySourceGrade(score))} / 10</small>`:''}</span>`;
+}
+function specificCompetencyGridValue(student,comp,label,groupId,periodId){
+  const score=comp?.id?competencyGrade(STATE.doc,student.id,comp.id,groupId,periodId):null;
+  return competencyGridValue(score,label,`data-specific-grade="${esc(comp?.id||'')}" data-specific-student="${esc(student.id)}" data-specific-label="${esc(label)}"`);
+}
 function keyCompetencyDetail(result){
   return `<p>Media aritmética sin ponderación de las competencias específicas vinculadas que tienen nota. Se convierte al nivel 1–4 sin redondeo previo.</p>
     <p>${result.evaluated} de ${result.total} competencias vinculadas evaluadas. ${result.grade===null?'Sin evidencias.':`Media interna: <strong>${esc(competencySourceGrade(result.grade))} / 10</strong> · Nivel ${result.level}.`}</p>
@@ -1902,8 +1915,8 @@ function renderKeyCompetencies(group){
   const defs=keyCompetencyDefinitions(group),students=allStudents();
   return `<section class="panel panel-pad"><h2>Competencias clave · ${esc(group.subject)}</h2><p class="subtitle">Contribución de la materia · ${esc(currentPeriod()?.name||'')}</p>${competencyViewSelector()}
     ${defs.length?`<p class="hint">Nivel de adquisición 1–4. Media real de las competencias específicas oficiales de la normativa aplicable; no altera la nota de la materia.</p><p class="hint">${esc(defs[0].source)}. Las competencias personalizadas y las vinculaciones de otras versiones quedan fuera del cálculo.</p>
-    <div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${defs.map(def=>`<th scope="col"><button type="button" class="btn small" data-key-definition="${esc(def.code)}" title="${esc(def.name)}">${esc(def.code)}</button></th>`).join('')}</tr></thead><tbody>
-    ${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${keyCompetencyResults(STATE.doc,st.id,group.id,STATE.periodId).map(r=>`<td><button class="key-grade-button" type="button" data-key-grade="${esc(r.code)}" data-key-student="${esc(st.id)}" aria-label="${esc(r.name)}: ${r.level??'sin evidencias'}"><span>${keyCompetencyLevelChip(r.grade)}</span><small>${r.evaluated}/${r.total}</small></button></td>`).join('')}</tr>`).join('')}
+    <div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table competency-grid-table"><thead><tr><th scope="col">Alumno</th>${defs.map(def=>`<th scope="col"><button type="button" class="btn small key-definition-button" data-key-definition="${esc(def.code)}" title="${esc(def.name)}">${esc(def.code)}</button></th>`).join('')}</tr></thead><tbody>
+    ${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${keyCompetencyResults(STATE.doc,st.id,group.id,STATE.periodId).map(r=>`<td>${competencyGridValue(r.grade,r.name,`data-key-grade="${esc(r.code)}" data-key-student="${esc(st.id)}"`)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>`:'<p class="hint">No se dispone de conexiones verificadas para el currículo aplicable a este grupo.</p>'}
   </section>`;
 }
@@ -1930,8 +1943,8 @@ function renderCompetencies(){
               data-comp="${esc(c.id)}" data-linkcat="${esc(cat.id)}" value="${esc(c.links.find(x=>x.categoryId===cat.id)?.weight??0)}"/></td></tr>`).join('')}
           </tbody></table></div></article>`).join('')||'<p class="hint">No hay competencias propias. Pulsa «+ Competencia propia» para comenzar.</p>'}</section>
       <section class="panel panel-pad"><h2>Resultados competenciales</h2>
-      ${competencyScaleLegend()}<div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${personal.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead>
-      <tbody>${students.map(student=>`<tr><td>${esc(student.name)}</td>${personal.map(c=>`<td>${competencyLevelChip(competencyGrade(STATE.doc,student.id,c.id,group.id,STATE.periodId))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></div>`;
+      ${competencyScaleLegend()}<div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table competency-grid-table"><thead><tr><th scope="col">Alumno</th>${personal.map(c=>`<th scope="col" title="${esc(c.name)}">${esc(c.name)}</th>`).join('')}</tr></thead>
+      <tbody>${students.map(student=>`<tr><td class="comp-name">${esc(student.name)}</td>${personal.map(c=>`<td>${specificCompetencyGridValue(student,c,c.name,group.id,STATE.periodId)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></div>`;
   }
   const students=allStudents();
   const official=catalog.competencias.map(ce=>({...ce,stored:linkedOfficialCompetency(STATE.doc,group.id,ce.key)}));
@@ -1951,18 +1964,16 @@ function renderCompetencies(){
   const meanIds=official.map(ce=>ce.stored?.id).filter(Boolean);
   const currentMean=student=>{
     const score=competencyArithmeticMean(STATE.doc,student.id,meanIds,group.id,STATE.periodId);
-    if(score===null)return '<span class="grade-empty">—</span>';
-    const level=gradeToFour(score);
-    return `<span class="competency-mean-values" aria-label="Nivel de la media: ${esc(level)} · ${esc(competencyAcquisitionLabel(score))}">${competencyLevelChip(score,'Media aritmética')}</span>`;
+    return `<span class="competency-mean-values">${competencyGridValue(score,'Media aritmética','',true)}</span>`;
   };
-  const currentGrade=(student,comp)=>comp?.id?competencyLevelChip(competencyGrade(STATE.doc,student.id,comp.id,group.id,STATE.periodId)):competencyLevelChip(null);
+  const currentGrade=(student,ce)=>specificCompetencyGridValue(student,ce.stored,ce.code+' · '+ce.enunciado,group.id,STATE.periodId);
   return `<div class="competency-view"><section class="panel panel-pad"><div class="section-title-row"><div><h2>Competencias específicas · ${esc(group.subject)}</h2>${competencyViewSelector()}<p class="subtitle">${esc(catalog.data.norma)} · ${catalog.competencias.length} competencias oficiales · selección de pesos opcional</p></div><button class="btn small" id="new-competency">+ Competencia propia</button></div>
   ${['Latín II','Griego II'].includes(group.subject)?`<label class="competency-version">Normativa para ${esc(group.subject)} <select id="comp-curr-version">${[['auto','Según curso escolar'],['2022','2022 · 2026–2027'],['2026','2026 · desde 2027–2028']].map(([v,t])=>opt(v,t,STATE.competencyVersion)).join('')}</select></label>`:''}
   ${catalog.warning?`<p class="comp-curr-warning">⚠ ${esc(catalog.warning)}</p>`:''}
   ${catalog.data.id==='gr2-2022'?`<p><a href="${esc(catalog.data.fuente_pdf)}" target="_blank" rel="noopener noreferrer">Consultar currículo 2022 completo</a></p>`:''}<p class="section-note">Los enunciados son los del decreto. Cada competencia empieza sin cálculo: solo tendrá nota si asignas explícitamente pesos a categorías. Ninguna ponderación se presume oficial.</p>
   <div class="official-competency-grid">${official.map(ce=>`<article class="competency-item official-competency"><div class="comp-head"><strong class="ce-number">${esc(ce.code)}</strong><h3>${esc(ce.enunciado)}</h3></div><details class="comp-weights"><summary>Vincular categorías para calificar ${esc(ce.code)}</summary><p class="hint">0 = categoría sin vínculo. Los pesos son relativos y no se requiere sumarlos a 100. Consulta los criterios oficiales de esta competencia justo debajo antes de elegir su porcentaje.</p>${linkRows(ce.stored?.id,ce.key)}${criteriaFor(ce)}</details></article>`).join('')}</div>
   ${custom.length?`<details class="custom-competencies"><summary>Competencias personalizadas o de versiones anteriores (${custom.length})</summary>${custom.map(c=>`<div class="competency-item"><h3>${esc(c.name)}${c.curriculumKey?' · Otra versión curricular':''}</h3>${linkRows(c.id,c.id)}</div>`).join('')}</details>`:''}</section>
-  <section class="panel panel-pad"><h2>Resultados por competencia</h2><p class="subtitle">${esc(group.name)} · ${esc(currentPeriod()?.name)} · las casillas sin vínculo permanecen vacías</p>${competencyScaleLegend()}<div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table"><thead><tr><th scope="col">Alumno</th>${official.map(c=>`<th title="${esc(c.enunciado)}"><span class="class-stat-heading">${esc(c.code)} ${c.stored?.id?classStatButton('competency',c.stored.id,c.code):''}</span></th>`).join('')}<th class="competency-mean-heading" scope="col">Media de competencias <small>sin ponderar · /10 y /4</small></th></tr></thead><tbody>${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${official.map(c=>`<td>${currentGrade(st,c.stored)}</td>`).join('')}<td class="competency-mean-cell">${currentMean(st)}</td></tr>`).join('')}</tbody></table></div><p class="section-note">La media de competencias es aritmética y sin ponderación entre las CE oficiales con nota; las no evaluadas se excluyen. Se calcula con precisión completa y se muestra sobre 10 y como nivel de adquisición discreto: 1 = alta (8–10); 2 = media (6,5–<8); 3 = baja (5–<6,5); 4 = no adquirida (<5). No afecta a la nota final. Puedes consultar los criterios completos en «Currículo».</p></section></div>`;
+  <section class="panel panel-pad"><h2>Resultados por competencia</h2><p class="subtitle">${esc(group.name)} · ${esc(currentPeriod()?.name)} · las casillas sin vínculo permanecen vacías</p>${competencyScaleLegend()}<div class="overflow-auto competency-results-scroll"><table class="comp-table competency-results-table competency-grid-table"><thead><tr><th scope="col">Alumno</th>${official.map(c=>`<th title="${esc(c.enunciado)}"><span class="class-stat-heading">${esc(c.code)} ${c.stored?.id?classStatButton('competency',c.stored.id,c.code):''}</span></th>`).join('')}<th class="competency-mean-heading" scope="col">Media de competencias <small>sin ponderar · /10 y /4</small></th></tr></thead><tbody>${students.map(st=>`<tr><td class="comp-name">${esc(st.name)}</td>${official.map(c=>`<td>${currentGrade(st,c)}</td>`).join('')}<td class="competency-mean-cell">${currentMean(st)}</td></tr>`).join('')}</tbody></table></div><p class="section-note">La media de competencias es aritmética y sin ponderación entre las CE oficiales con nota; las no evaluadas se excluyen. Se calcula con precisión completa y se muestra sobre 10 y como nivel de adquisición discreto: 1 = alta (8–10); 2 = media (6,5–<8); 3 = baja (5–<6,5); 4 = no adquirida (<5). No afecta a la nota final. Puedes consultar los criterios completos en «Currículo».</p></section></div>`;
 }
 
 /** La consulta curricular es de solo lectura, completamente separada de las calificaciones. */
@@ -3406,6 +3417,14 @@ function bindCompetencies(){
     const result=keyCompetencyResults(STATE.doc,b.dataset.keyStudent,groupId,periodId).find(r=>r.code===b.dataset.keyGrade);
     if(result)showInfo(result.name,keyCompetencyDetail(result));
   }));
+  root.querySelectorAll('[data-specific-grade]').forEach(b=>b.addEventListener('click',()=>{
+    const student=STATE.doc.students.find(s=>s.id===b.dataset.specificStudent&&s.groupId===groupId);
+    if(!student)return;
+    const comp=groupCompetencies(STATE.doc,groupId).find(c=>c.id===b.dataset.specificGrade);
+    const score=comp?competencyGrade(STATE.doc,student.id,comp.id,groupId,periodId):null;
+    const categories=calculationBreakdown(STATE.doc,student.id,groupId,periodId);
+    showInfo(b.dataset.specificLabel||'Competencia específica',`<p>${esc(student.name)} · ${score===null?'Sin evidencias':esc(competencyAcquisitionLabel(score))+' · Nivel '+competencyAcquisitionLevel(score)+' · Media original: '+esc(competencySourceGrade(score))+' / 10'}</p><p>Media ponderada de las categorías vinculadas con nota.</p>${(comp?.links??[]).map(link=>{const entry=categories.find(c=>c.categoryId===link.categoryId);return entry?studentCategoryEvidence(entry,{useLabel:'Peso relativo '+link.weight},periodId):'';}).join('')||'<p class="hint">No hay categorías vinculadas en esta evaluación.</p>'}`);
+  }));
   $('#new-competency')?.addEventListener('click',()=>fieldsModal('Nueva competencia personalizada',[{id:'name',label:'Nombre de la competencia'}],async v=>commit(d=>addCompetency(d,v.name,groupId))));
   $('#comp-curr-version')?.addEventListener('change',e=>{STATE.competencyVersion=e.target.value;render();});
   document.querySelectorAll('[data-comp][data-linkcat], [data-official][data-linkcat]').forEach(input=>input.onchange=async e=>{
@@ -3496,7 +3515,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v225-dev');
+      const cache=await caches.open('cuaderno-docente-static-v226-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

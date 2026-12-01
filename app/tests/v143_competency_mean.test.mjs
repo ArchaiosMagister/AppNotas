@@ -70,7 +70,7 @@ test('la columna conserva media /10 y nivel /4 sin afectar a Ítaca ni a notas a
   const styles=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
   assert.match(app,/Media de competencias <small>sin ponderar/);
   assert.match(app,/competencyArithmeticMean\(STATE\.doc,student\.id,meanIds,group\.id,STATE\.periodId\)/);
-  assert.match(app,/gradeToFour\(score\)/);
+  assert.match(app,/competencyGridValue\(score,'Media aritmética','',true\)/);
   assert.match(app,/class="competency-mean-cell"/);
   assert.match(styles,/\.competency-mean-values/);
 });
