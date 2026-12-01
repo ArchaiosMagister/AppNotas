@@ -172,3 +172,8 @@ El 22/11/2026 el usuario validó **las nueve comprobaciones** en la vista previa
 La aceptación docente **no equivale a una auditoría independiente de seguridad**. Para los datos académicos reales se deben respetar las instrucciones del centro, trabajar solo en dispositivos autorizados y conservar las copias cifradas en soportes locales **no sincronizados**; una carpeta de iCloud Drive, OneDrive o Google Drive no cumple la condición de almacenamiento exclusivamente local. La aplicación sirve archivos estáticos desde Cloudflare y almacena los cuadernos cifrados en el dispositivo. Una contraseña perdida no se puede recuperar.
 
 La versión de producción se despliega **solo en Cloudflare Pages** desde `main`. El contenido de vistas previas de otras ramas pertenece a otro origen y **no se traslada** automáticamente al sitio oficial. Ante actualizaciones importantes, exportar, verificar y conservar una copia local antes de modificar el cuaderno.
+
+
+## Validación de cambios
+
+La [guía de validación rápida y auditoría de navegador](docs/VALIDACION_CI.md) explica las dos vías, los límites de tiempo y cómo lanzar una auditoría exhaustiva o específica desde GitHub Actions. Las comprobaciones de cálculo, integridad, seguridad y compilación se ejecutan siempre; los cambios puramente cromáticos o documentales no requieren preparar navegadores.
