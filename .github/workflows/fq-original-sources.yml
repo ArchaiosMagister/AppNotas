@@ -1,0 +1,47 @@
+name: Descargar documentos curriculares seleccionados (solo fuentes)
+on:
+  push:
+    branches: ['edition/fisica-quimica']
+    paths: ['.github/workflows/fq-original-sources.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar las fuentes originales seleccionadas
+        shell: bash
+        run: |
+          set -u
+          mkdir originals
+          fetch() {
+            local name="$1" url="$2"
+            shift 2
+            for u in "$url" "$@"; do
+              if curl -fL --connect-timeout 12 --max-time 100 --retry 0 "$u" -o "originals/$name.tmp" && head -c 5 "originals/$name.tmp" | grep -q '^%PDF'; then
+                mv "originals/$name.tmp" "originals/$name"
+                printf '%s\t%s\n' "$name" "$u" >> originals/sources.tsv
+                return 0
+              fi
+            done
+            rm -f "originals/$name.tmp"
+            printf 'ERROR\t%s\n' "$name" >> originals/sources.tsv
+            return 0
+          }
+          fetch fq-eso.pdf 'https://portal.edu.gva.es/noucurriculum/wp-content/uploads/sites/1918/2023/02/Fisica-y-Quimica.pdf'
+          fetch fq4-adenda.pdf 'https://portal.edu.gva.es/noucurriculum/wp-content/uploads/sites/1918/2023/02/Fisica-y-Quimica-Adenda-1.pdf'
+          fetch fq1bach-2022.pdf 'https://portal.edu.gva.es/noucurriculum/wp-content/uploads/sites/1918/2023/02/Fisica-y-Quimica-3.pdf'
+          fetch anexos-eso.pdf 'https://portal.edu.gva.es/noucurriculum/wp-content/uploads/sites/1918/2026/05/ANEXOS_SECUND_CAST.pdf' 'https://www.mclibre.org/consultar/legislacion/files/dogv/DOGV-2022-107-D-curriculo-eso.pdf' &
+          fetch bach-2022.pdf 'https://www.mclibre.org/consultar/legislacion/files/dogv/DOGV-2022-108-D-curriculo-bachillerato.pdf' 'https://dogv.gva.es/datos/2022/08/12/pdf/2022_7578.pdf' &
+          fetch eso-correccion.pdf 'https://www.mclibre.org/consultar/legislacion/files/dogv/DOGV-2022-107-D-CO-curriculo-eso.pdf' &
+          fetch eso-2024.pdf 'https://dogv.gva.es/datos/2024/06/26/pdf/2024_6134.pdf' &
+          wait
+          (cd originals && sha256sum *.pdf > SHA256SUMS)
+          cat originals/sources.tsv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuentes-originales-fq-2022-2024
+          path: originals/
