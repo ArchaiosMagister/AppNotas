@@ -4852,3 +4852,28 @@ html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{co
  .student-competency-columns{grid-template-columns:minmax(0,1fr)}
  .student-competency-disclosure{padding:6px 10px}
 }
+
+/* Ficha individual: la media global solo se muestra con la categoría cerrada.
+   Al abrirla, la cabecera se convierte en un título y las notas de las
+   actividades quedan visualmente subordinadas, sin alterar sus colores. */
+.student-summary-card .student-summary-category[open]>summary.student-summary-row{
+  grid-template-columns:minmax(0,1fr);
+  background:var(--raised);
+}
+.student-summary-card .student-summary-category[open]>summary>.student-score{
+  display:none;
+}
+.student-summary-category>summary .student-grade-label{font-weight:750}
+.student-summary-category .student-category-elements{
+  padding-inline-start:clamp(10px,2.4vw,20px);
+}
+.student-summary-category .student-element{
+  grid-template-columns:minmax(0,1fr) 76px;
+}
+.student-summary-category .student-element-score .grade-chip,
+.student-summary-category .student-element-score .grade-empty{
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;width:54px;min-width:0;max-width:100%;
+  min-height:25px;padding:3px 4px;font-size:12px;line-height:1.2;
+  border-radius:6px;
+}
