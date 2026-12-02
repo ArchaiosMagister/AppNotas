@@ -40,7 +40,7 @@ export function renderEvaluationWorkspace(doc,ui){
   :viewer?selection+renderSharedEvaluation(doc,year,{...ui,plannerEvaluationView:viewer},'notas'):
    '<section class="panel panel-pad eval-workspace-empty"><h3>Aún no hay tutorías confirmadas</h3>'+
    '<p>Configura primero las tutorías compartidas. Después podrás consultar una relación de alumnos '+
-   'y las notas diferenciadas de Latín y Griego.</p>'+
+   'y las notas diferenciadas por materia.</p>'+
    '<button type="button" class="btn primary" data-eval-workspace-tab="tutorias">Gestionar tutorías</button></section>';
  return '<div class="evaluation-workspace" aria-label="Gestión de sesiones de evaluación">'+
   '<header class="panel panel-pad eval-workspace-header"><div><div class="planner-eyebrow">Organización académica · reuniones</div>'+

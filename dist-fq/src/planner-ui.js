@@ -187,6 +187,11 @@ export function bindPlanner(doc,ui,ctx){
  createMenu?.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
   createMenu.open=false;
  }));
+ createMenu?.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!createMenu.open)return;
+  event.preventDefault();event.stopPropagation();createMenu.open=false;
+  createMenu.querySelector('summary')?.focus({preventScroll:true});
+ });
  $('#plan-add-slot').onclick=()=>slotModal();all('[data-slot-day]').forEach(b=>b.onclick=()=>slotModal(null,Number(b.dataset.slotDay)));
  all('[data-edit-slot]').forEach(b=>b.onclick=()=>slotModal(y.slots.find(s=>s.id===b.dataset.editSlot)));
  all('[data-band-slot]').forEach(b=>b.onclick=()=>{

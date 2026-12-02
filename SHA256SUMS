@@ -1,7 +1,7 @@
 af4107d7d536c962cd5a41c4040888a8e67ab470927f4f1b92f47999a2fd98f1  ./.github/workflows/fq-candidate.yml
 939361e0c73fdde57920605f18bc105a2b1d0b7a50d22ff9c71edba7dd6f6c68  ./LEEME.md
 eb2616b79693fc55f6fba1c60797f83b4ff69b4d72eb4d85f7f5eacac523e5f8  ./dist-fq/_headers
-a2ad30be8ba49eaa530e6d7b8c09ba87095e5a7d7ee48630b4af9d32000cbea2  ./dist-fq/app.js
+f74fe23d590fa1938204552729347f3e1b7dbd6c299d3929f2739d56b5906918  ./dist-fq/app.js
 d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14  ./dist-fq/data/curriculos/bio-2022.pdf
 dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3  ./dist-fq/data/curriculos/bio-2024.pdf
 8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588  ./dist-fq/data/curriculos/cg-2022.pdf
@@ -23,7 +23,7 @@ b283139b2cf8f2e2f7083f6d3857147cb4e1f0b94599c91c601f7850ca1ea7b8  ./dist-fq/data
 151f12158fe7b2c9727addeb9ee2c6b46770d28427b44d31dcfafb5b16cfb4a3  ./dist-fq/icons/icon-512.png
 53a581a0a8a7e7b1179968e87620c7dc8843c358a508c778e20e71a3075883a9  ./dist-fq/icons/icon-maskable-512.png
 a073d352238ab50ce383e051eea4e1b38e0fa2e76d57419cbe038c891c362bd6  ./dist-fq/icons/icon.svg
-55eba94ac6cfe920de42af0dd5ee1b894658206a4f2cb17b742b3481680b036e  ./dist-fq/index.html
+60637a0e7ca900b9b1bd1ceb522b2e3cbbbccdc2a51075f7ca7a285e5a24e179  ./dist-fq/index.html
 1de6619c4f2909fc47b34c01e801d463e3e23b5ab070ef560183ba1c54e46191  ./dist-fq/manifest.webmanifest
 89c47db7851f89caec72da4f215ebc21cf1e294aeef3b45d2583562d846ab035  ./dist-fq/package.json
 bcf1632d43a7fa492db0b0db04a5b9d3f3680cb7b80752a4c7621ab721439d26  ./dist-fq/src/attitude-template.js
@@ -45,7 +45,7 @@ ce2343fe619b776ffcd1f678729d08e9efd911d9f2606c18b053ab2c5fab9396  ./dist-fq/src/
 02c9069c71a5952227fb32ce6a67055030d21a50d5b19453515c393d465c1363  ./dist-fq/src/evaluation-period-board.js
 4a7c0c33b25fa56bf04b767e09a4ede2bd1702b4b87325a221f4b46153d00476  ./dist-fq/src/evaluation-session-presentation.js
 f8bf532f7cd533ec967dc7b0bab7c29701b350bba9b13a558e3dc2e0dfdd60fc  ./dist-fq/src/evaluation-ui.js
-3071d8d4438d8b5b5015d18b84601de81f737d85dbca944feb52201cf087623d  ./dist-fq/src/evaluation-workspace.js
+5c8d4b28ec3bdd4bcd3015a21beebe09351c5dd6ba5b4cf0ad701262c268677b  ./dist-fq/src/evaluation-workspace.js
 9dfb74274d8f9d5305a658c908b27db23ec138c6ca7148658c80eb608c298c25  ./dist-fq/src/extracurricular-export.js
 060749cf875bb9e4c04d34be65311581d8d44c8ea3d3ae1b28b81805b9a5a813  ./dist-fq/src/extracurricular-ui.js
 7ef222022bc12d6f227028c419187427c3c9a4af8957296190d4ac75084cd53b  ./dist-fq/src/extracurricular.js
@@ -60,7 +60,7 @@ fc9cc112727f9343579a3b8ba98f2787ee20c9cc6245cc9e09e9672f1992823a  ./dist-fq/src/
 4254d09c74bedb3067f6365085382859bbf9f13de169315f62fc4ca0ae1669c5  ./dist-fq/src/patio-rotation.js
 1e3f7b932860fd5cdb1d4a113d8bc3926de6dabda95131293d19c1101451d521  ./dist-fq/src/pdc-math-data.js
 700263ddca839fece7fbeef3481ebd2465a84a220f69f13647b95e36910cb80b  ./dist-fq/src/period-preferences.js
-575e1f048b7b0f608240264dd6dec8848b3879feb18132dd1e5c3b7350a0ec14  ./dist-fq/src/planner-ui.js
+367a481ca3cb5f3f9b45540876e51443904accfb2fdadd244fd692ce16e531f4  ./dist-fq/src/planner-ui.js
 cebe508ec6c59d4791788ad5d7d4339702155ece66410d39047d27401293ee89  ./dist-fq/src/planner.js
 64f263d8e6d982c289ff2764ee8acd16b83d4707d7cffba404017d14bd6a8c77  ./dist-fq/src/pwa-controls.js
 9113cb43d68b197dd14989f24b2a1de58f8571e0d4560afd22d2e8fea82c8950  ./dist-fq/src/rubric-import.js
@@ -71,8 +71,8 @@ c25f854ff547dc96a56808c3c129747321c96c55f6652247cd7376dd5eb80ae5  ./dist-fq/src/
 6be804734b4a35d30f5076f11095e54bad1b1082b6b82c77aae9bc3571ccd78c  ./dist-fq/src/student-link-ui.js
 5f459a4b7986ffe849cb9ada1426531c26fe7094a55db6666f5ff0a5cabb036b  ./dist-fq/src/timetable-export.js
 e1a57ad2d0ae53f591ab1a87ad70ec8fb5f22e13d3b3af9db8ac04600b7eb41a  ./dist-fq/src/vault.js
-784efd015bb5f303e513064776cdfa1dc70176304585c1d75c6d15eb9b3f8296  ./dist-fq/styles.css
-a480a5fab153e91a06d9ebb767f4adead434cc18bc2e612c67991f047c647891  ./dist-fq/sw.js
+a17dd702e23c80333a2da4d699ab41d46544d0756c1095a4e4f038b7fee4b740  ./dist-fq/styles.css
+8c12673acf7809fd75509c08e2cfe9bd97431162d24464136b1c4f1ad081ad23  ./dist-fq/sw.js
 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4  ./dist-fq/vendor/LICENSE-JSZip.md
 acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  ./dist-fq/vendor/jszip.min.js
 17bef0cf02e5ad6222daaf942bb68736d4c04a88759531dc86f8209192b4ef0f  ./documentacion/ACEPTACION.md
@@ -86,7 +86,7 @@ a8c0e8fb570954e445e110cad760213f7698f5ef73d44736f822f5e1cec77e2c  ./documentacio
 1297bd87ad75b7aae5a6ca7e9bf798b6756d7399138846a95feb84618af74285  ./documentacion/browser-r10-report.json
 851785bc5fd0f631ef86af864467d58b215b113871fdbfa886c313f910fe0027  ./documentacion/browser-r12-report.json
 cd119448dab6a2150d5bfb209d327913937cdb78b3201c166a184dbdd2dfd422  ./documentacion/browser-r13-report.json
-de1094b9b605299792d151a08f8d05becc60efde4c55f30b4dd452e1c6c2fcbf  ./documentacion/browser-smoke.py
+aff3c8b54e9dd8890a2b12b5b12e23ee5b7fd1a266395ebc275485199f12c571  ./documentacion/browser-smoke.py
 a4e6c05fb18386b48f1ec57e2192c443fb60e2b0570f54defb98c0185109728a  ./documentacion/extractores/audit-pages-r11.py
 ff2689e108e9476a789feece00f0d87fb9fea270a8c4bb1d90d0ad97b976d92f  ./documentacion/extractores/audit-prose-r08.py
 ed9d8bd0bec01bb80fb80d6e7afad68f330ad4b7e48b81bbb0ebed9f80287faa  ./documentacion/extractores/audit-r07.py
@@ -172,3 +172,4 @@ f4618265a82e0a84a63533344654dcad04af50829ab17626253f4c6e9eb0c23c  ./documentacio
 fd232476204b06d64485f6575d50731ecc91272a3657ed02dc89033e01a500b7  ./documentacion/revision-fiabilidad-r0134.md
 28bf7a127dd6cda9884ef3d1203a66ffbf48cb645574c74e2fb9428af06b4b65  ./documentacion/revision-fiabilidad-r0135.md
 e6edc8c20b7b5d62fc0fe8882938a5d16e27dd246a9a98a29e08ec7cedc27e22  ./documentacion/revision-diseno-r0136.md
+92aac280fcc53b3de9c9bdb865d48346cc714007d6873d1920bf889686c9bec6  ./documentacion/revision-agenda-r0137.md

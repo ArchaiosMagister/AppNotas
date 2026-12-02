@@ -4778,3 +4778,47 @@ html[data-theme="light"][data-course-skin="science"] .grade-table th.final-col{b
 .fq-stage[aria-pressed=true],.fq-subject[aria-pressed=true],.fq-group[aria-pressed=true]{color:var(--ink);background:var(--accent-soft)}
 .grade-table,.grade-chip,.student-score,.stats-table,.number-field{font-variant-numeric:tabular-nums lining-nums}
 @media(prefers-reduced-motion:reduce){.fq-stage,.fq-subject,.fq-group,.entry-emblem{transition:none}}
+
+/* R0.13.7 — Agenda and evaluations: native disclosures in document flow.
+   Do not rely on z-index to escape clipping ancestors. */
+@media screen{
+ .planner-view .planner-intro,.eval-workspace-header{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+ .planner-view .planner-controls{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+ .planner-view .planner-controls:has(.planner-create-menu[open]){overflow:hidden;z-index:auto}
+ .planner-view .planner-view-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:5px}
+ .planner-view-btn{min-height:44px;border-radius:8px;white-space:normal;line-height:1.25}
+ .planner-view .planner-date-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 44px;max-width:480px;gap:6px}
+ .planner-date-controls>*{min-width:0;min-height:44px;width:100%}
+ .planner-view .planner-tools-minimal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;width:100%}
+ .planner-tools-minimal>.btn,.planner-tools-minimal .planner-create-menu>summary{min-height:44px;width:100%;min-width:0;white-space:normal;justify-content:center;text-align:center;border-radius:8px}
+ .planner-create-menu{position:static;z-index:auto;min-width:0;width:100%}
+ .planner-create-menu[open]{grid-column:1/-1}
+ .planner-create-menu[open]>summary{justify-content:space-between}
+ .planner-create-menu .planner-create-options{position:static;min-width:0;max-width:none;width:100%;margin-top:6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;box-shadow:none;border-radius:8px;background:var(--raised)}
+ .planner-create-options>.btn{min-width:0;min-height:44px;overflow-wrap:anywhere;border:1px solid var(--line);background:var(--surface)}
+ .planner-view .planner-content-head h2,.planner-day-heading h3{font-size:clamp(17px,2vw,21px)}
+ .planner-date-heading,.planner-slot-time,.planner-month-cell strong,.eval-period-hour,.eval-workspace-stats strong{font-variant-numeric:tabular-nums lining-nums}
+ .planner-month-cell{border-radius:5px;min-height:76px}
+ .planner-month-cell.today{border:2px solid var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+ .planner-month-cell:focus-visible,.planner-view-btn:focus-visible,.eval-workspace-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+ .eval-workspace-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;overflow:hidden}
+ .eval-workspace-stats>.panel{min-width:0;margin:0;padding:10px;display:grid;gap:3px;align-content:start}
+ .eval-workspace-stats>.panel+.panel{margin:0;border-left:1px solid var(--line)}
+ .eval-workspace-stats strong{font-size:21px;color:var(--ink)}
+ .eval-workspace-stats span{overflow-wrap:anywhere}
+ .eval-period-small-card{box-shadow:none;border-radius:8px}
+ .eval-period-actions .btn,.eval-period-source .btn,.eval-period-more>summary{min-height:44px}
+ .eval-period-more[open]{flex:1 1 100%;z-index:auto;min-width:0}
+ .eval-period-more[open]>summary{justify-self:end}
+ .eval-period-more .eval-period-more-items{position:static;min-width:0;max-width:none;width:100%;margin-top:5px;box-shadow:none;background:var(--raised)}
+ .eval-period-more-items>.btn{min-height:44px;overflow-wrap:anywhere}
+ @media(max-width:650px){
+  .planner-view .planner-tools-minimal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .planner-view .planner-view-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .planner-view .planner-view-tabs>[data-plan-mode="patio"]{grid-column:1/-1}
+  .planner-month-cell{min-height:52px;padding:4px}
+  .eval-workspace-stats>.panel{padding:7px;gap:2px}
+  .eval-workspace-stats span{font-size:10px}
+ }
+ @media(max-width:380px){.planner-create-menu .planner-create-options{grid-template-columns:minmax(0,1fr)}}
+}
