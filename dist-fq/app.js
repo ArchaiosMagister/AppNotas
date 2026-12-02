@@ -1,5 +1,6 @@
 import {navigation as renderFqNavigation,nextClassName} from './src/fq-navigation.js';
 import {bindParallelTools} from './src/fq-parallel-ui.js';
+import {gradeBatchEligible,previewGradeBatch,applyGradeBatch} from './src/model.js';
 import {sourceForSubject,referenceCurriculum} from './src/fq-curriculum.js';
 import {rolloverAcademicYear,academicCurriculumTransition,ACADEMIC_ROLLOVER_OPTIONS,academicCourseNames,academicSubjectAccent,setAcademicSubjectAccent} from './src/model.js';
 import {renderExtracurricular,bindExtracurricular} from './src/extracurricular-ui.js';
@@ -1662,7 +1663,7 @@ function bindClosureControls(){
  if(!periodClosed)return;
  if(STATE.tab==='cuaderno'){
   panel.querySelectorAll('input[data-student][data-assessment]').forEach(el=>{el.readOnly=true;el.title='Nota protegida: evaluación cerrada.';});
-  disable('#new-assessment,#new-recovery,[data-edit],[data-aj-student],[data-np-student],[data-itaca-student],#configure-itaca-attitude,#configure-itaca-attitude-toolbar');
+  disable('#new-assessment,#new-recovery,#grade-batch,[data-edit],[data-aj-student],[data-np-student],[data-itaca-student],#configure-itaca-attitude,#configure-itaca-attitude-toolbar');
   // Rubric/orthography details and observations remain consultable via their
   // existing dialogs; the central transaction rejects any change to evidence.
  }else if(STATE.tab==='calculos')disable('#new-category,#enable-category,#reset-rules,#copy-rules,#individual-rules,[data-delete-category],[data-periodweight],[data-periodrule],[data-bestcount]');
@@ -1716,7 +1717,7 @@ function render(){
       <div class="header-tools-heading">Cuaderno y copias</div><div class="portable-controls" role="group" aria-label="Copias de cuaderno"><button type="button" class="btn small" id="open-notebook">Abrir cuaderno</button><button type="button" class="btn small ${STATE.tab==='ajustes'?'settings-current':''}" data-tab="ajustes" ${STATE.tab==='ajustes'?'aria-current="page"':''}>Configuración y copias cifradas</button><button type="button" class="btn topbar-close-btn" id="close-notebook" title="Guardar una copia cifrada y cerrar el cuaderno">Cerrar cuaderno</button></div>
       <div class="header-tools-heading">Aplicación</div>${pwaButtons()}
     </div>
-  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.2</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
+  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.3</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
   <div class="selectors">
     ${renderFqNavigation({choices:courseChoices,level:STATE.level,subject:STATE.subject,groupId:STATE.groupId,matching,students:STATE.doc.students,esc,progress:sessionProgressBadge,operationsOpen:workspaceDisclosures.fqOperations})}
   </div>
@@ -1959,6 +1960,7 @@ function renderNotebook(){
         <span class="action-group-label" id="notebook-assessments-label">Actividades</span>
         <button type="button" class="btn" id="new-recovery">Crear recuperación</button>
         <button type="button" class="btn" id="copy-structure">Copiar actividades</button>
+        <button type="button" class="btn" id="grade-batch" ${students.length&&assessments.some(gradeBatchEligible)?'':'disabled'}>Introducir notas en bloque</button>
         <button type="button" class="btn" id="schedule-exam">Programar examen</button>
       </div>
     </div>
@@ -3301,10 +3303,51 @@ function openGradeCellActions(studentId,assessmentId){
   }
   dialog.showModal();
 }
+/** Pega una columna sin acceso automático al portapapeles. */
+function openGradeBatch(){
+  const view=currentView(),students=allStudents(),activities=allAssessments().filter(gradeBatchEligible);
+  if(!students.length||!activities.length||evaluationClosure(STATE.doc,view.groupId,view.periodId))return;
+  const studentIds=students.map(s=>s.id);
+  dialog.innerHTML=`<form class="modal-inner" id="grade-batch-form"><h2 id="modal-heading">Introducir notas en bloque</h2><p class="subtitle">${esc(currentGroup().name)} · ${esc(currentPeriod().name)} · ${students.length} alumnos</p><label>Actividad<select id="batch-assessment">${activities.map(a=>opt(a.id,a.name+' · /'+rawFmt(a.maxScore),activities[0].id)).join('')}</select></label><p class="hint">Pega una columna de una hoja de cálculo o escribe una nota por línea en el orden que aparece abajo. Usa — o una línea vacía para conservar la nota anterior. NP y AJ solo pueden modificarse individualmente.</p><details open><summary>Orden de los alumnos</summary><ol>${students.map(s=>'<li>'+esc(s.name)+'</li>').join('')}</ol></details><label>Notas (una por alumno)<textarea id="batch-notes" class="text-field" rows="8" maxlength="100000" spellcheck="false" placeholder="7,5&#10;—&#10;8"></textarea></label><button type="button" class="btn" id="batch-preview">Previsualizar</button><div id="batch-review" aria-live="polite"></div><p class="modal-error" role="alert"></p><div class="modal-actions"><button type="button" class="btn" id="batch-cancel">Cancelar</button><button type="submit" class="btn primary" id="batch-save" disabled>Guardar notas</button></div></form>`;
+  const form=$('#grade-batch-form',dialog),select=$('#batch-assessment',form),input=$('#batch-notes',form),review=$('#batch-review',form),submit=$('#batch-save',form),error=$('.modal-error',form);
+  let expected=null,options=null,busy=false;
+  const invalidate=()=>{expected=null;options=null;review.textContent='';error.textContent='';submit.disabled=true;submit.textContent='Guardar notas';};
+  select.addEventListener('change',invalidate);input.addEventListener('input',invalidate);
+  $('#batch-cancel',form).onclick=()=>{if(!busy)dialog.close();};
+  $('#batch-preview',form).onclick=()=>{
+    if(busy)return;invalidate();
+    try{
+      if(!sameView(view))throw Error('Ha cambiado el grupo o período. Abre el diálogo de nuevo.');
+      options={groupId:view.groupId,periodId:view.periodId,assessmentId:select.value,studentIds,text:input.value};
+      expected=previewGradeBatch(STATE.doc,options);
+      const n=expected.rows.filter(r=>r.kind==='change').length;
+      const replacements=expected.rows.filter(r=>r.kind==='change'&&r.before!==null).length;
+      const fmt=v=>v===null?'Sin nota':typeof v==='number'?rawFmt(v):v;
+      review.innerHTML=`<p><strong>${n} cambios · ${replacements} sustituciones de notas existentes</strong></p><div class="table-scroller"><table><thead><tr><th>Alumno</th><th>Anterior</th><th>Resultado</th></tr></thead><tbody>${expected.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(fmt(r.before))}</td><td>${r.kind==='change'?'<strong>'+esc(fmt(r.after))+'</strong>':esc(fmt(r.after))+' · conservar'}</td></tr>`).join('')}</tbody></table></div>`;
+      submit.textContent='Guardar '+n+' cambios';submit.disabled=n===0;
+    }catch(e){invalidate();error.textContent=e.message;}
+  };
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();if(busy||!expected||submit.disabled)return;
+    const confirmed=expected,request=options;
+    busy=true;submit.disabled=true;$('#batch-cancel',form).disabled=true;
+    try{
+      if(!sameView(view))throw Error('Ha cambiado el grupo o período.');
+      await commit(d=>applyGradeBatch(d,request,confirmed),'Introducir notas en bloque');
+      dialog.close();toast('Notas guardadas en una única operación. Puedes deshacerla.');
+    }catch(err){invalidate();error.textContent=err.message;}
+    finally{busy=false;$('#batch-cancel',form).disabled=false;}
+  });
+  const preventCancel=e=>{if(busy)e.preventDefault();};
+  dialog.addEventListener('cancel',preventCancel);
+  dialog.addEventListener('close',()=>{dialog.removeEventListener('cancel',preventCancel);input.value='';review.textContent='';expected=null;options=null;},{once:true});
+  dialog.showModal();
+}
 function bindNotebook(){
   bindGradeInfo();
   const view=currentView();
   const panel=$('.notebook-panel');
+  $('#grade-batch')?.addEventListener('click',openGradeBatch);
   const menus=[...panel.querySelectorAll('.notebook-more-actions,.notebook-student-options,.notebook-grade-options')];
   const closeMenu=(menu,focus=false)=>{menu.open=false;if(focus)menu.querySelector('summary')?.focus({preventScroll:true});};
   for(const menu of menus){
@@ -3624,7 +3667,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./src/fq-navigation.js','./src/fq-parallel.js','./src/fq-parallel-ui.js','./src/fq-curriculum.js','./src/pdc-math-data.js','./data/curriculos/cg-2026.pdf','./data/curriculos/fisica-2026.pdf','./data/curriculos/fq1bach-2026.pdf','./data/curriculos/quimica-2026.pdf','./data/curriculos/fq-eso-2022.pdf','./data/curriculos/fq-eso-correccion.pdf','./data/curriculos/bio-2022.pdf','./data/curriculos/bio-2024.pdf','./data/curriculos/cg-2022.pdf','./data/curriculos/experimental-2022.pdf','./data/curriculos/fisica-2022.pdf','./data/curriculos/fq1bach-2022.pdf','./data/curriculos/matematicas-2022.pdf','./data/curriculos/matematicas-2024.pdf','./data/curriculos/pdc-2024.pdf','./data/curriculos/quimica-2022.pdf'];
-      const cache=await caches.open('appnotas-fq-static-v0132');
+      const cache=await caches.open('appnotas-fq-static-v0133');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

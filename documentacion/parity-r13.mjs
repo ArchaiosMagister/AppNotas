@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {initialNotebook,emptyNotebook,addGroup,addStudent,addAssessment,setGrade,assertModel,updateGroupInfo} from '../dist-fq/src/model.js';
 import {closeEvaluation,reopenEvaluation,evaluationEditability,assertClosedEvaluationChanges} from '../dist-fq/src/evaluation-closure.js';
 import {closedTargetReason,previewClassesCsv,importClassesCsv,replicateActivity} from '../dist-fq/src/fq-parallel.js';
+import {previewGradeBatch,applyGradeBatch,gradeBatchEligible,setNotSubmitted,setPendingJustified} from '../dist-fq/src/model.js';
 import {linkStudentRecords,unlinkStudentRecord,suggestStudentLinks,saveTutorship} from '../dist-fq/src/evaluation-groups.js';
 const level='3eso',subject='Física y Química 3.º',course='2026-2027';
 function fixture(){
@@ -102,4 +103,44 @@ test('un vínculo histórico incompatible no impide abrir el cuaderno ni se borr
  const c=addGroup(d,'3C',subject,course,level);
  updateGroupInfo(d,c.id,'3 ESO C',course);assert.equal(x.personId,y.personId);assertModel(d);
  updateGroupInfo(d,b.id,'3.º A',course);assert.equal(x.personId,y.personId);assertModel(d);
+});
+
+function batchFixture(){
+ const d=emptyNotebook(),g=addGroup(d,'3A',subject,course,level),p=d.periods[0].id;
+ const students=['Uno','Dos','Tres'].map(n=>addStudent(d,g.id,'Ficticio '+n));
+ const exam=addAssessment(d,{name:'Prueba',groupId:g.id,periodId:p,categoryId:d.categories[0].id,maxScore:5,orthography:null});
+ const options={groupId:g.id,periodId:p,assessmentId:exam.id,studentIds:students.map(s=>s.id),text:'4,25\n—\n0'};
+ return {d,g,p,students,exam,options};
+}
+test('notas por lotes: decimales, cero y huecos conservados, una vista previa sin mutaciones',()=>{
+ const {d,students,exam,options}=batchFixture();setGrade(d,students[1].id,exam.id,3);const before=JSON.stringify(d);
+ const preview=previewGradeBatch(d,options);assert.equal(JSON.stringify(d),before);
+ assert.deepEqual(preview.rows.map(r=>r.after),[4.25,3,0]);
+ assert.equal(applyGradeBatch(d,options,preview),2);assertModel(d);
+ assert.equal(d.grades.find(g=>g.studentId===students[1].id).score,3);
+ assert.equal(applyGradeBatch(d,options,previewGradeBatch(d,options)),0);
+});
+test('notas por lotes: última fila inválida no modifica ninguna nota',()=>{
+ const {d,options}=batchFixture(),before=JSON.stringify(d);
+ for(const text of ['4\n2\n6','4\n2','4\n2\n3,123','4\t2\n2\n1']){
+  assert.throws(()=>previewGradeBatch(d,{...options,text}));assert.throws(()=>applyGradeBatch(d,{...options,text},{}));assert.equal(JSON.stringify(d),before);
+ }
+ assert.equal(previewGradeBatch(d,{...options,text:'4\r\n\r\n0\r\n'}).rows.length,3);
+});
+test('notas por lotes: NP y AJ nunca se sustituyen inadvertidamente',()=>{
+ const {d,students,exam,options}=batchFixture();setNotSubmitted(d,students[0].id,exam.id,true);setPendingJustified(d,students[1].id,exam.id,true);
+ const before=JSON.stringify(d);assert.throws(()=>previewGradeBatch(d,options),/NP\/AJ/);assert.equal(JSON.stringify(d),before);
+ const safe={...options,text:'—\n\n2'};applyGradeBatch(d,safe,previewGradeBatch(d,safe));
+ assert.ok(d.grades.find(g=>g.studentId===students[0].id).notSubmitted);assert.ok(d.grades.find(g=>g.studentId===students[1].id).pendingJustified);assertModel(d);
+});
+test('notas por lotes: una previsualización obsoleta no sobrescribe cambios ni alumnado',()=>{
+ const {d,g,students,exam,options}=batchFixture(),preview=previewGradeBatch(d,options);
+ setGrade(d,students[0].id,exam.id,2);const before=JSON.stringify(d);
+ assert.throws(()=>applyGradeBatch(d,options,preview),/han cambiado/);assert.equal(JSON.stringify(d),before);
+ addStudent(d,g.id,'Otro alumno');assert.throws(()=>applyGradeBatch(d,options,preview),/lista de alumnos/);
+});
+test('notas por lotes: cierre de evaluación, rúbricas y ortografía protegidos',()=>{
+ const {d,g,p,students,exam,options}=batchFixture();for(const s of students)setGrade(d,s.id,exam.id,3);
+ const preview=previewGradeBatch(d,options);closeEvaluation(d,g.id,p);
+ assert.throws(()=>applyGradeBatch(d,options,preview),/cerrada/);assert.equal(gradeBatchEligible({...exam,rubricId:'rubric'}),false);assert.equal(gradeBatchEligible({...exam,orthography:{enabled:true}}),false);
 });

@@ -1218,6 +1218,47 @@ export function setGrade(doc,studentId,assessmentId,score){
   }
   doc.updatedAt=now();return doc;
 }
+/** Entrada por lotes: una columna numérica, asociada explícitamente a IDs.
+ * Una fila vacía o — conserva el registro. NP/AJ y rúbricas no se alteran.
+ * La previsualización es pura y la confirmación verifica el mismo estado. */
+export function gradeBatchEligible(assessment){
+  return !!assessment&&!assessment.rubricId&&!assessment.orthography?.enabled&&!assessment.greekEtymologyBonusEnabled;
+}
+export function previewGradeBatch(doc,{groupId,periodId,assessmentId,studentIds,text}){
+  if((doc.evaluationClosures??[]).some(c=>c.groupId===groupId&&c.periodId===periodId))
+    throw new Error('Evaluación cerrada. Reábrela antes de introducir notas.');
+  const activity=doc.assessments.find(a=>a.id===assessmentId&&a.groupId===groupId&&a.periodId===periodId);
+  if(!gradeBatchEligible(activity))throw new Error('Selecciona una actividad numérica sin rúbrica ni penalización ortográfica.');
+  const roster=doc.students.filter(s=>s.groupId===groupId),byId=new Map(roster.map(s=>[s.id,s]));
+  if(!Array.isArray(studentIds)||studentIds.length===0||studentIds.length!==roster.length||
+     new Set(studentIds).size!==studentIds.length||studentIds.some(id=>!byId.has(id)))
+    throw new Error('La lista de alumnos ha cambiado. Abre de nuevo la introducción por lotes.');
+  if(typeof text!=='string'||text.length>100000)throw new Error('Lista de notas inválida o demasiado larga.');
+  const lines=text.replace(/\r\n?/g,'\n').split('\n');
+  if(lines.length===studentIds.length+1&&lines.at(-1)==='')lines.pop();
+  if(lines.length!==studentIds.length)throw new Error('Se necesitan exactamente '+studentIds.length+' filas (hay '+lines.length+'). Usa — para conservar una nota.');
+  const grades=new Map(doc.grades.filter(g=>g.assessmentId===assessmentId).map(g=>[g.studentId,g]));
+  const rows=studentIds.map((id,i)=>{
+    const student=byId.get(id),previous=grades.get(id),raw=lines[i].trim();
+    const before=previous?.pendingJustified?'AJ':previous?.notSubmitted?'NP':previous?previous.score:null;
+    const base={id,name:student.name,before,after:before,kind:'skip'};
+    if(raw===''||raw==='—')return base;
+    if(previous?.notSubmitted||previous?.pendingJustified)throw new Error('Fila '+(i+1)+' · '+student.name+': conserva NP/AJ con — y resuélvelo individualmente.');
+    let score;
+    try{score=parseScore(raw);if(score<0||score>activity.maxScore)throw Error('Escala');}
+    catch{throw new Error('Fila '+(i+1)+' · '+student.name+': introduce una nota entre 0 y '+activity.maxScore+', con hasta dos decimales.');}
+    return {...base,after:score,kind:previous&&previous.score===score?'same':'change'};
+  });
+  return {activity:JSON.stringify(activity),evidence:JSON.stringify(studentIds.map(id=>grades.get(id)??null)),rows};
+}
+export function applyGradeBatch(doc,options,expected){
+  const fresh=previewGradeBatch(doc,options);
+  if(!expected||JSON.stringify(fresh)!==JSON.stringify(expected))
+    throw new Error('Las notas, alumnos o actividad han cambiado desde la previsualización. Revísalas de nuevo.');
+  const changes=fresh.rows.filter(row=>row.kind==='change');
+  for(const row of changes)setGrade(doc,row.id,options.assessmentId,row.after);
+  return changes.length;
+}
 /** Cambia de forma atómica la nota original y los metadatos de faltas. */
 export function setOrthographyGrade(doc,studentId,assessmentId,{score,faults=0,delivered=false,greekEtymologyBonus=undefined}){
   const student=doc.students.find(s=>s.id===studentId),assessment=doc.assessments.find(a=>a.id===assessmentId);
