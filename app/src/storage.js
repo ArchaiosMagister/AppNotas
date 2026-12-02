@@ -4,6 +4,25 @@ const DB_NAME='cuaderno-docente-v1';
 const STORE='vault';
 const DROPBOX_KEY='dropbox-credential-v1';
 const PREVIOUS_SAVE_KEY='previous-save-v1';
+export const LOCAL_SAVE_LIMIT=5;
+export const LOCAL_SAVE_BUDGET=12_000_000;
+// Envelope data is base64, not plaintext. Limit the retained ciphertext, never the main save.
+function previousRecords(value){
+  const entries=Array.isArray(value)?value:value?.version===1?[value]:[];
+  return entries.filter(x=>x?.version===1&&typeof x.createdAt==='string'&&
+    Number.isFinite(Date.parse(x.createdAt))&&typeof x.envelope?.data==='string'&&typeof x.envelope?.iv==='string').slice(0,LOCAL_SAVE_LIMIT);
+}
+function rotatePrevious(value,previous){
+  const candidates=[{version:1,createdAt:new Date().toISOString(),envelope:previous},
+    ...previousRecords(value).filter(x=>x.envelope.salt===previous.salt&&x.envelope.iterations===previous.iterations&&!sameEnvelope(x.envelope,previous))];
+  const result=[];let size=0;
+  for(const entry of candidates.slice(0,LOCAL_SAVE_LIMIT)){
+    const bytes=JSON.stringify(entry).length;
+    if(size+bytes>LOCAL_SAVE_BUDGET)break;
+    result.push(entry);size+=bytes;
+  }
+  return result;
+}
 
 function durableWrite(db){
   try{
@@ -64,7 +83,16 @@ export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefin
         store.delete(DROPBOX_KEY);store.delete(PREVIOUS_SAVE_KEY);
       }else if(keepPrevious&&!sameEnvelope(previous,envelope)){
         // The previous encrypted envelope is stored atomically with the new one.
-        store.put({version:1,createdAt:new Date().toISOString(),envelope:previous},PREVIOUS_SAVE_KEY);
+        const checkpoint=store.get(PREVIOUS_SAVE_KEY);
+        checkpoint.onerror=()=>abort(checkpoint.error||Error('No se pudo leer el historial cifrado.'));
+        checkpoint.onsuccess=()=>{
+          try{
+            const versions=rotatePrevious(checkpoint.result,previous);
+            if(versions.length)store.put(versions,PREVIOUS_SAVE_KEY);else store.delete(PREVIOUS_SAVE_KEY);
+            store.put(envelope,'main');
+          }catch(e){abort(e);}
+        };
+        return;
       }else if(!sameEnvelope(previous,envelope)){
         // A remote replacement or untracked migration must not advertise a stale checkpoint.
         store.delete(PREVIOUS_SAVE_KEY);
@@ -93,11 +121,12 @@ export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefin
 /** Solo para restauraciones: conserva el sobre cifrado previo y sustituye el principal
  * en UNA transacción. Una restauración fallida no debe borrar el cuaderno anterior. */
 const RECOVERY_KEY='pre-restore';
-export function readPreviousSave(db){return new Promise((resolve,reject)=>{
+export async function readPreviousSave(db){return (await readPreviousSaves(db))[0]??null;}
+export function readPreviousSaves(db){return new Promise((resolve,reject)=>{
   const t=db.transaction(STORE,'readonly'),r=t.objectStore(STORE).get(PREVIOUS_SAVE_KEY);
   let record=null;
-  r.onsuccess=()=>{record=r.result??null;};
-  t.oncomplete=()=>resolve(record);
+  r.onsuccess=()=>{record=previousRecords(r.result);};
+  t.oncomplete=()=>resolve(record??[]);
   t.onerror=()=>reject(t.error||Error('No se pudo leer el guardado anterior.'));
   t.onabort=()=>reject(t.error||Error('Lectura interrumpida.'));
 });}

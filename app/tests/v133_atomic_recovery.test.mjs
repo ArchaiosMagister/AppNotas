@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sameEnvelope,writeEnvelope,replaceEnvelopeWithRecovery,
-  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt,readPreviousSave
+  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt,readPreviousSave,readPreviousSaves,LOCAL_SAVE_LIMIT
 } from '../src/storage.js';
 
 /** Modelo mínimo de transacción: lecturas asíncronas, cambios provisionales,
@@ -174,4 +174,25 @@ test('restauración, actualización remota y cambio de clave descartan el guarda
   if(mode==='key')await writeEnvelope(db,envelope('different-key'),next,undefined,true);
   assert.equal(await readPreviousSave(db),null);
  }
+});
+
+test('historial conserva las cinco versiones anteriores más recientes y migra un rescate singular',async()=>{
+ const original=envelope('same-key');
+ const db=memoryDb({main:original,'previous-save-v1':{version:1,createdAt:'2026-11-20T08:00:00Z',envelope:{...original,iv:'legacy',data:'legacy'}}});
+ let current=original;
+ for(let i=0;i<8;i++){
+   const next={...original,iv:'iv-'+i,data:'cipher-'+i};
+   await writeEnvelope(db,next,current,undefined,true);current=next;
+ }
+ const list=await readPreviousSaves(db);
+ assert.equal(list.length,LOCAL_SAVE_LIMIT);
+ assert.deepEqual(list.map(x=>x.envelope.data),['cipher-6','cipher-5','cipher-4','cipher-3','cipher-2']);
+ assert.deepEqual(db.snapshot().main,current);
+});
+test('un historial demasiado grande nunca impide el guardado por el límite lógico',async()=>{
+ const original={...envelope('same-key'),data:'x'.repeat(12_000_001)},next={...original,iv:'new',data:'new'};
+ const db=memoryDb({main:original});
+ await writeEnvelope(db,next,original,undefined,true);
+ assert.deepEqual(await readPreviousSaves(db),[]);
+ assert.deepEqual(db.snapshot().main,next);
 });

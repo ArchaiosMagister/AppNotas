@@ -81,3 +81,15 @@ export function reopenEvaluation(doc,g,p){
  if(!evaluationClosure(doc,g,p))throw Error('La evaluación no está cerrada.');
  doc.evaluationClosures=doc.evaluationClosures.filter(x=>x.groupId!==g||x.periodId!==p);
 }
+
+/** A descendant may legitimately reopen or reclose a period on another device.
+ * An unchanged closure timestamp, however, cannot coexist with changed evidence.
+ * Older clients that ignore locks must never silently overwrite such a closure. */
+export function assertRemoteClosedEvaluationChanges(before,after){
+ for(const closed of before.evaluationClosures??[]){
+  const next=evaluationClosure(after,closed.groupId,closed.periodId);
+  if(next?.closedAt===closed.closedAt&&evaluationSignature(before,closed.groupId,closed.periodId)!==evaluationSignature(after,closed.groupId,closed.periodId)){
+   throw Error('La versión remota modifica una evaluación todavía cerrada. Se conserva el cuaderno local.');
+  }
+ }
+}
