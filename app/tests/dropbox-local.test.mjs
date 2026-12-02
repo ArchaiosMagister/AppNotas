@@ -52,3 +52,16 @@ test('a stale tab cannot certify its revision for Dropbox upload',async()=>{
   assert.equal(await f.bridge.verifyLocal(expected),true);
   f.race();assert.equal(await f.bridge.verifyLocal(expected),false);
 });
+
+test('Dropbox rechaza modificaciones de evidencia bajo el mismo cierre y acepta reapertura explícita',async()=>{
+ const {closeEvaluation,reopenEvaluation}=await import('../src/evaluation-closure.js');
+ const f=await fixture(),g=f.doc.groups[0].id,p=f.doc.periods[0].id;
+ closeEvaluation(f.doc,g,p);
+ const invalid=structuredClone(f.doc);invalid.grades[0].score=1;markBookChange(invalid,f.doc);
+ const expected=f.bridge.readLocal(),stored=f.stored();
+ await assert.rejects(f.bridge.acceptRemote({expected,doc:invalid}),/evaluación todavía cerrada/);
+ assert.equal(f.stored(),stored);assert.equal(f.adopted(),0);
+ const reopened=structuredClone(f.doc);reopenEvaluation(reopened,g,p);reopened.grades[0].score=2;markBookChange(reopened,f.doc);
+ assert.equal(await f.bridge.acceptRemote({expected,doc:reopened}),true);
+ assert.equal(f.state.doc.grades[0].score,2);
+});

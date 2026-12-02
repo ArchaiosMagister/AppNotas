@@ -21,12 +21,26 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  const periodButton=page.locator('[data-period-choice][aria-pressed="true"]');
  const menu=page.locator('#period-context-menu');
  if(opts.hasTouch)await periodButton.tap();else await periodButton.click({button:'right'});
- await menu.waitFor();assert.equal(await menu.locator('[role="menuitem"]').count(),8);
+ await menu.waitFor();assert.equal(await menu.locator('[role="menuitem"]').count(),9);assert.equal(await menu.locator('[data-period-action="review"]').count(),1);
  const rect=await menu.boundingBox(),viewport=page.viewportSize();
  assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=viewport.width+1&&rect.y+rect.height<=viewport.height+1,name+' period menu clipped');
  await menu.locator('[data-period-action="stats"]').click();
  await page.locator('#modal[open]').waitFor();assert.match(await page.locator('#modal h2').innerText(),/Estadísticas/);
  await page.locator('#close-info').click();
+ // The review is read-only and the lock survives an actual reload on each engine.
+ if(opts.hasTouch)await periodButton.tap();else await periodButton.click({button:'right'});
+ await menu.locator('[data-period-action="review"]').click();
+ await page.locator('#confirm-evaluation-review').waitFor();
+ assert.equal(await page.locator('#confirm-evaluation-review').isEnabled(),true);
+ page.once('dialog',d=>d.accept());await page.locator('#confirm-evaluation-review').click();
+ await page.waitForFunction(()=>document.querySelector('[data-period-choice][aria-pressed="true"]')?.textContent.includes('🔒'));
+ await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();
+ await periodButton.waitFor();assert.match(await periodButton.innerText(),/🔒/);
+ if(opts.hasTouch)await periodButton.tap();else await periodButton.click({button:'right'});
+ await menu.locator('[data-period-action="review"]').click();
+ await page.locator('#reopen-evaluation-review').waitFor();
+ page.once('dialog',d=>d.accept());await page.locator('#reopen-evaluation-review').click();
+ await page.waitForFunction(()=>!document.querySelector('[data-period-choice][aria-pressed="true"]')?.textContent.includes('🔒'));
  await periodButton.focus();await page.keyboard.press('Shift+F10');await menu.waitFor();
  await page.keyboard.press('Escape');await menu.waitFor({state:'detached'});
  if(!opts.hasTouch){

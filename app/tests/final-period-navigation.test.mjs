@@ -1,3 +1,4 @@
+import {evaluationClosure} from '../src/evaluation-closure.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,7 @@ const renderPeriodButtons=app.slice(begin,end);
 function renderFor(periods,tab='cuaderno',periodId='p1'){
   return runInNewContext(renderPeriodButtons+';renderPeriodButtons()',{
     STATE:{doc:{periods},tab,periodId,groupId:'g1'},
-    esc:value=>String(value),
+    esc:value=>String(value),evaluationClosure,
     renderNotebookEvaluationNotice:()=>'<div data-evaluation-notice></div>'
   });
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sameEnvelope,writeEnvelope,replaceEnvelopeWithRecovery,
-  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt
+  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt,readPreviousSave,readPreviousSaves,LOCAL_SAVE_LIMIT
 } from '../src/storage.js';
 
 /** Modelo mínimo de transacción: lecturas asíncronas, cambios provisionales,
@@ -139,4 +139,60 @@ test('sin versión esperada nunca se inicia una sustitución',async()=>{
   const before=db.snapshot();
   await assert.rejects(replaceEnvelopeWithRecovery(db,envelope('otra'),undefined),/versión esperada/);
   assert.deepEqual(db.snapshot(),before);
+});
+
+test('guardado anterior cifrado se conserva después del commit y rota sin alterar rescate',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'cipher-next'},last={...next,iv:'last',data:'cipher-last'};
+ const rescue={version:1,createdAt:'2026-11-20T08:00:00Z',envelope:envelope('older')};
+ const db=memoryDb({main:original,'pre-restore':rescue});
+ await writeEnvelope(db,next,original,undefined,true);
+ assert.deepEqual((await readPreviousSave(db)).envelope,original);
+ await writeEnvelope(db,last,next,undefined,true);
+ assert.deepEqual((await readPreviousSave(db)).envelope,next);
+ assert.deepEqual(db.snapshot().main,last);
+ assert.deepEqual(db.snapshot()['pre-restore'],rescue);
+});
+test('guardado anterior y principal revierten juntos ante fallo o versión concurrente',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'next'},stale={...original,iv:'stale'};
+ for(const failPut of ['main','previous-save-v1']){
+  const db=memoryDb({main:original},{failPut}),before=db.snapshot();
+  await assert.rejects(writeEnvelope(db,next,original,undefined,true),/Fallo de escritura/);
+  assert.deepEqual(db.snapshot(),before);
+ }
+ const db=memoryDb({main:original}),before=db.snapshot();
+ await assert.rejects(writeEnvelope(db,next,stale,undefined,true),/Otra pestaña/);
+ assert.deepEqual(db.snapshot(),before);
+});
+test('restauración, actualización remota y cambio de clave descartan el guardado anterior',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'next'},remote={...next,iv:'remote',data:'remote'};
+ for(const mode of ['restore','remote','key']){
+  const db=memoryDb({main:original});
+  await writeEnvelope(db,next,original,undefined,true);
+  assert.ok(await readPreviousSave(db));
+  if(mode==='restore')await replaceEnvelopeWithRecovery(db,remote,next);
+  if(mode==='remote')await writeEnvelope(db,remote,next);
+  if(mode==='key')await writeEnvelope(db,envelope('different-key'),next,undefined,true);
+  assert.equal(await readPreviousSave(db),null);
+ }
+});
+
+test('historial conserva las cinco versiones anteriores más recientes y migra un rescate singular',async()=>{
+ const original=envelope('same-key');
+ const db=memoryDb({main:original,'previous-save-v1':{version:1,createdAt:'2026-11-20T08:00:00Z',envelope:{...original,iv:'legacy',data:'legacy'}}});
+ let current=original;
+ for(let i=0;i<8;i++){
+   const next={...original,iv:'iv-'+i,data:'cipher-'+i};
+   await writeEnvelope(db,next,current,undefined,true);current=next;
+ }
+ const list=await readPreviousSaves(db);
+ assert.equal(list.length,LOCAL_SAVE_LIMIT);
+ assert.deepEqual(list.map(x=>x.envelope.data),['cipher-6','cipher-5','cipher-4','cipher-3','cipher-2']);
+ assert.deepEqual(db.snapshot().main,current);
+});
+test('un historial demasiado grande nunca impide el guardado por el límite lógico',async()=>{
+ const original={...envelope('same-key'),data:'x'.repeat(12_000_001)},next={...original,iv:'new',data:'new'};
+ const db=memoryDb({main:original});
+ await writeEnvelope(db,next,original,undefined,true);
+ assert.deepEqual(await readPreviousSaves(db),[]);
+ assert.deepEqual(db.snapshot().main,next);
 });

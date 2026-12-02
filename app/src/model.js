@@ -280,6 +280,11 @@ export function assertModel(doc) {
     const ids = doc[key].map(x=>x.id);
     if(ids.some(x=>typeof x!=='string') || new Set(ids).size!==ids.length) throw new Error(`Identificadores duplicados o inválidos en ${key}.`);
   }
+  if(doc.evaluationClosures!==undefined){
+    const c=doc.evaluationClosures;
+    if(!Array.isArray(c)||c.some(x=>!x||!doc.groups.some(g=>g.id===x.groupId)||!doc.periods.some(p=>p.id===x.periodId)||typeof x.closedAt!=='string'||!Number.isFinite(Date.parse(x.closedAt)))||
+      new Set(c.map(x=>JSON.stringify([x.groupId,x.periodId]))).size!==c.length)throw new Error('Cierres de evaluación inválidos.');
+  }
   if(!Array.isArray(doc.gradingProfiles))throw new Error('Faltan perfiles de evaluación.');
   if(!doc.groups.every(g=>g.weeklyHours===undefined||(Number.isInteger(g.weeklyHours)&&g.weeklyHours>=1&&g.weeklyHours<=30)))throw new Error('Horas semanales del grupo inválidas.');
   assertPlanner(doc);

@@ -4,6 +4,7 @@
  */
 import {seal,KDF_ITERATIONS,keyIterations} from './vault.js';
 import {assertModel} from './model.js';
+import {assertRemoteClosedEvaluationChanges} from './evaluation-closure.js';
 import {compareBookVersions,validateBookMetadata} from './cuaderno.js';
 import {writeEnvelope,sameEnvelope,readEnvelope,readDropboxCredential,writeDropboxCredential} from './storage.js';
 import {sealDropboxCredential,openDropboxCredential} from './dropbox-oauth.js';
@@ -25,6 +26,7 @@ export function createLocalSyncBridge({state,enqueue,canApply=()=>true,adopt,onC
       if(!matches(expected,signal))return false;
       assertModel(doc);validateBookMetadata(doc);
       if(compareBookVersions(expected.doc,doc)!=='newer')return false;
+      assertRemoteClosedEvaluationChanges(expected.doc,doc);
       const replacement=await seal(doc,expected.key,expected.salt);
       if(!matches(expected,signal))return false;
       try{await write(state.db,replacement,expected.envelope);}

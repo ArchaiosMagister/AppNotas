@@ -1,3 +1,4 @@
+import {evaluationClosure} from '../src/evaluation-closure.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -152,7 +153,7 @@ test('la nota solo se dibuja al entrar al Cuaderno, no en Evaluación final',()=
  const script=app.slice(start,end)+';renderPeriodButtons';
  const f=fixture(),pid=f.periods[0].id,calls=[];
  const base={doc:f.doc,groupId:f.latin.id,periodId:pid,tab:'cuaderno'};
- const make=tab=>runInNewContext(script,{STATE:{...base,tab},esc:String,
+ const make=tab=>runInNewContext(script,{STATE:{...base,tab},esc:String,evaluationClosure,
   renderNotebookEvaluationNotice:(doc,groupId,p)=>{calls.push({doc,groupId,p});return '<aside class="notebook-eval-notice">Cita</aside>';}})();
  assert(make('cuaderno').includes('class="notebook-eval-notice"'));
  assert(!make('final').includes('class="notebook-eval-notice"'));
