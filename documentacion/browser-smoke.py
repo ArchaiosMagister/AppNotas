@@ -29,9 +29,12 @@ def check(browser,engine,url,output,stop_server):
  # Headless Playwright does not operate the native OS save/share sheet.
  # Explicitly test the application's browser-download fallback, NOT those native UIs.
  context.add_init_script("""Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});Object.defineProperty(navigator,'share',{value:undefined,configurable:true});""")
- page=context.new_page();errors=[];csp=[];steps=[]
+ errors=[];csp=[];violations=[];steps=[]
+ context.expose_binding('__fqReportCSP',lambda source,detail:violations.append({**detail,'afterStep':steps[-1] if steps else 'inicio'}))
+ context.add_init_script("""document.addEventListener('securitypolicyviolation',e=>{window.__fqReportCSP({directive:e.effectiveDirective,blockedURI:e.blockedURI,sourceFile:e.sourceFile,lineNumber:e.lineNumber,columnNumber:e.columnNumber,disposition:e.disposition,sample:e.sample}).catch(()=>{});});""")
+ page=context.new_page()
  page.on('pageerror',lambda e: errors.append(str(e)))
- page.on('console',lambda msg: csp.append(msg.text) if msg.type=='error' and ('Content Security Policy' in msg.text or 'Content-Security-Policy' in msg.text) and 'frame-ancestors' not in msg.text else None)
+ page.on('console',lambda msg: csp.append({'text':msg.text,'location':msg.location,'afterStep':steps[-1] if steps else 'inicio'}) if msg.type=='error' and ('Content Security Policy' in msg.text or 'Content-Security-Policy' in msg.text) and 'frame-ancestors' not in msg.text else None)
  page.set_default_timeout(15000)
  try:
   page.goto(url);expect(page.locator('#password')).to_be_visible();steps.append('pantalla inicial')
@@ -145,17 +148,19 @@ def check(browser,engine,url,output,stop_server):
   offlinegrade=page.get_by_role('textbox',name='Nota de Alumno ficticio A en Control ficticio',exact=True);assert float(offlinegrade.input_value().replace(',','.'))==7.5;expect(page.locator('[data-period-choice][aria-pressed="true"]')).to_contain_text('🔒')
   page.locator('.academic-disclosure > summary').click() if not page.locator('[data-tab="curriculo"]').first.is_visible() else None
   page.locator('[data-tab="curriculo"]').first.click();expect(page.locator('.curr-competency')).to_have_count(11)
-  pdf=page.evaluate('''async () => {const r=await fetch('./data/curriculos/fq-eso-2022.pdf');return {ok:r.ok,magic:new TextDecoder().decode((await r.arrayBuffer()).slice(0,5))};}''');assert pdf=={'ok':True,'magic':'%PDF'},pdf
-  partial=page.evaluate("""async () => {const r=await fetch('./data/curriculos/fq-eso-2022.pdf',{headers:{Range:'bytes=0-4'}});return {status:r.status,range:r.headers.get('content-range'),magic:new TextDecoder().decode(await r.arrayBuffer())};}""");assert partial['status']==206 and partial['range'].startswith('bytes 0-4/') and partial['magic']=='%PDF',partial
+  pdf=page.evaluate('''async () => {const r=await fetch('./data/curriculos/fq-eso-2022.pdf');return {ok:r.ok,magic:new TextDecoder().decode((await r.arrayBuffer()).slice(0,5))};}''');assert pdf=={'ok':True,'magic':'%PDF-'},pdf
+  steps.append('PDF completo disponible sin conexión')
+  partial=page.evaluate("""async () => {const r=await fetch('./data/curriculos/fq-eso-2022.pdf',{headers:{Range:'bytes=0-4'}});return {status:r.status,range:r.headers.get('content-range'),magic:new TextDecoder().decode(await r.arrayBuffer())};}""");assert partial['status']==206 and partial['range'].startswith('bytes 0-4/') and partial['magic']=='%PDF-',partial
+  steps.append('PDF parcial: 206 y cabecera de cinco bytes correctos')
   # Launch URL variant: requires service-worker navigation, not live server.
   page.goto(url+'index.html?inicio=pwa');page.locator('#password').fill(PASSWORD);page.get_by_role('button',name='Desbloquear',exact=True).click();expect(page.locator('.fq-group')).to_have_count(4)
   steps.append('reapertura cifrada, intervalo PDF y URL alternativa offline ('+('servidor detenido' if engine=='webkit' else 'red emulada')+')')
   assert not errors,errors;assert not csp,csp
-  return {'engine':engine,'status':'pass','steps':steps,'pageErrors':errors,'cspErrors':csp}
+  return {'engine':engine,'status':'pass','steps':steps,'pageErrors':errors,'cspErrors':csp,'cspViolations':violations}
  except Exception:
   try:page.screenshot(path=str(output/f'{engine}-failure.png'))
   except Exception:pass
-  return {'engine':engine,'status':'fail','steps':steps,'error':traceback.format_exc(),'pageErrors':errors,'cspErrors':csp}
+  return {'engine':engine,'status':'fail','steps':steps,'error':traceback.format_exc(),'pageErrors':errors,'cspErrors':csp,'cspViolations':violations}
  finally:context.close()
 
 def main():
