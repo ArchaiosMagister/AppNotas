@@ -1,7 +1,7 @@
 af4107d7d536c962cd5a41c4040888a8e67ab470927f4f1b92f47999a2fd98f1  ./.github/workflows/fq-candidate.yml
 939361e0c73fdde57920605f18bc105a2b1d0b7a50d22ff9c71edba7dd6f6c68  ./LEEME.md
 eb2616b79693fc55f6fba1c60797f83b4ff69b4d72eb4d85f7f5eacac523e5f8  ./dist-fq/_headers
-f9a69754bea9caea714622abfd910e0e0e530aeee54b81375410c99483a9054c  ./dist-fq/app.js
+3f94be57d735260c2218f5d8b7db3eabaf23e30aaf3daf898dec95129a16f46a  ./dist-fq/app.js
 d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14  ./dist-fq/data/curriculos/bio-2022.pdf
 dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3  ./dist-fq/data/curriculos/bio-2024.pdf
 8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588  ./dist-fq/data/curriculos/cg-2022.pdf
@@ -72,7 +72,7 @@ c25f854ff547dc96a56808c3c129747321c96c55f6652247cd7376dd5eb80ae5  ./dist-fq/src/
 5f459a4b7986ffe849cb9ada1426531c26fe7094a55db6666f5ff0a5cabb036b  ./dist-fq/src/timetable-export.js
 e1a57ad2d0ae53f591ab1a87ad70ec8fb5f22e13d3b3af9db8ac04600b7eb41a  ./dist-fq/src/vault.js
 777421912cec866b61b9b5ca537b3df75e1a5ee3f53386628a287396fd0d6938  ./dist-fq/styles.css
-42f4607866f4575634ea946e14ded474bb8b49cee517fe7451ed98e11a9b3dca  ./dist-fq/sw.js
+36dadb1f45ac8195119232cd249c1f5831ff8004353b4cafae41f87c33461556  ./dist-fq/sw.js
 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4  ./dist-fq/vendor/LICENSE-JSZip.md
 acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  ./dist-fq/vendor/jszip.min.js
 17bef0cf02e5ad6222daaf942bb68736d4c04a88759531dc86f8209192b4ef0f  ./documentacion/ACEPTACION.md
@@ -163,3 +163,4 @@ bfbc6360e18e286f279e6bacfef55271738aa457b95e109c2ed65ad2c18517ac  ./documentacio
 ef94c42579d932638cc7b51d5dc70bb879ddc186613312b9335aeda094f3802f  ./documentacion/test-results.txt
 805e8dcb58629d74c04655718cee58b8440fc2c88f32793e07c1fefa37318c9f  ./documentacion/validar-publicacion.sh
 79973aade12ce7cb6e5835fea7ef9e2716a6f54785746b86301a48f00fab7d56  ./documentacion/revision-tipografica-r013c1.md
+eb0fd8a5f34d534720887ac06796ccd3c8539e7752571bef9c41cbcf215c6a82  ./documentacion/procedencia-y-publicacion-r0131.md
