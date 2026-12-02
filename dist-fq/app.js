@@ -1643,7 +1643,7 @@ function openPeriodMenu(anchor,{toggle=false}={}){
  // Reposition while the anchor remains in the same live view instead of dismissing.
  const reposition=()=>{if(!anchor.isConnected||!sameContext()){closePeriodMenu();return;}place();};
  const onResize=reposition;
- const onScroll=e=>{if(!menu.contains(e.target))reposition();};
+ const onScroll=e=>{if(!(e.target instanceof Node)||!menu.contains(e.target))reposition();};
  const cleanup=()=>{
   document.removeEventListener('pointerdown',onOutside,true);menu.removeEventListener('keydown',onKey);
   window.removeEventListener('resize',onResize);window.removeEventListener('scroll',onScroll,true);
