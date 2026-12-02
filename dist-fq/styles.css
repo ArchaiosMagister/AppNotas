@@ -4942,3 +4942,10 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 
 /* Fuente exacta de cada saber básico, sin alterar el texto. */
 .curr-item-source{display:inline-block;font-size:.73rem;color:var(--muted);margin-left:.3em;white-space:normal}
+
+/* Estado de evaluación visible antes de la tabla; conserva los temas del cuaderno. */
+.fq-closure-notice{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.65rem .85rem;margin:.5rem 0;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:8px;background:var(--raised);color:var(--ink)}
+.fq-closure-notice small{display:block;color:var(--muted);margin-top:.25rem}
+.fq-closure-other{font-size:.84rem;color:var(--muted)}
+.note-input[readonly]{cursor:default;border-style:dashed}
+.fq-target input:disabled+span{color:var(--muted)}

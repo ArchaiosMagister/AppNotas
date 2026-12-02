@@ -8,7 +8,7 @@ A policy denial is reported as blocked, never as a successful test.
 import argparse, functools, http.server, json, pathlib, re, threading, traceback
 from playwright.sync_api import sync_playwright, expect
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-APP=ROOT/'dist-fq'; PASSWORD='Cuaderno ficticio de pruebas R12'
+APP=ROOT/'dist-fq'; PASSWORD='Cuaderno ficticio de pruebas R13'
 class Handler(http.server.SimpleHTTPRequestHandler):
  def end_headers(self):
   self.send_header('Cache-Control','no-store')
@@ -69,10 +69,11 @@ def check(browser,engine,url,output,stop_server):
   expect(page.locator('#confirm-evaluation-review')).to_be_enabled()
   page.once('dialog',lambda dialog:dialog.accept());page.locator('#confirm-evaluation-review').click()
   expect(term).to_contain_text('🔒');expect(page.locator('#save-status')).to_have_text('Guardado cifrado')
-  grade.fill('2');grade.press('Enter');expect(page.locator('#toast')).to_contain_text('Evaluación cerrada')
+  expect(grade).to_have_attribute('readonly','');expect(page.locator('#fq-closure-review')).to_be_visible();expect(page.locator('#new-assessment')).to_be_disabled()
+  grade.evaluate("el => {el.value='2';el.dispatchEvent(new Event('change',{bubbles:true}));}");expect(page.locator('#toast')).to_contain_text('Evaluación cerrada')
   expect(grade).to_have_value(re.compile(r'^7[,.]5(?:0)?$'))
   term.press('Shift+F10');page.locator('[data-period-action="review"]').click();expect(page.locator('#reopen-evaluation-review')).to_be_visible()
-  page.once('dialog',lambda dialog:dialog.accept());page.locator('#reopen-evaluation-review').click();expect(term).not_to_contain_text('🔒')
+  page.once('dialog',lambda dialog:dialog.accept());page.locator('#reopen-evaluation-review').click();expect(term).not_to_contain_text('🔒');expect(grade).to_be_editable()
   term.press('Shift+F10');page.locator('[data-period-action="review"]').click();page.once('dialog',lambda dialog:dialog.accept());page.locator('#confirm-evaluation-review').click();expect(term).to_contain_text('🔒')
   steps.append('cierre, rechazo de edición, reapertura y nuevo cierre')
   page.locator('[data-view-student]').first.click();page.locator('#student-period-select').select_option('final');expect(page.locator('.student-final-summary')).to_be_visible();page.locator('#hide-student').click()

@@ -1,6 +1,6 @@
-import {assertClosedEvaluationChanges,evaluationClosure} from './evaluation-closure.js';
+import {assertClosedEvaluationChanges,evaluationClosure,evaluationEditability} from './evaluation-closure.js';
 import {competencyMeanScope} from './official-competencies.js';
-import {addGroup,addStudent,studentIdentity,availableCategories,effectiveCategories,addCategory,setPeriodCategoryEnabled,setPeriodCategory,addCompetency,setCompetencyLink,addAssessment,assertModel,setFinalConfig,setItacaGroupRule,setItacaAttitudeCondition,setGroupOrthographyRefundable} from './model.js';
+import {addGroup,addStudent,studentIdentity,wholeClassKey,availableCategories,effectiveCategories,addCategory,setPeriodCategoryEnabled,setPeriodCategory,addCompetency,setCompetencyLink,addAssessment,assertModel,setFinalConfig,setItacaGroupRule,setItacaAttitudeCondition,setGroupOrthographyRefundable} from './model.js';
 import {overallGrade,itacaGrade,mean,competencyArithmeticMean,competencyAcquisitionLevel} from './calculations.js';
 import {studentsFromCsv} from './csv.js';
 
@@ -17,6 +17,13 @@ function periodOf(doc,id){if(!doc.periods.some(p=>p.id===id))throw Error('Evalua
 export function createParallelGroups(doc,{level,subject,course,names,weeklyHours=null}){
  if(!Array.isArray(names)||!names.length||names.length>30||names.some(n=>typeof n!=='string'||!n.trim()||n.trim().length>150)||new Set(names.map(normalized)).size!==names.length)throw Error('Introduce entre 1 y 30 nombres de clase distintos.');
  return atomic(doc,d=>names.map(name=>addGroup(d,name,subject,course,level,weeklyHours)));
+}
+/** Informational eligibility only; the transaction always rechecks. */
+export function closedTargetReason(doc,groupId,periodId,operation){
+ const {periodClosed,groupHasClosed}=evaluationEditability(doc,groupId,periodId);
+ if(operation==='activity')return periodClosed?'Evaluación seleccionada cerrada':null;
+ if(operation==='configuration')return groupHasClosed?'Tiene una evaluación cerrada':null;
+ throw Error('Operación entre clases desconocida.');
 }
 function categoryMap(doc,source,target,needed){
  const map=new Map();
@@ -117,13 +124,20 @@ export function replicateConfiguration(doc,{sourceId,targetIds,copyAssessments=t
 const identityKey=value=>normalized(value).replace(/\s+/gu,' ').replace(/\s*,\s*/gu,', ');
 function classImportPlan(doc,{level,subject,course,text}){
  const rows=studentsFromCsv(text),groups=doc.groups.filter(g=>g.level===level&&g.subject===subject&&g.course===course);
- const byName=new Map(),seen=new Set(),counts=new Map(),entries=[];
- for(const g of groups){const key=normalized(g.name),list=byName.get(key)??[];list.push(g);byName.set(key,list);}
+ const byName=new Map(),byClass=new Map(),seen=new Set(),counts=new Map(),entries=[];
+ for(const g of groups){
+   const key=normalized(g.name),list=byName.get(key)??[];list.push(g);byName.set(key,list);
+   const canonical=wholeClassKey(g);if(canonical){const matches=byClass.get(canonical)??[];matches.push(g);byClass.set(canonical,matches);}
+ }
  const ids=new Set(groups.map(g=>g.id));
  for(const student of doc.students)if(ids.has(student.groupId))seen.add(student.groupId+'|'+identityKey(student.name));
  for(const [index,row] of rows.entries()){
    if(!row.originGroup)throw Error('La fila '+(index+2)+' debe indicar un grupo de clase. No se ha importado nada.');
-   const matches=byName.get(normalized(row.originGroup))??[];
+   // An exact label takes precedence. Only fall back to recognized whole-class
+   // aliases; never infer a class from an elective or a split-group label.
+   const exact=byName.get(normalized(row.originGroup))??[];
+   const canonical=wholeClassKey({level,name:row.originGroup});
+   const matches=exact.length?exact:(canonical?byClass.get(canonical)??[]:[]);
    if(matches.length!==1)throw Error('Grupo desconocido o ambiguo: '+row.originGroup+'. No se ha importado nada.');
    const group=matches[0],{originGroup,...fields}=row,identity=studentIdentity(fields);
    if((doc.evaluationClosures??[]).some(c=>c.groupId===group.id))throw Error('El grupo '+group.name+' tiene una evaluación cerrada. Reábrela antes de importar alumnado. No se ha importado nada.');

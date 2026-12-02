@@ -1,7 +1,7 @@
-name: Validación íntegra AppNotas FQ R0.12 (sin publicar)
+name: Validación íntegra AppNotas FQ R0.13 (sin publicar)
 on:
   push:
-    branches: ['edition/fq-r012-validation']
+    branches: ['edition/fq-r013-validation']
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fq-r012-browser-results
+          name: fq-r013-browser-results
           path: browser-results/
           if-no-files-found: warn

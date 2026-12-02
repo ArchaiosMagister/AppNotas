@@ -3,6 +3,11 @@ import {overallGrade,itacaGrade,competencyGrade,periodCalculationWarnings,catego
 import {officialCompetenciesForGroup,groupCompetencies,linkedOfficialCompetency} from './official-competencies.js';
 
 export const evaluationClosure=(doc,g,p)=>(doc.evaluationClosures??[]).find(x=>x.groupId===g&&x.periodId===p)??null;
+/** Presentation state derived from the same persisted closures as the write guard. */
+export function evaluationEditability(doc,g,p){
+ const closures=(doc.evaluationClosures??[]).filter(c=>c.groupId===g);
+ return {periodClosed:closures.some(c=>c.periodId===p),groupHasClosed:closures.length>0};
+}
 const byId=items=>[...items].sort((a,b)=>a.id.localeCompare(b.id));
 const clean=value=>Array.isArray(value)?value.map(clean):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().filter(k=>!['updatedAt','createdAt','columnColor'].includes(k)).map(k=>[k,clean(value[k])])):value;
 

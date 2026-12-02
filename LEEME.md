@@ -1,3 +1,28 @@
+# AppNotas Física y Química — R0.13 candidata
+
+## Cambios de R0.13
+- Aviso de evaluación cerrada visible en Cuaderno, Cálculos y Competencias, con acceso directo a la revisión/reapertura. Las notas numéricas quedan de solo lectura y los controles de modificación del período están desactivados. Rúbricas y faltas permanecen consultables, sin botones de guardado; las acciones NP/AJ están desactivadas. Las observaciones no forman parte del cálculo y conservan su tratamiento anterior.
+- Si otra evaluación de la clase está cerrada, se avisa de las restricciones de los cambios generales y se bloquean la importación/alta de alumnado y el redondeo general en la tabla. Los períodos y grupos abiertos siguen funcionando. Se conserva el control transaccional original; las restricciones de interfaz no lo sustituyen. Reapertura: se rechaza una confirmación obsoleta si el cuaderno ha cambiado.
+- Operaciones colectivas: la selección de destinatarios indica y deshabilita grupos con cierre incompatible (período al compartir actividad; cualquiera al copiar programación). Si ninguno es elegible, avisa sin abrir un diálogo vacío. La comprobación de destino se repite al confirmar.
+- Importación CSV: admite equivalencias explícitas de clase completa como 3B, 3.º B y 3 ESO B. Prioridad al nombre exacto; se rechazan variantes históricas ambiguas, y no se infieren nombres de desdobles u optativas. La vista previa no muta datos y el cierre de un destino cancela la importación completa.
+- Identidad de versión y caché v013 coherentes; las pruebas antiguas comprueban que el diagnóstico usa la caché declarada por el service worker, no una cadena fija de una versión anterior. Los 24 registros curriculares, incluidos los seis de referencia PDC, y los 16 PDF conservan los mismos bytes.
+
+## Validación efectivamente realizada
+97/97 pruebas específicas (8 nuevas), 370/370 heredadas adaptadas. Sintaxis de todos los archivos JavaScript comprobada. Se mantiene la protección criptográfica de R12 y sus comprobaciones. Se verificaron los archivos curriculares contra el ZIP R12, sin volver a certificar la literalidad visual. Las pruebas de interfaz nuevas incluyen comprobaciones estáticas y de lógica de estado, no equivalen a interacción real. Chromium local bloqueado por política de navegación, WebKit no instalado: `documentacion/browser-r13-report.json`. La prueba anterior aprobada en GitHub corresponde a una base distinta. No se ha subido ni publicado la R13.
+
+## Siguiente paso obligatorio: ejecutar la CI exacta sin desplegar
+Desde un ordenador con acceso autorizado a GitHub, en la carpeta donde se descargó el bundle:
+
+```sh
+git clone --branch edition/fq-r013-validation AppNotas-FQ-R13.bundle AppNotas-FQ-R13
+git -C AppNotas-FQ-R13 push https://github.com/ArchaiosMagister/AppNotas.git HEAD:refs/heads/edition/fq-r013-validation
+```
+
+La acción `fq-candidate.yml` verifica los hashes, ejecuta las pruebas Node, contrasta los PDF y ejecuta Chromium y WebKit. No publica ni fusiona la rama main. El push normal no sobrescribe una historia divergente. No usar `--force`. Antes de publicar: cotejo curricular literal y visual, decisión de concreción PDC, verificación en dispositivos reales y configuración/prueba de Dropbox independiente si se quiere habilitar la sincronización. Dropbox permanece desactivado; no introducir datos reales hasta completar la aceptación. Solo `dist-fq/` se destina a Cloudflare Pages en un proyecto separado. Verificar el paquete con `sha256sum -c SHA256SUMS` o `shasum -a 256 -c SHA256SUMS`.
+
+---
+
+## Historial R0.12 y anteriores (no representa el estado actual)
 # AppNotas Física y Química — R0.12 candidata
 
 ## Cambios de R0.12

@@ -44,3 +44,10 @@ Verificar que una materia sin grupos permite cambiar a la versión futura en con
 - Intentar una réplica de actividad y una importación CSV que incluyan una clase cerrada; ningún destinatario debe cambiar. Usar una clase cerrada como origen sin copiar las notas ni el cierre. Comparar el estado de cierre en vista de curso.
 - Generar más de cinco guardados con notas ficticias. Descargar y descifrar una versión anterior, sin reemplazar el principal. Restaurar una copia externa en un perfil nuevo: comparar notas y cierres. Probar errores de cuota/almacenamiento y no considerar el historial local sustituto de copias externas.
 - Ejecutar la puerta completa con los dos motores en la rama `edition/fq-r012-validation`; comprobar el uso en dispositivos físicos. El historial cifrado y los cierres se han probado en Node con transacciones simuladas y cifrado real, no se ha certificado aún IndexedDB real de la candidata R12.
+
+## Ampliación R0.13
+- Cerrar un período: comprobar el aviso de solo lectura, notas numéricas protegidas, rúbricas y faltas consultables sin guardar, NP/AJ desactivados y acceso directo a revisión/reapertura. Intentar una modificación en el modelo; verificar que la protección no depende de la interfaz.
+- Abrir otro período de la misma clase y otro grupo: las notas de períodos abiertos siguen editables, pero los cambios generales que afecten a un cierre no deben modificarlo.
+- En el selector de destinatarios, comprobar que el cierre incompatible se explica y deshabilita la opción. Reabrir y comprobar que el destino vuelve a estar disponible. Probar también el bloqueo atómico al confirmar.
+- CSV: clase 3.º B y referencias 3B/3 ESO B; comprobar la misma distribución en vista previa y guardado. Rechazar alias ambiguos de grupos históricos y nombres de desdobles desconocidos.
+- Ejecutar CI exacta `edition/fq-r013-validation`, sin publicar. Repetir las comprobaciones en dispositivos físicos.
