@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sameEnvelope,writeEnvelope,replaceEnvelopeWithRecovery,
-  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt
+  readRecoveryEnvelope,swapRecoveryEnvelope,recordExportReceipt,readPreviousSave
 } from '../src/storage.js';
 
 /** Modelo mínimo de transacción: lecturas asíncronas, cambios provisionales,
@@ -139,4 +139,39 @@ test('sin versión esperada nunca se inicia una sustitución',async()=>{
   const before=db.snapshot();
   await assert.rejects(replaceEnvelopeWithRecovery(db,envelope('otra'),undefined),/versión esperada/);
   assert.deepEqual(db.snapshot(),before);
+});
+
+test('guardado anterior cifrado se conserva después del commit y rota sin alterar rescate',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'cipher-next'},last={...next,iv:'last',data:'cipher-last'};
+ const rescue={version:1,createdAt:'2026-11-20T08:00:00Z',envelope:envelope('older')};
+ const db=memoryDb({main:original,'pre-restore':rescue});
+ await writeEnvelope(db,next,original,undefined,true);
+ assert.deepEqual((await readPreviousSave(db)).envelope,original);
+ await writeEnvelope(db,last,next,undefined,true);
+ assert.deepEqual((await readPreviousSave(db)).envelope,next);
+ assert.deepEqual(db.snapshot().main,last);
+ assert.deepEqual(db.snapshot()['pre-restore'],rescue);
+});
+test('guardado anterior y principal revierten juntos ante fallo o versión concurrente',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'next'},stale={...original,iv:'stale'};
+ for(const failPut of ['main','previous-save-v1']){
+  const db=memoryDb({main:original},{failPut}),before=db.snapshot();
+  await assert.rejects(writeEnvelope(db,next,original,undefined,true),/Fallo de escritura/);
+  assert.deepEqual(db.snapshot(),before);
+ }
+ const db=memoryDb({main:original}),before=db.snapshot();
+ await assert.rejects(writeEnvelope(db,next,stale,undefined,true),/Otra pestaña/);
+ assert.deepEqual(db.snapshot(),before);
+});
+test('restauración, actualización remota y cambio de clave descartan el guardado anterior',async()=>{
+ const original=envelope('same-key'),next={...original,iv:'next',data:'next'},remote={...next,iv:'remote',data:'remote'};
+ for(const mode of ['restore','remote','key']){
+  const db=memoryDb({main:original});
+  await writeEnvelope(db,next,original,undefined,true);
+  assert.ok(await readPreviousSave(db));
+  if(mode==='restore')await replaceEnvelopeWithRecovery(db,remote,next);
+  if(mode==='remote')await writeEnvelope(db,remote,next);
+  if(mode==='key')await writeEnvelope(db,envelope('different-key'),next,undefined,true);
+  assert.equal(await readPreviousSave(db),null);
+ }
 });

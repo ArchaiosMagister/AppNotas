@@ -34,3 +34,40 @@ test('cannot close a period without calculable notes or invalid percentages',()=
  assert.throws(()=>closeEvaluation(d,g,p),/100/);
  assert.equal(evaluationClosure(d,g,p),null);
 });
+
+test('reopening cannot silently change grades and closure protects rounding and membership',()=>{
+ const d=initialNotebook(),g=d.groups[0].id,p=d.periods[0].id;
+ closeEvaluation(d,g,p);
+ for(const edit of [
+  n=>{n.groups[0].itacaRounding='none';},
+  n=>{n.students[0].itacaRoundingOverrides={[p]:'none'};},
+  n=>{n.students.pop();},
+  n=>{n.assessments[0].weight=2;},
+  n=>{n.competencies[0].links[0].weight=12;}
+ ]){
+  const n=structuredClone(d);edit(n);
+  assert.throws(()=>assertClosedEvaluationChanges(d,n),/cerrada/);
+ }
+ const n=structuredClone(d);reopenEvaluation(n,g,p);
+ setGrade(n,n.students[0].id,n.assessments[0].id,2);
+ assert.throws(()=>assertClosedEvaluationChanges(d,n,{groupId:g,periodId:p}),/cerrada/);
+});
+test('a later period can acquire its own assessment and grade without reopening the earlier one',()=>{
+ const d=initialNotebook(),g=d.groups[0].id,p=d.periods[0].id;
+ closeEvaluation(d,g,p);
+ const n=structuredClone(d);
+ const assessment={...n.assessments[0],id:crypto.randomUUID(),periodId:n.periods[1].id};
+ n.assessments.push(assessment);
+ setGrade(n,n.students[0].id,assessment.id,8);
+ assert.doesNotThrow(()=>assertClosedEvaluationChanges(d,n));
+ assertModel(n);
+});
+test('legacy documents without closures stay valid; invalid or repeated references fail',()=>{
+ const d=initialNotebook(),g=d.groups[0].id,p=d.periods[0].id;
+ assertModel(d);
+ closeEvaluation(d,g,p);assertModel(d);
+ const n=structuredClone(d);n.evaluationClosures.push({...n.evaluationClosures[0]});
+ assert.throws(()=>assertModel(n),/Cierres/);
+ n.evaluationClosures=[{...d.evaluationClosures[0],periodId:'nonexistent'}];
+ assert.throws(()=>assertModel(n),/Cierres/);
+});

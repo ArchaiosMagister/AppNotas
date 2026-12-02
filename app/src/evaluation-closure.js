@@ -30,7 +30,7 @@ export function assertClosedEvaluationChanges(before,after,reopen=null){
  for(const closure of before.evaluationClosures??[]){
   const {groupId:g,periodId:p}=closure;
   const current=evaluationClosure(after,g,p);
-  if(!current&&reopen?.groupId===g&&reopen?.periodId===p)continue;
+  if(!current&&reopen?.groupId===g&&reopen?.periodId===p&&evaluationSignature(before,g,p)===evaluationSignature(after,g,p))continue;
   if(!current||current.closedAt!==closure.closedAt||evaluationSignature(before,g,p)!==evaluationSignature(after,g,p)){
    const group=before.groups.find(x=>x.id===g),period=before.periods.find(x=>x.id===p);
    throw Error('Evaluación cerrada: '+(group?.name??'Grupo')+' · '+(period?.name??'Período')+'. Reábrela expresamente antes de modificar sus notas, actividades o reglas.');
@@ -67,7 +67,7 @@ export function reviewEvaluation(doc,g,p,version='auto'){
   emptyCategories:categories.filter(c=>c.weight>0&&categoryGrade(doc,s.id,c.id,g,p)===null).map(c=>c.name),
   missingCompetencies:comps.filter(c=>!c.stored||competencyGrade(doc,s.id,c.stored.id,g,p)===null).map(c=>c.name)
  }));
- if(studentRows.some(s=>s.average===null||s.warnings.length))blockers.push('Hay alumnado sin nota calculable o con advertencias de cálculo.');
+ if(studentRows.some(s=>s.average===null||s.itaca===null||s.warnings.length))blockers.push('Hay alumnado sin nota calculable o con advertencias de cálculo.');
  const counts={missing:activities.filter(a=>!a.recovery).reduce((n,a)=>n+a.missing.length,0),aj:activities.reduce((n,a)=>n+a.aj.length,0),np:activities.reduce((n,a)=>n+a.np.length,0),optionalRecovery:activities.filter(a=>a.recovery).reduce((n,a)=>n+a.missing.length,0),withoutCompetencies:studentRows.filter(s=>s.missingCompetencies.length).length,withoutCategories:studentRows.filter(s=>s.emptyCategories.length).length};
  return {group:group.name,period:period.name,students:studentRows,activities,emptyCategories,blockers,counts,weight};
 }

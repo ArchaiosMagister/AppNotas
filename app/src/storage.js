@@ -65,6 +65,9 @@ export async function writeEnvelope(db,envelope,expected,expectedDropbox=undefin
       }else if(keepPrevious&&!sameEnvelope(previous,envelope)){
         // The previous encrypted envelope is stored atomically with the new one.
         store.put({version:1,createdAt:new Date().toISOString(),envelope:previous},PREVIOUS_SAVE_KEY);
+      }else if(!sameEnvelope(previous,envelope)){
+        // A remote replacement or untracked migration must not advertise a stale checkpoint.
+        store.delete(PREVIOUS_SAVE_KEY);
       }
       store.put(envelope,'main');
     }catch(e){abort(e);}
