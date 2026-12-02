@@ -49,7 +49,7 @@ def check(browser,engine,url,output,stop_server):
   steps.append('CSV distribuido por clases')
   # Create an original numerical assessment, replicate it and check grades remain independent.
   page.locator('.fq-group').filter(has_text='3A').click()
-  page.locator('#new-assessment').click();page.locator('#activity-form [name=name]').fill('Control ficticio');page.locator('#activity-form [name=categoryId]').select_option(label='Exámenes');page.locator('#activity-form [name=orthEnabled]').select_option('false');page.locator('#activity-form [type=submit]').click()
+  page.locator('#new-assessment').click();page.locator('#activity-form [name=name]').fill('Control ficticio');page.locator('#activity-form [name=categoryId]').select_option(label='Exámenes');page.locator('#activity-form summary').filter(has_text='Penalización ortográfica').click();page.locator('#activity-form [name=orthEnabled]').select_option('false');page.locator('#activity-form [type=submit]').click()
   grade=page.get_by_role('textbox',name='Nota de Alumno ficticio A en Control ficticio',exact=True)
   expect(grade).to_be_visible();grade.fill('7,5');grade.press('Enter')
   expect(page.locator('#save-status')).to_have_text('Guardado cifrado')
