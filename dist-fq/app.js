@@ -185,7 +185,7 @@ function localPreferredPeriod(){
 function currentView(){return {key:STATE.key,bookId:STATE.doc?.id,groupId:STATE.groupId,periodId:STATE.periodId,tab:STATE.tab};}
 function sameView(v){return STATE.key===v.key&&STATE.doc?.id===v.bookId&&STATE.groupId===v.groupId&&STATE.periodId===v.periodId&&STATE.tab===v.tab;}
 function activeEditor(){return root.contains(document.activeElement)&&document.activeElement.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),textarea,[contenteditable=true]');}
-function canRefreshView(){return !activePointers.size&&!activeEditor()&&!dialog.open&&!STATE.studentPresentation;}
+function canRefreshView(){return !activePointers.size&&!activeEditor()&&!dialog.open&&!periodMenu&&!STATE.studentPresentation;}
 function applyDeferredPeriod(){
  if(!deferredPeriod||preferenceError||!STATE.doc||STATE.pending||!canRefreshView()||!['cuaderno','calculos','competencias'].includes(STATE.tab))return false;
  deferredPeriod=false;
@@ -213,7 +213,7 @@ function scheduleDeferredRefresh(){
  },100);
 }
 function renderAfterMutation(){
- if(activePointers.size||activeEditor()||STATE.pending>1){deferredRender=true;scheduleDeferredRefresh();return false;}
+ if(activePointers.size||activeEditor()||periodMenu||STATE.pending>1){deferredRender=true;scheduleDeferredRefresh();return false;}
  render();return true;
 }
 document.addEventListener('pointerdown',e=>activePointers.add(e.pointerId),true);
@@ -697,7 +697,17 @@ function showInfo(title,markup){
   dialog.innerHTML=`<div class="modal-inner"><h2 id="modal-heading">${esc(title)}</h2>${markup}<div class="modal-actions"><button class="btn primary" id="close-info">Cerrar</button></div></div>`;
   paintGrades(dialog);$('#close-info',dialog).onclick=()=>dialog.close();dialog.showModal();
 }
-function setStatus(){const el=$('#save-status');if(!el)return;const error=!!STATE.saveError;el.className='pill status '+(error?'error':STATE.saving?'pending':'ok');el.textContent=error?'¡Sin guardar!':STATE.saving?'Guardando…':'Guardado cifrado';updatePortableStatus();}
+function setStatus(){
+ const el=$('#save-status');if(!el)return;
+ const error=!!STATE.saveError;el.className='pill status '+(error?'error':STATE.saving?'pending':'ok');el.textContent=error?'¡Sin guardar!':STATE.saving?'Guardando…':'Guardado cifrado';
+ const rescue=$('#save-rescue');
+ if(rescue){
+  rescue.classList.toggle('hidden',!error);
+  $('#save-rescue-message',rescue).textContent=error?(STATE.failedEnvelope?'El último cambio NO se ha guardado. Las notas guardadas permanecen intactas. Descarga el intento cifrado antes de recargar o cerrar. No lo restaures encima de una revisión más reciente sin compararlas.':'No se ha podido cifrar o guardar el último cambio. Las notas anteriores permanecen guardadas; no se ha generado un intento cifrado recuperable. No introduzcas más notas.'): '';
+  $('#save-rescue-download',rescue).disabled=!error||!STATE.failedEnvelope;
+ }
+ updatePortableStatus();
+}
 function updatePortableStatus(){
   const el=$('#portable-status');if(!el||!STATE.doc)return;
   const status=backupProtection(STATE.doc,STATE.exportReceipt);
@@ -724,7 +734,7 @@ async function persist(snapshot){
     STATE.saveError=null;
   };
   STATE.saveQueue=STATE.saveQueue.catch(()=>{}).then(task);
-  try{await STATE.saveQueue;}catch(e){STATE.saveError=e;fail(new Error('No se han podido guardar los cambios. En Ajustes puedes descargar el intento cifrado si está disponible. '+e.message));throw e;}
+  try{await STATE.saveQueue;}catch(e){STATE.saveError=e;fail(new Error('No se han podido guardar los cambios. Descarga el intento cifrado si está disponible antes de recargar. '+e.message));throw e;}
   finally{STATE.saving--;setStatus();}
 }
 /** Guardar antes de confirmar un cambio evita perder la única versión válida si falla IndexedDB. */
@@ -748,7 +758,7 @@ function commit(action,label='Modificar cuaderno',reopen=null){
   const view=currentView();
   return enqueueMutation(async()=>{
     if(!STATE.doc||!STATE.key||STATE.key!==view.key||STATE.doc.id!==view.bookId)throw new Error('El cuaderno cambió antes de guardar la acción.');
-    if(STATE.saveError)throw new Error('El guardado está bloqueado por un error. No introduzcas más notas: recarga el cuaderno y revisa la situación.');
+    if(STATE.saveError)throw new Error('El guardado está bloqueado por un error. No introduzcas más notas: descarga el intento cifrado si está disponible antes de recargar.');
     const before=STATE.doc,next=structuredClone(before);
     action(next);assertClosedEvaluationChanges(before,next,reopen);assertModel(next);
     if(JSON.stringify(before)===JSON.stringify(next))return;
@@ -1518,6 +1528,7 @@ function closePeriodMenu(restoreFocus=false){
  const {menu,anchor,cleanup}=periodMenu;periodMenu=null;
  cleanup();menu.remove();anchor.setAttribute('aria-expanded','false');anchor.removeAttribute('aria-controls');
  if(restoreFocus&&anchor.isConnected)anchor.focus({preventScroll:true});
+ scheduleDeferredRefresh();
 }
 
 function openEvaluationReview(groupId,periodId){
@@ -1717,7 +1728,7 @@ function render(){
       <div class="header-tools-heading">Cuaderno y copias</div><div class="portable-controls" role="group" aria-label="Copias de cuaderno"><button type="button" class="btn small" id="open-notebook">Abrir cuaderno</button><button type="button" class="btn small ${STATE.tab==='ajustes'?'settings-current':''}" data-tab="ajustes" ${STATE.tab==='ajustes'?'aria-current="page"':''}>Configuración y copias cifradas</button><button type="button" class="btn topbar-close-btn" id="close-notebook" title="Guardar una copia cifrada y cerrar el cuaderno">Cerrar cuaderno</button></div>
       <div class="header-tools-heading">Aplicación</div>${pwaButtons()}
     </div>
-  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.3</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
+  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.4</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><section id="save-rescue" class="section-note hidden" role="alert"><strong>Guardado interrumpido</strong><p id="save-rescue-message"></p><button type="button" class="btn warn" id="save-rescue-download" disabled>Descargar intento cifrado</button></section><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
   <div class="selectors">
     ${renderFqNavigation({choices:courseChoices,level:STATE.level,subject:STATE.subject,groupId:STATE.groupId,matching,students:STATE.doc.students,esc,progress:sessionProgressBadge,operationsOpen:workspaceDisclosures.fqOperations})}
   </div>
@@ -2767,6 +2778,9 @@ function bindCommon(){
   $('#open-notebook')?.addEventListener('click',()=>$('#open-notebook-file').click());
   $('#open-notebook-file')?.addEventListener('change',async e=>{try{const f=e.target.files[0];e.target.value='';if(f)await restoreBackup(f);}catch(err){fail(err);}});
   $('#close-notebook')?.addEventListener('click',()=>closeNotebook().catch(fail));
+  $('#save-rescue-download')?.addEventListener('click',()=>{
+    try{if(!STATE.saveError||!STATE.failedEnvelope)throw Error('No hay intento cifrado disponible.');downloadEncryptedEnvelope(STATE.failedEnvelope,'AppNotas-FQ-intento-sin-guardar.cdoc');toast('Intento cifrado preparado. Verifica el archivo antes de recargar.');}catch(e){fail(e);}
+  });
   $('#lock').onclick=()=>enqueueMutation(()=>{if(STATE.saveError)throw new Error('Exporta el intento cifrado si está disponible antes de cerrar.');showUnlock(false);}).catch(fail);
   $('#undo-change')?.addEventListener('click',()=>navigateHistory('undo').catch(fail));
   $('#redo-change')?.addEventListener('click',()=>navigateHistory('redo').catch(fail));
@@ -3667,7 +3681,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./src/fq-navigation.js','./src/fq-parallel.js','./src/fq-parallel-ui.js','./src/fq-curriculum.js','./src/pdc-math-data.js','./data/curriculos/cg-2026.pdf','./data/curriculos/fisica-2026.pdf','./data/curriculos/fq1bach-2026.pdf','./data/curriculos/quimica-2026.pdf','./data/curriculos/fq-eso-2022.pdf','./data/curriculos/fq-eso-correccion.pdf','./data/curriculos/bio-2022.pdf','./data/curriculos/bio-2024.pdf','./data/curriculos/cg-2022.pdf','./data/curriculos/experimental-2022.pdf','./data/curriculos/fisica-2022.pdf','./data/curriculos/fq1bach-2022.pdf','./data/curriculos/matematicas-2022.pdf','./data/curriculos/matematicas-2024.pdf','./data/curriculos/pdc-2024.pdf','./data/curriculos/quimica-2022.pdf'];
-      const cache=await caches.open('appnotas-fq-static-v0133');
+      const cache=await caches.open('appnotas-fq-static-v0134');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

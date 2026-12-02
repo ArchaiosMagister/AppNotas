@@ -144,3 +144,17 @@ test('notas por lotes: cierre de evaluación, rúbricas y ortografía protegidos
  const preview=previewGradeBatch(d,options);closeEvaluation(d,g.id,p);
  assert.throws(()=>applyGradeBatch(d,options,preview),/cerrada/);assert.equal(gradeBatchEligible({...exam,rubricId:'rubric'}),false);assert.equal(gradeBatchEligible({...exam,orthography:{enabled:true}}),false);
 });
+
+test('un refresco diferido respeta el menú contextual y se reprograma al cerrarlo',()=>{
+ const app=fs.readFileSync(new URL('../dist-fq/app.js',import.meta.url),'utf8');
+ assert.match(app,/function canRefreshView\(\).*&&!periodMenu/);
+ assert.match(app,/if\(activePointers.size\|\|activeEditor\(\)\|\|periodMenu\|\|STATE.pending>1\)/);
+ assert.match(app,/function closePeriodMenu[\s\S]*?scheduleDeferredRefresh\(\);\n}/);
+});
+test('un guardado fallido ofrece rescate desde la vista actual y no afirma que el intento está guardado',()=>{
+ const app=fs.readFileSync(new URL('../dist-fq/app.js',import.meta.url),'utf8');
+ assert.match(app,/id="save-rescue" class="section-note hidden" role="alert"/);
+ assert.match(app,/rescue.classList.toggle\('hidden',!error\)/);
+ assert.match(app,/disabled=!error\|\|!STATE.failedEnvelope/);
+ assert.match(app,/Descarga el intento cifrado si está disponible antes de recargar/);
+});

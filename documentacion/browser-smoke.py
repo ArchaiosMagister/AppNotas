@@ -75,7 +75,12 @@ def check(browser,engine,url,output,stop_server):
   # Close an evaluation through its contextual menu. An expected rejected edit
   # must leave the recorded note unchanged (not merely display a lock icon).
   term=page.locator('[data-period-choice][aria-pressed="true"]')
-  term.press('Shift+F10');page.locator('[data-period-action="review"]').click()
+  term.press('Shift+F10')
+  expect(page.locator('[data-period-action="review"]')).to_be_visible()
+  # Deliberately keep the menu open longer than the 100 ms deferred refresh.
+  page.wait_for_timeout(300)
+  expect(page.locator('[data-period-action="review"]')).to_be_visible()
+  page.locator('[data-period-action="review"]').click()
   expect(page.locator('#confirm-evaluation-review')).to_be_enabled()
   page.once('dialog',lambda dialog:dialog.accept());page.locator('#confirm-evaluation-review').click()
   expect(term).to_contain_text('🔒');expect(page.locator('#save-status')).to_have_text('Guardado cifrado')
@@ -127,6 +132,32 @@ def check(browser,engine,url,output,stop_server):
    restored.locator('#import-confirm').click();expect(restored.locator('.fq-group')).to_have_count(4)
    restored.locator('.fq-group').filter(has_text='3A').click();saved=restored.get_by_role('textbox',name='Nota de Alumno ficticio A en Control ficticio',exact=True)
    expect(saved).to_be_visible();assert float(saved.input_value().replace(',','.'))==7.5;expect(restored.locator('[data-period-choice][aria-pressed="true"]')).to_contain_text('🔒')
+   # An actual aborted IndexedDB transaction: history and main must remain
+   # exactly unchanged, and the user can download the encrypted failed edit.
+   restored.locator('.fq-group').filter(has_text='3D').click()
+   batch=restored.get_by_role('textbox',name='Nota de Alumno ficticio D en Lote ficticio',exact=True)
+   expect(batch).to_have_value(re.compile(r'^6[,.]25$'))
+   state_js="""async () => {const m=await import('./src/storage.js');const db=await m.openDb();try{return {main:await m.readEnvelope(db),history:await m.readPreviousSaves(db)}}finally{db.close()}}"""
+   before=restored.evaluate(state_js)
+   restored.evaluate("""() => {const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){if(key==='main')throw new DOMException('Cuota ficticia de prueba','QuotaExceededError');return put.call(this,value,key)}}""")
+   batch.fill('8,25');batch.press('Enter')
+   expect(restored.locator('#save-status')).to_have_text('¡Sin guardar!')
+   expect(restored.locator('#save-rescue')).to_be_visible();expect(restored.locator('#save-rescue-download')).to_be_enabled()
+   assert restored.evaluate(state_js)==before,'La transacción abortada modificó el almacenamiento'
+   expect(batch).to_have_value(re.compile(r'^6[,.]25$'))
+   with restored.expect_download(timeout=20000) as rescue:restored.locator('#save-rescue-download').click()
+   rescue_file=output/f'{engine}-intento-ficticio.cdoc';rescue.value.save_as(str(rescue_file))
+   try:
+    data=rescue_file.read_text();assert json.loads(data)['format']=='CuadernoDocenteEncrypted' and 'Alumno ficticio' not in data
+    proof=browser.new_context(viewport={'width':390,'height':844})
+    try:
+     recovered=proof.new_page();recovered.goto(url);recovered.locator('#restore-locked-file').set_input_files(str(rescue_file))
+     recovered.locator('#backup-password').fill(PASSWORD);recovered.locator('#backup-password-form [type=submit]').click()
+     recovered.locator('#import-confirm').click();expect(recovered.locator('.fq-group')).to_have_count(4)
+     recovered.locator('.fq-group').filter(has_text='3D').click();expect(recovered.get_by_role('textbox',name='Nota de Alumno ficticio D en Lote ficticio',exact=True)).to_have_value(re.compile(r'^8[,.]25$'))
+    finally:proof.close()
+   finally:rescue_file.unlink(missing_ok=True)
+   steps.append('fallo de cuota real: transacción intacta y rescate cifrado restaurable')
   finally:second.close();backup.unlink(missing_ok=True)
   steps.append('descarga cifrada y restauración en perfil nuevo')
   # Portable .cuaderno, separate from the legacy .cdoc envelope. The native
