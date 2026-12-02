@@ -1,0 +1,2068 @@
+TAP version 13
+# Subtest: renombrar una tutoría actualiza convocatorias existentes y exportación ICS, no fechas ni notas
+ok 1 - renombrar una tutoría actualiza convocatorias existentes y exportación ICS, no fechas ni notas
+  ---
+  duration_ms: 12.544217
+  type: 'test'
+  ...
+# Subtest: la conciliación histórica preserva el título archivado al renombrar posteriormente la tutoría
+ok 2 - la conciliación histórica preserva el título archivado al renombrar posteriormente la tutoría
+  ---
+  duration_ms: 1.774334
+  type: 'test'
+  ...
+# Subtest: un nombre de tutoría inválido no modifica ni títulos ni datos
+ok 3 - un nombre de tutoría inválido no modifica ni títulos ni datos
+  ---
+  duration_ms: 1.388393
+  type: 'test'
+  ...
+# Subtest: renombrar una tutoría no altera convocatorias de otra tutoría
+ok 4 - renombrar una tutoría no altera convocatorias de otra tutoría
+  ---
+  duration_ms: 1.868964
+  type: 'test'
+  ...
+# Subtest: la vista de notas usa acceso directo, sin generar el gestor de coincidencias
+ok 5 - la vista de notas usa acceso directo, sin generar el gestor de coincidencias
+  ---
+  duration_ms: 5.119209
+  type: 'test'
+  ...
+# Subtest: la pestaña Tutorías no genera innecesariamente el inventario de sesiones
+ok 6 - la pestaña Tutorías no genera innecesariamente el inventario de sesiones
+  ---
+  duration_ms: 1.656729
+  type: 'test'
+  ...
+# Subtest: el tablero utiliza las tarjetas precalculadas, preservando la presentación
+ok 7 - el tablero utiliza las tarjetas precalculadas, preservando la presentación
+  ---
+  duration_ms: 2.118542
+  type: 'test'
+  ...
+# Subtest: al desistir de la confirmación interna, el formulario conserva los datos y sigue abierto
+ok 8 - al desistir de la confirmación interna, el formulario conserva los datos y sigue abierto
+  ---
+  duration_ms: 2.554617
+  type: 'test'
+  ...
+# Subtest: cuando la acción se completa, el formulario se cierra normalmente
+ok 9 - cuando la acción se completa, el formulario se cierra normalmente
+  ---
+  duration_ms: 1.085415
+  type: 'test'
+  ...
+# Subtest: si la acción falla, se muestra el error y no se cierra el formulario
+ok 10 - si la acción falla, se muestra el error y no se cierra el formulario
+  ---
+  duration_ms: 1.255076
+  type: 'test'
+  ...
+# Subtest: la conciliación exige confirmación final: rechazarla cancela guardado sin cerrar diálogo
+ok 11 - la conciliación exige confirmación final: rechazarla cancela guardado sin cerrar diálogo
+  ---
+  duration_ms: 2.004403
+  type: 'test'
+  ...
+# Subtest: Competencias muestra solo las categorías activas del grupo y evaluación, conservando vínculos previos
+ok 12 - Competencias muestra solo las categorías activas del grupo y evaluación, conservando vínculos previos
+  ---
+  duration_ms: 26.779676
+  type: 'test'
+  ...
+# Subtest: mismo color de subgrupo en diferentes cursos; etiquetas libres neutras y escapadas
+ok 13 - mismo color de subgrupo en diferentes cursos; etiquetas libres neutras y escapadas
+  ---
+  duration_ms: 3.023561
+  type: 'test'
+  ...
+# Subtest: paleta de procedencias: contraste WCAG AA en claro, oscuro y OLED y separación C/F
+ok 14 - paleta de procedencias: contraste WCAG AA en claro, oscuro y OLED y separación C/F
+  ---
+  duration_ms: 1.921651
+  type: 'test'
+  ...
+# Subtest: A: una tutoría programada mantiene Editar visible y oculta Calendario y Ver notas bajo ···
+ok 15 - A: una tutoría programada mantiene Editar visible y oculta Calendario y Ver notas bajo ···
+  ---
+  duration_ms: 12.531689
+  type: 'test'
+  ...
+# Subtest: A: una tutoría sin cita conserva Programar visible y mantiene Ver notas en el menú
+ok 16 - A: una tutoría sin cita conserva Programar visible y mantiene Ver notas en el menú
+  ---
+  duration_ms: 0.780934
+  type: 'test'
+  ...
+# Subtest: A: una materia individual programada tiene Calendario en el menú; no hay menú sin cita
+ok 17 - A: una materia individual programada tiene Calendario en el menú; no hay menú sin cita
+  ---
+  duration_ms: 1.410445
+  type: 'test'
+  ...
+# Subtest: A/B: coincidencia no confirmada conserva programaciones separadas y muestra pendiente
+ok 18 - A/B: coincidencia no confirmada conserva programaciones separadas y muestra pendiente
+  ---
+  duration_ms: 1.500839
+  type: 'test'
+  ...
+# Subtest: B: convocatorias históricas pendientes siguen visibles y priorizan estado revisar
+ok 19 - B: convocatorias históricas pendientes siguen visibles y priorizan estado revisar
+  ---
+  duration_ms: 0.831008
+  type: 'test'
+  ...
+# Subtest: B: si hay convocatoria común más citas antiguas se conserva alerta y fecha oficial
+ok 20 - B: si hay convocatoria común más citas antiguas se conserva alerta y fecha oficial
+  ---
+  duration_ms: 0.890847
+  type: 'test'
+  ...
+# Subtest: B: los tres estados tienen estilo discreto también en modo oscuro y OLED
+ok 21 - B: los tres estados tienen estilo discreto también en modo oscuro y OLED
+  ---
+  duration_ms: 1.597171
+  type: 'test'
+  ...
+# Subtest: A: el menú cierra otros al abrir, se cierra al actuar y admite Escape
+ok 22 - A: el menú cierra otros al abrir, se cierra al actuar y admite Escape
+  ---
+  duration_ms: 0.384438
+  type: 'test'
+  ...
+# Subtest: A: pulsar dentro del menú no cierra prematuramente otras acciones
+ok 23 - A: pulsar dentro del menú no cierra prematuramente otras acciones
+  ---
+  duration_ms: 0.30402
+  type: 'test'
+  ...
+# Subtest: las tarjetas no cambian cálculos, notas ni calendario al cambiar su presentación
+ok 24 - las tarjetas no cambian cálculos, notas ni calendario al cambiar su presentación
+  ---
+  duration_ms: 1.644392
+  type: 'test'
+  ...
+# Subtest: cuaderno heredado: todas las categorías y notas se conservan mientras no haya cambios
+ok 25 - cuaderno heredado: todas las categorías y notas se conservan mientras no haya cambios
+  ---
+  duration_ms: 9.22479
+  type: 'test'
+  ...
+# Subtest: crear categoría en 2.ª evaluación la activa solo en esa materia y evaluación
+ok 26 - crear categoría en 2.ª evaluación la activa solo en esa materia y evaluación
+  ---
+  duration_ms: 3.189066
+  type: 'test'
+  ...
+# Subtest: retirar categoría vacía de 2.ª evaluación no la oculta en otras ni borra nada
+ok 27 - retirar categoría vacía de 2.ª evaluación no la oculta en otras ni borra nada
+  ---
+  duration_ms: 1.229918
+  type: 'test'
+  ...
+# Subtest: retirar una categoría con una actividad calificada queda bloqueado en la evaluación afectada
+ok 28 - retirar una categoría con una actividad calificada queda bloqueado en la evaluación afectada
+  ---
+  duration_ms: 1.181698
+  type: 'test'
+  ...
+# Subtest: la condición de Ítaca y las reglas individuales impiden retirar categorías en uso
+ok 29 - la condición de Ítaca y las reglas individuales impiden retirar categorías en uso
+  ---
+  duration_ms: 0.87218
+  type: 'test'
+  ...
+# Subtest: no se crean ni trasladan actividades a categorías desactivadas en su evaluación
+ok 30 - no se crean ni trasladan actividades a categorías desactivadas en su evaluación
+  ---
+  duration_ms: 0.61564
+  type: 'test'
+  ...
+# Subtest: copiar configuración incluye selección y pesos, pero nunca oculta notas existentes
+ok 31 - copiar configuración incluye selección y pesos, pero nunca oculta notas existentes
+  ---
+  duration_ms: 1.188878
+  type: 'test'
+  ...
+# Subtest: retirar y reactivar una categoría conserva sus pesos y reglas sin calcularla mientras esté oculta
+ok 32 - retirar y reactivar una categoría conserva sus pesos y reglas sin calcularla mientras esté oculta
+  ---
+  duration_ms: 0.707656
+  type: 'test'
+  ...
+# Subtest: restablecer porcentajes conserva la selección específica de categorías
+ok 33 - restablecer porcentajes conserva la selección específica de categorías
+  ---
+  duration_ms: 0.783098
+  type: 'test'
+  ...
+# Subtest: los nuevos períodos heredan la selección y ponderaciones del último, sin alterar anteriores
+ok 34 - los nuevos períodos heredan la selección y ponderaciones del último, sin alterar anteriores
+  ---
+  duration_ms: 0.898098
+  type: 'test'
+  ...
+# Subtest: copiar actividades desde una evaluación puede activar previamente categorías ausentes en destino
+ok 35 - copiar actividades desde una evaluación puede activar previamente categorías ausentes en destino
+  ---
+  duration_ms: 1.228146
+  type: 'test'
+  ...
+# Subtest: validación de copias antiguas sin selección explícita y nuevas con referencias rotas
+ok 36 - validación de copias antiguas sin selección explícita y nuevas con referencias rotas
+  ---
+  duration_ms: 0.707045
+  type: 'test'
+  ...
+# Subtest: UI: creación, activación, eliminación y selector de actividades usan categoría de la evaluación
+ok 37 - UI: creación, activación, eliminación y selector de actividades usan categoría de la evaluación
+  ---
+  duration_ms: 21.997589
+  type: 'test'
+  ...
+# Subtest: al cambiar de evaluación desde Cálculos permanece en la configuración y marca el período activo
+ok 38 - al cambiar de evaluación desde Cálculos permanece en la configuración y marca el período activo
+  ---
+  duration_ms: 1.913269
+  type: 'test'
+  ...
+# Subtest: primero aparecen las evaluaciones ordenadas; dentro de cada una hay tarjetas de grupo
+ok 39 - primero aparecen las evaluaciones ordenadas; dentro de cada una hay tarjetas de grupo
+  ---
+  duration_ms: 9.166863
+  type: 'test'
+  ...
+# Subtest: cuando existe una tutoría compartida, hay una tarjeta por evaluación sin duplicar Latín y Griego
+ok 40 - cuando existe una tutoría compartida, hay una tarjeta por evaluación sin duplicar Latín y Griego
+  ---
+  duration_ms: 1.067708
+  type: 'test'
+  ...
+# Subtest: cada evaluación indica fecha, hora de comienzo y fin con edición directa
+ok 41 - cada evaluación indica fecha, hora de comienzo y fin con edición directa
+  ---
+  duration_ms: 1.444136
+  type: 'test'
+  ...
+# Subtest: los grupos sin confirmar tienen una sola tarjeta con controles individuales y acceso a Tutorías
+ok 42 - los grupos sin confirmar tienen una sola tarjeta con controles individuales y acceso a Tutorías
+  ---
+  duration_ms: 1.607026
+  type: 'test'
+  ...
+# Subtest: dos fechas independientes permanecen visibles; no se elige automáticamente una convocatoria
+ok 43 - dos fechas independientes permanecen visibles; no se elige automáticamente una convocatoria
+  ---
+  duration_ms: 1.446288
+  type: 'test'
+  ...
+# Subtest: el conflicto histórico mantiene el botón de conciliación y expone todas las fechas anteriores
+ok 44 - el conflicto histórico mantiene el botón de conciliación y expone todas las fechas anteriores
+  ---
+  duration_ms: 1.694706
+  type: 'test'
+  ...
+# Subtest: los grupos sin alumnado ni convocatoria no habilitan programación por error
+ok 45 - los grupos sin alumnado ni convocatoria no habilitan programación por error
+  ---
+  duration_ms: 0.721146
+  type: 'test'
+  ...
+# Subtest: los nombres de grupos no confiables se escapan en todas las tarjetas
+ok 46 - los nombres de grupos no confiables se escapan en todas las tarjetas
+  ---
+  duration_ms: 1.060498
+  type: 'test'
+  ...
+# Subtest: los datos de otras evaluaciones y las notas permanecen sin cambios al renderizar
+ok 47 - los datos de otras evaluaciones y las notas permanecen sin cambios al renderizar
+  ---
+  duration_ms: 4.845394
+  type: 'test'
+  ...
+# Subtest: sesión anterior a hoy se oculta en el historial, pero la de hoy permanece visible
+ok 48 - sesión anterior a hoy se oculta en el historial, pero la de hoy permanece visible
+  ---
+  duration_ms: 1.236088
+  type: 'test'
+  ...
+# Subtest: Mostrar siempre todas: se conserva la cita y se desactiva el acordeón
+ok 49 - Mostrar siempre todas: se conserva la cita y se desactiva el acordeón
+  ---
+  duration_ms: 1.134096
+  type: 'test'
+  ...
+# Subtest: las convocatorias anteriores por unificar nunca se archivan automáticamente
+ok 50 - las convocatorias anteriores por unificar nunca se archivan automáticamente
+  ---
+  duration_ms: 1.202778
+  type: 'test'
+  ...
+# Subtest: evaluaciones desplegables, niveles en orden académico y grupos separados sin duplicar tarjetas
+ok 51 - evaluaciones desplegables, niveles en orden académico y grupos separados sin duplicar tarjetas
+  ---
+  duration_ms: 3.614353
+  type: 'test'
+  ...
+# Subtest: dos asignaturas con procedencias equivalentes producen solo una propuesta por tutoría A y B
+ok 52 - dos asignaturas con procedencias equivalentes producen solo una propuesta por tutoría A y B
+  ---
+  duration_ms: 14.200126
+  type: 'test'
+  ...
+# Subtest: las sesiones se agrupan por evaluación con tarjetas pequeñas y acciones directas
+ok 53 - las sesiones se agrupan por evaluación con tarjetas pequeñas y acciones directas
+  ---
+  duration_ms: 12.453735
+  type: 'test'
+  ...
+# Subtest: se muestran dos convocatorias de Latín y Griego, sin modificarlas ni elegir una automáticamente
+ok 54 - se muestran dos convocatorias de Latín y Griego, sin modificarlas ni elegir una automáticamente
+  ---
+  duration_ms: 11.729317
+  type: 'test'
+  ...
+# Subtest: al confirmar tutoría se consolida el panel pero no la agenda ni los datos originales
+ok 55 - al confirmar tutoría se consolida el panel pero no la agenda ni los datos originales
+  ---
+  duration_ms: 7.667339
+  type: 'test'
+  ...
+# Subtest: la conciliación explícita conserva los dos eventos en el historial cifrado
+ok 56 - la conciliación explícita conserva los dos eventos en el historial cifrado
+  ---
+  duration_ms: 1.923575
+  type: 'test'
+  ...
+# Subtest: nunca se sugieren mezclas de tutorías A y B ni grupos distintos de la misma asignatura
+ok 57 - nunca se sugieren mezclas de tutorías A y B ni grupos distintos de la misma asignatura
+  ---
+  duration_ms: 0.915644
+  type: 'test'
+  ...
+# Subtest: una asignatura sin alumnado o fechas no se identifica automáticamente como la misma tutoría
+ok 58 - una asignatura sin alumnado o fechas no se identifica automáticamente como la misma tutoría
+  ---
+  duration_ms: 1.153566
+  type: 'test'
+  ...
+# Subtest: el HTML escapa nombres de grupos y presenta tarjetas dentro de secciones accesibles
+ok 59 - el HTML escapa nombres de grupos y presenta tarjetas dentro de secciones accesibles
+  ---
+  duration_ms: 1.168037
+  type: 'test'
+  ...
+# Subtest: cache PWA renovada y módulo agrupador incluido para modo offline
+ok 60 - cache PWA renovada y módulo agrupador incluido para modo offline
+  ---
+  duration_ms: 7.459131
+  type: 'test'
+  ...
+# Subtest: hora de finalización en tutoría compartida: alta, edición y exportación ICS
+ok 61 - hora de finalización en tutoría compartida: alta, edición y exportación ICS
+  ---
+  duration_ms: 6.936349
+  type: 'test'
+  ...
+# Subtest: la hora final es opcional y se puede borrar sin dejar un dato inválido
+ok 62 - la hora final es opcional y se puede borrar sin dejar un dato inválido
+  ---
+  duration_ms: 0.717471
+  type: 'test'
+  ...
+# Subtest: hora final inválida en tutoría: no se acepta ni modifica el cuaderno
+ok 63 - hora final inválida en tutoría: no se acepta ni modifica el cuaderno
+  ---
+  duration_ms: 2.718551
+  type: 'test'
+  ...
+# Subtest: una convocatoria antigua por asignatura conserva su hora final editable
+ok 64 - una convocatoria antigua por asignatura conserva su hora final editable
+  ---
+  duration_ms: 1.594548
+  type: 'test'
+  ...
+# Subtest: la validación de las sesiones antiguas rechaza fin anterior o igual al inicio
+ok 65 - la validación de las sesiones antiguas rechaza fin anterior o igual al inicio
+  ---
+  duration_ms: 18.082493
+  type: 'test'
+  ...
+# Subtest: se preserva la hora final de la convocatoria elegida al consolidar tutorías
+ok 66 - se preserva la hora final de la convocatoria elegida al consolidar tutorías
+  ---
+  duration_ms: 5.757726
+  type: 'test'
+  ...
+# Subtest: sesiones históricas sin hora final se abren sin migraciones destructivas
+ok 67 - sesiones históricas sin hora final se abren sin migraciones destructivas
+  ---
+  duration_ms: 3.256967
+  type: 'test'
+  ...
+# Subtest: la agenda muestra inicio y fin en la tutoría y en sesiones por asignatura
+ok 68 - la agenda muestra inicio y fin en la tutoría y en sesiones por asignatura
+  ---
+  duration_ms: 1.736699
+  type: 'test'
+  ...
+# Subtest: ambos diálogos ofrecen campo de fin editable y opcional
+ok 69 - ambos diálogos ofrecen campo de fin editable y opcional
+  ---
+  duration_ms: 0.761807
+  type: 'test'
+  ...
+# Subtest: separación real: Agenda muestra un acceso pero no formularios de configuración duplicados
+ok 70 - separación real: Agenda muestra un acceso pero no formularios de configuración duplicados
+  ---
+  duration_ms: 23.369392
+  type: 'test'
+  ...
+# Subtest: el nuevo módulo tiene tres pestañas, selector de curso y resumen de pendientes
+ok 71 - el nuevo módulo tiene tres pestañas, selector de curso y resumen de pendientes
+  ---
+  duration_ms: 7.594803
+  type: 'test'
+  ...
+# Subtest: la identificación semiautomática y la gestión manual residen en Tutorías
+ok 72 - la identificación semiautomática y la gestión manual residen en Tutorías
+  ---
+  duration_ms: 1.803928
+  type: 'test'
+  ...
+# Subtest: el visor conjunto muestra una persona y notas separadas por materia, sin modificar los cálculos
+ok 73 - el visor conjunto muestra una persona y notas separadas por materia, sin modificar los cálculos
+  ---
+  duration_ms: 10.031346
+  type: 'test'
+  ...
+# Subtest: sin tutorías confirmadas, las notas muestran ayuda y no crean identidades ficticias
+ok 74 - sin tutorías confirmadas, las notas muestran ayuda y no crean identidades ficticias
+  ---
+  duration_ms: 1.660996
+  type: 'test'
+  ...
+# Subtest: convocatorias antiguas y del calendario no se pierden al cambiar solo de vista
+ok 75 - convocatorias antiguas y del calendario no se pierden al cambiar solo de vista
+  ---
+  duration_ms: 3.030763
+  type: 'test'
+  ...
+# Subtest: edición de tutorías confirma sin borrar convocatorias antiguas y conserva año académico
+ok 76 - edición de tutorías confirma sin borrar convocatorias antiguas y conserva año académico
+  ---
+  duration_ms: 1.604603
+  type: 'test'
+  ...
+# Subtest: el módulo es independiente de la materia seleccionada y admite cursos adicionales
+ok 77 - el módulo es independiente de la materia seleccionada y admite cursos adicionales
+  ---
+  duration_ms: 4.883132
+  type: 'test'
+  ...
+# Subtest: módulo incluido en la PWA offline y formulario adaptado al móvil
+ok 78 - módulo incluido en la PWA offline y formulario adaptado al móvil
+  ---
+  duration_ms: 6.503188
+  type: 'test'
+  ...
+# Subtest: la actividad incorpora la matrícula de cada curso y conserva respuestas en el cuaderno
+ok 79 - la actividad incorpora la matrícula de cada curso y conserva respuestas en el cuaderno
+  ---
+  duration_ms: 24.864494
+  type: 'test'
+  ...
+# Subtest: Word y PDF contienen solo el sí, con fecha completa y grupos ordenados y traducidos
+ok 80 - Word y PDF contienen solo el sí, con fecha completa y grupos ordenados y traducidos
+  ---
+  duration_ms: 39.718342
+  type: 'test'
+  ...
+# Subtest: desbloqueo: perfil antiguo con categoría oculta y regla histórica sigue siendo válido
+ok 81 - desbloqueo: perfil antiguo con categoría oculta y regla histórica sigue siendo válido
+  ---
+  duration_ms: 16.070448
+  type: 'test'
+  ...
+# Subtest: categorías inexistentes siguen siendo rechazadas; solo se aceptan referencias históricas legítimas
+ok 82 - categorías inexistentes siguen siendo rechazadas; solo se aceptan referencias históricas legítimas
+  ---
+  duration_ms: 7.378001
+  type: 'test'
+  ...
+# Subtest: una selección explícita errónea de categorías continúa bloqueada
+ok 83 - una selección explícita errónea de categorías continúa bloqueada
+  ---
+  duration_ms: 0.849626
+  type: 'test'
+  ...
+# Subtest: modelo inicial válido y con datos únicamente ficticios
+ok 84 - modelo inicial válido y con datos únicamente ficticios
+  ---
+  duration_ms: 6.155464
+  type: 'test'
+  ...
+# Subtest: grupo, periodo, alumno, actividad y nota modificables
+ok 85 - grupo, periodo, alumno, actividad y nota modificables
+  ---
+  duration_ms: 2.46798
+  type: 'test'
+  ...
+# Subtest: acepta cero y rechaza sobresalir del máximo, NaN y referencias cruzadas
+ok 86 - acepta cero y rechaza sobresalir del máximo, NaN y referencias cruzadas
+  ---
+  duration_ms: 0.711682
+  type: 'test'
+  ...
+# Subtest: categorías y competencias configurables y validadas
+ok 87 - categorías y competencias configurables y validadas
+  ---
+  duration_ms: 1.560768
+  type: 'test'
+  ...
+# Subtest: modelo no admite calificacions duplicadas o referencias rotas
+ok 88 - modelo no admite calificacions duplicadas o referencias rotas
+  ---
+  duration_ms: 1.35861
+  type: 'test'
+  ...
+# Subtest: la fecha y horas de una convocatoria común aparecen en ambos cursos de materia
+ok 89 - la fecha y horas de una convocatoria común aparecen en ambos cursos de materia
+  ---
+  duration_ms: 8.484859
+  type: 'test'
+  ...
+# Subtest: al cambiar la evaluación se actualizan las fechas sin mostrar una de otro trimestre
+ok 90 - al cambiar la evaluación se actualizan las fechas sin mostrar una de otro trimestre
+  ---
+  duration_ms: 1.961931
+  type: 'test'
+  ...
+# Subtest: las procedencias A y B conservan fechas distintas y etiquetas visibles
+ok 91 - las procedencias A y B conservan fechas distintas y etiquetas visibles
+  ---
+  duration_ms: 1.449774
+  type: 'test'
+  ...
+# Subtest: una propuesta no confirmada utiliza exclusivamente las citas de la asignatura elegida
+ok 92 - una propuesta no confirmada utiliza exclusivamente las citas de la asignatura elegida
+  ---
+  duration_ms: 0.73014
+  type: 'test'
+  ...
+# Subtest: las citas anteriores de una tutoría confirmada permanecen diferenciadas hasta unificarlas
+ok 93 - las citas anteriores de una tutoría confirmada permanecen diferenciadas hasta unificarlas
+  ---
+  duration_ms: 1.573958
+  type: 'test'
+  ...
+# Subtest: si hay convocatoria común y otra anterior, se indica que está pendiente de revisar
+ok 94 - si hay convocatoria común y otra anterior, se indica que está pendiente de revisar
+  ---
+  duration_ms: 0.723189
+  type: 'test'
+  ...
+# Subtest: el calendario activo de otro año no cambia la información del curso seleccionado
+ok 95 - el calendario activo de otro año no cambia la información del curso seleccionado
+  ---
+  duration_ms: 1.370287
+  type: 'test'
+  ...
+# Subtest: sin Agenda del curso se muestra aviso neutral, no una cita de otro año
+ok 96 - sin Agenda del curso se muestra aviso neutral, no una cita de otro año
+  ---
+  duration_ms: 0.461232
+  type: 'test'
+  ...
+# Subtest: los nombres de grupo y tutoría son escapados al mostrarse como texto
+ok 97 - los nombres de grupo y tutoría son escapados al mostrarse como texto
+  ---
+  duration_ms: 0.70311
+  type: 'test'
+  ...
+# Subtest: la nota solo se dibuja al entrar al Cuaderno, no en Evaluación final
+ok 98 - la nota solo se dibuja al entrar al Cuaderno, no en Evaluación final
+  ---
+  duration_ms: 3.801182
+  type: 'test'
+  ...
+# Subtest: el aviso se precarga para funcionamiento offline y no altera el documento
+ok 99 - el aviso se precarga para funcionamiento offline y no altera el documento
+  ---
+  duration_ms: 2.030723
+  type: 'test'
+  ...
+# Subtest: etimología griega no modifica la anchura de la columna
+ok 100 - etimología griega no modifica la anchura de la columna
+  ---
+  duration_ms: 6.814519
+  type: 'test'
+  ...
+# Subtest: al introducir una nota se conserva scroll vertical y horizontal aunque se reconstruya el DOM
+ok 101 - al introducir una nota se conserva scroll vertical y horizontal aunque se reconstruya el DOM
+  ---
+  duration_ms: 2.52884
+  type: 'test'
+  ...
+# Subtest: el número de faltas se deja en blanco y se interpreta como cero únicamente al guardar
+ok 102 - el número de faltas se deja en blanco y se interpreta como cero únicamente al guardar
+  ---
+  duration_ms: 8.617896
+  type: 'test'
+  ...
+# Subtest: zoom accesible 80–140 %, persistente y sin modificar datos
+ok 103 - zoom accesible 80–140 %, persistente y sin modificar datos
+  ---
+  duration_ms: 3.331467
+  type: 'test'
+  ...
+# Subtest: los títulos de las columnas envuelven palabras completas sin modificar su anchura
+ok 104 - los títulos de las columnas envuelven palabras completas sin modificar su anchura
+  ---
+  duration_ms: 2.625423
+  type: 'test'
+  ...
+# Subtest: detalle ortográfico completo fuera del flujo de celda; menú y nota independientes
+ok 105 - detalle ortográfico completo fuera del flujo de celda; menú y nota independientes
+  ---
+  duration_ms: 4.889141
+  type: 'test'
+  ...
+# Subtest: la notificación de scroll no cierra un detalle cuyo anclaje sigue visible
+ok 106 - la notificación de scroll no cierra un detalle cuyo anclaje sigue visible
+  ---
+  duration_ms: 1.901132
+  type: 'test'
+  ...
+# Subtest: procedencias compartidas solo por curso escolar y nivel, conservadas aunque queden sin alumnos
+ok 107 - procedencias compartidas solo por curso escolar y nivel, conservadas aunque queden sin alumnos
+  ---
+  duration_ms: 15.74736
+  type: 'test'
+  ...
+# Subtest: fichas vinculadas requieren confirmación y conservan notas y nombres
+ok 108 - fichas vinculadas requieren confirmación y conservan notas y nombres
+  ---
+  duration_ms: 3.327241
+  type: 'test'
+  ...
+# Subtest: asignaturas oficiales conservan nivel fijo sin migrar grupos antiguos
+ok 109 - asignaturas oficiales conservan nivel fijo sin migrar grupos antiguos
+  ---
+  duration_ms: 24.65982
+  type: 'test'
+  ...
+# Subtest: selector editable nativo con opción de alta y sin exponerlo en presentación del alumno
+ok 110 - selector editable nativo con opción de alta y sin exponerlo en presentación del alumno
+  ---
+  duration_ms: 4.565973
+  type: 'test'
+  ...
+# Subtest: la detección propone mismos nombres en asignaturas distintas, pero nunca los vincula por sí sola
+ok 111 - la detección propone mismos nombres en asignaturas distintas, pero nunca los vincula por sí sola
+  ---
+  duration_ms: 9.163742
+  type: 'test'
+  ...
+# Subtest: la vinculación preserva identificadores, notas, actividades y evaluación original
+ok 112 - la vinculación preserva identificadores, notas, actividades y evaluación original
+  ---
+  duration_ms: 11.119305
+  type: 'test'
+  ...
+# Subtest: sin vincular, una tutoría muestra todas las fichas, no fusiona homónimos
+ok 113 - sin vincular, una tutoría muestra todas las fichas, no fusiona homónimos
+  ---
+  duration_ms: 0.947842
+  type: 'test'
+  ...
+# Subtest: un alumno sin Griego se muestra con no matriculado, sin convertirlo a cero
+ok 114 - un alumno sin Griego se muestra con no matriculado, sin convertirlo a cero
+  ---
+  duration_ms: 0.637834
+  type: 'test'
+  ...
+# Subtest: identidades de diferentes cursos, tutorías incompatibles o mismo grupo no se pueden mezclar
+ok 115 - identidades de diferentes cursos, tutorías incompatibles o mismo grupo no se pueden mezclar
+  ---
+  duration_ms: 18.481823
+  type: 'test'
+  ...
+# Subtest: desvincular revierte solo la identidad compartida sin modificar las calificaciones
+ok 116 - desvincular revierte solo la identidad compartida sin modificar las calificaciones
+  ---
+  duration_ms: 5.626021
+  type: 'test'
+  ...
+# Subtest: tutorías A y B son independientes y una procedencia no puede duplicarse
+ok 117 - tutorías A y B son independientes y una procedencia no puede duplicarse
+  ---
+  duration_ms: 0.781616
+  type: 'test'
+  ...
+# Subtest: dos tutorías diferentes pueden tener convocatorias en el mismo trimestre
+ok 118 - dos tutorías diferentes pueden tener convocatorias en el mismo trimestre
+  ---
+  duration_ms: 1.267725
+  type: 'test'
+  ...
+# Subtest: convocatoria común aparece en agenda y calendario sin crear duplicados por asignatura
+ok 119 - convocatoria común aparece en agenda y calendario sin crear duplicados por asignatura
+  ---
+  duration_ms: 23.326189
+  type: 'test'
+  ...
+# Subtest: convocatorias heredadas discordantes impiden nuevas fechas y requieren consolidación confirmada
+ok 120 - convocatorias heredadas discordantes impiden nuevas fechas y requieren consolidación confirmada
+  ---
+  duration_ms: 10.768256
+  type: 'test'
+  ...
+# Subtest: copias históricas sin los nuevos campos siguen siendo compatibles
+ok 121 - copias históricas sin los nuevos campos siguen siendo compatibles
+  ---
+  duration_ms: 0.88546
+  type: 'test'
+  ...
+# Subtest: no se aceptan identidades compartidas manipuladas o doble matrícula de una misma identidad
+ok 122 - no se aceptan identidades compartidas manipuladas o doble matrícula de una misma identidad
+  ---
+  duration_ms: 0.436456
+  type: 'test'
+  ...
+# Subtest: equivalencias gráficas de procedencia conservan la vinculación y validan el cuaderno
+ok 123 - equivalencias gráficas de procedencia conservan la vinculación y validan el cuaderno
+  ---
+  duration_ms: 0.319913
+  type: 'test'
+  ...
+# Subtest: un grupo sin alumnos en cierta división puede figurar sin nota como fuente de tutoría
+ok 124 - un grupo sin alumnos en cierta división puede figurar sin nota como fuente de tutoría
+  ---
+  duration_ms: 0.940531
+  type: 'test'
+  ...
+# Subtest: el visor incluye gestión de vinculaciones, sesiones comunes y lectura de notas sin editar
+ok 125 - el visor incluye gestión de vinculaciones, sesiones comunes y lectura de notas sin editar
+  ---
+  duration_ms: 1.619885
+  type: 'test'
+  ...
+# Subtest: la detección de tutorías equipara 3ºESO, 3.º ESO y divisiones A/B
+ok 126 - la detección de tutorías equipara 3ºESO, 3.º ESO y divisiones A/B
+  ---
+  duration_ms: 0.732383
+  type: 'test'
+  ...
+# Subtest: acceso permanente en Materias y grupos, independiente de Agenda
+ok 127 - acceso permanente en Materias y grupos, independiente de Agenda
+  ---
+  duration_ms: 4.256395
+  type: 'test'
+  ...
+# Subtest: el selector manual no exige nombres coincidentes
+ok 128 - el selector manual no exige nombres coincidentes
+  ---
+  duration_ms: 4.709405
+  type: 'test'
+  ...
+# Subtest: selector por curso, etapa y materia distinta sin confundir grupos de Latín ni 4.º ESO
+ok 129 - selector por curso, etapa y materia distinta sin confundir grupos de Latín ni 4.º ESO
+  ---
+  duration_ms: 0.646046
+  type: 'test'
+  ...
+# Subtest: se pueden vincular manualmente nombres distintos sin alterar ningún dato de evaluación
+ok 130 - se pueden vincular manualmente nombres distintos sin alterar ningún dato de evaluación
+  ---
+  duration_ms: 4.382672
+  type: 'test'
+  ...
+# Subtest: no puede asociarse un alumno de la tutoría A con otro de la B
+ok 131 - no puede asociarse un alumno de la tutoría A con otro de la B
+  ---
+  duration_ms: 1.407121
+  type: 'test'
+  ...
+# Subtest: la interfaz muestra procedencia y asignatura para confirmar la identidad
+ok 132 - la interfaz muestra procedencia y asignatura para confirmar la identidad
+  ---
+  duration_ms: 0.992708
+  type: 'test'
+  ...
+# Subtest: los nombres y los campos de búsqueda escapan contenido HTML no confiable
+ok 133 - los nombres y los campos de búsqueda escapan contenido HTML no confiable
+  ---
+  duration_ms: 0.908203
+  type: 'test'
+  ...
+# Subtest: la nueva pantalla entra en la PWA offline y su caché coincide con el comprobador
+ok 134 - la nueva pantalla entra en la PWA offline y su caché coincide con el comprobador
+  ---
+  duration_ms: 4.622217
+  type: 'test'
+  ...
+# Subtest: regla último si mejor no adelanta la última actividad pendiente
+ok 135 - regla último si mejor no adelanta la última actividad pendiente
+  ---
+  duration_ms: 4.331015
+  type: 'test'
+  ...
+# Subtest: regla último con recuperación conserva la posición del examen original
+ok 136 - regla último con recuperación conserva la posición del examen original
+  ---
+  duration_ms: 0.652445
+  type: 'test'
+  ...
+# Subtest: una nota bruta mayor de 10 invalida el cálculo en lugar de crear una media mayor de 10
+ok 137 - una nota bruta mayor de 10 invalida el cálculo en lugar de crear una media mayor de 10
+  ---
+  duration_ms: 3.581046
+  type: 'test'
+  ...
+# Subtest: una nota no convertida inferior a 10 se utiliza como nota bruta por elección docente
+ok 138 - una nota no convertida inferior a 10 se utiliza como nota bruta por elección docente
+  ---
+  duration_ms: 0.390417
+  type: 'test'
+  ...
+# Subtest: un problema en categorías con peso 0 no bloquea las demás
+ok 139 - un problema en categorías con peso 0 no bloquea las demás
+  ---
+  duration_ms: 1.079958
+  type: 'test'
+  ...
+# Subtest: rúbrica con distintas escalas se compone sin redondeos intermedios
+ok 140 - rúbrica con distintas escalas se compone sin redondeos intermedios
+  ---
+  duration_ms: 1.976693
+  type: 'test'
+  ...
+# Subtest: pesos de actividades ignoran tareas sin nota y conservan el cero real
+ok 141 - pesos de actividades ignoran tareas sin nota y conservan el cero real
+  ---
+  duration_ms: 0.518216
+  type: 'test'
+  ...
+# Subtest: final anual no usa el penúltimo periodo como último si el posterior está sin evaluar
+ok 142 - final anual no usa el penúltimo periodo como último si el posterior está sin evaluar
+  ---
+  duration_ms: 1.387713
+  type: 'test'
+  ...
+# Subtest: final anual se bloquea ante un periodo con notas e invalidez de escala
+ok 143 - final anual se bloquea ante un periodo con notas e invalidez de escala
+  ---
+  duration_ms: 1.800302
+  type: 'test'
+  ...
+# Subtest: la configuración incorrecta de ponderaciones no se silencia al calcular la nota anual
+ok 144 - la configuración incorrecta de ponderaciones no se silencia al calcular la nota anual
+  ---
+  duration_ms: 0.723591
+  type: 'test'
+  ...
+# Subtest: porcentajes independientes por grupo y periodo sin contaminación
+ok 145 - porcentajes independientes por grupo y periodo sin contaminación
+  ---
+  duration_ms: 1.848524
+  type: 'test'
+  ...
+# Subtest: gestión: renombrar alumno y grupo conserva identificadores, notas y notas finales manuales
+ok 146 - gestión: renombrar alumno y grupo conserva identificadores, notas y notas finales manuales
+  ---
+  duration_ms: 1.873691
+  type: 'test'
+  ...
+# Subtest: gestión: reordenar alumnado no modifica calificaciones y evita mezclar grupos
+ok 147 - gestión: reordenar alumnado no modifica calificaciones y evita mezclar grupos
+  ---
+  duration_ms: 0.996664
+  type: 'test'
+  ...
+# Subtest: gestión: eliminar alumno borra solo sus notas y anulaciones manuales; deshacer mediante copia
+ok 148 - gestión: eliminar alumno borra solo sus notas y anulaciones manuales; deshacer mediante copia
+  ---
+  duration_ms: 0.964436
+  type: 'test'
+  ...
+# Subtest: gestión: cambiar el orden de periodos altera únicamente reglas que dependen del último
+ok 149 - gestión: cambiar el orden de periodos altera únicamente reglas que dependen del último
+  ---
+  duration_ms: 0.90612
+  type: 'test'
+  ...
+# Subtest: rechaza valores no numéricos o fuera de escala antes de guardar
+ok 150 - rechaza valores no numéricos o fuera de escala antes de guardar
+  ---
+  duration_ms: 0.658544
+  type: 'test'
+  ...
+# Subtest: validación rechaza pesos fuera de rango y extremos de la escala
+ok 151 - validación rechaza pesos fuera de rango y extremos de la escala
+  ---
+  duration_ms: 0.864428
+  type: 'test'
+  ...
+# Subtest: media anual ponderada ignora un periodo inválido si su peso es exactamente cero
+ok 152 - media anual ponderada ignora un periodo inválido si su peso es exactamente cero
+  ---
+  duration_ms: 0.628089
+  type: 'test'
+  ...
+# Subtest: las puntuaciones con coma decimal en una rúbrica coinciden entre vista previa y dato guardado
+ok 153 - las puntuaciones con coma decimal en una rúbrica coinciden entre vista previa y dato guardado
+  ---
+  duration_ms: 9.86465
+  type: 'test'
+  ...
+# Subtest: ni las rúbricas ni las calificaciones aceptan entradas que parecen números pero no son decimales
+ok 154 - ni las rúbricas ni las calificaciones aceptan entradas que parecen números pero no son decimales
+  ---
+  duration_ms: 0.627077
+  type: 'test'
+  ...
+# Subtest: auditoría determinista: 720 escenarios de reglas calculadas contra un oráculo independiente
+ok 155 - auditoría determinista: 720 escenarios de reglas calculadas contra un oráculo independiente
+  ---
+  duration_ms: 189.094002
+  type: 'test'
+  ...
+# Subtest: v1.11: el delimitador CSV se detecta fuera de las comillas, también con salto de línea citado
+ok 156 - v1.11: el delimitador CSV se detecta fuera de las comillas, también con salto de línea citado
+  ---
+  duration_ms: 1.757259
+  type: 'test'
+  ...
+# Subtest: v1.11: importar alumnos no omite silenciosamente filas con datos y nombre vacío
+ok 157 - v1.11: importar alumnos no omite silenciosamente filas con datos y nombre vacío
+  ---
+  duration_ms: 0.462004
+  type: 'test'
+  ...
+# Subtest: v1.11: un nivel JSON sin puntuación explícita no se convierte silenciosamente en 0
+ok 158 - v1.11: un nivel JSON sin puntuación explícita no se convierte silenciosamente en 0
+  ---
+  duration_ms: 9.170022
+  type: 'test'
+  ...
+# Subtest: v1.11: Excel de máximos rechaza criterios omitidos que tengan valores en otras columnas
+ok 159 - v1.11: Excel de máximos rechaza criterios omitidos que tengan valores en otras columnas
+  ---
+  duration_ms: 2.071834
+  type: 'test'
+  ...
+# Subtest: v1.11: Excel de niveles rechaza descriptores sin criterio asociado
+ok 160 - v1.11: Excel de niveles rechaza descriptores sin criterio asociado
+  ---
+  duration_ms: 0.745432
+  type: 'test'
+  ...
+# Subtest: v1.11: Excel válido sigue importándose íntegro con todos los criterios
+ok 161 - v1.11: Excel válido sigue importándose íntegro con todos los criterios
+  ---
+  duration_ms: 0.43247
+  type: 'test'
+  ...
+# Subtest: v1.11: cambiar un ajuste ortográfico no puede deshacer entregas confirmadas de alumnos
+ok 162 - v1.11: cambiar un ajuste ortográfico no puede deshacer entregas confirmadas de alumnos
+  ---
+  duration_ms: 26.431767
+  type: 'test'
+  ...
+# Subtest: v1.11: editor no debe revocar las entregas en bloque en una operación de configuración
+ok 163 - v1.11: editor no debe revocar las entregas en bloque en una operación de configuración
+  ---
+  duration_ms: 1.671612
+  type: 'test'
+  ...
+# Subtest: v1.11: operaciones ajenas de agenda, apariencia y nombres preservan exactamente las calificaciones y medias
+ok 164 - v1.11: operaciones ajenas de agenda, apariencia y nombres preservan exactamente las calificaciones y medias
+  ---
+  duration_ms: 183.197271
+  type: 'test'
+  ...
+# Subtest: v1.11: CSV mal formado no concatena basura a nombres ni cambia la lista de alumnos
+ok 165 - v1.11: CSV mal formado no concatena basura a nombres ni cambia la lista de alumnos
+  ---
+  duration_ms: 3.287502
+  type: 'test'
+  ...
+# Subtest: v1.11: los niveles y máximos de una rúbrica nueva no pueden exigir más de dos decimales
+ok 166 - v1.11: los niveles y máximos de una rúbrica nueva no pueden exigir más de dos decimales
+  ---
+  duration_ms: 2.04212
+  type: 'test'
+  ...
+# Subtest: v1.11: JSON y Excel rechazan rúbricas que el editor no puede puntuar con dos decimales
+ok 167 - v1.11: JSON y Excel rechazan rúbricas que el editor no puede puntuar con dos decimales
+  ---
+  duration_ms: 0.391409
+  type: 'test'
+  ...
+# Subtest: v1.11: editar una rúbrica inexistente o con criterios inválidos no modifica la copia original
+ok 168 - v1.11: editar una rúbrica inexistente o con criterios inválidos no modifica la copia original
+  ---
+  duration_ms: 0.632536
+  type: 'test'
+  ...
+# Subtest: v1.11: los períodos copiados no comparten referencias ocultas de penalización ortográfica
+ok 169 - v1.11: los períodos copiados no comparten referencias ocultas de penalización ortográfica
+  ---
+  duration_ms: 1.349366
+  type: 'test'
+  ...
+# Subtest: v1.11: editar opciones de actividad no retiene referencias mutables del formulario
+ok 170 - v1.11: editar opciones de actividad no retiene referencias mutables del formulario
+  ---
+  duration_ms: 4.682886
+  type: 'test'
+  ...
+# Subtest: v1.11: evaluación final no retiene arrays del llamador que puedan reescribirse al margen del guardado
+ok 171 - v1.11: evaluación final no retiene arrays del llamador que puedan reescribirse al margen del guardado
+  ---
+  duration_ms: 0.772373
+  type: 'test'
+  ...
+# Subtest: v1.11: restaurar agenda inconsistente nunca convierte una guardia en clase ni otro evento en examen
+ok 172 - v1.11: restaurar agenda inconsistente nunca convierte una guardia en clase ni otro evento en examen
+  ---
+  duration_ms: 1.113607
+  type: 'test'
+  ...
+# Subtest: cifrado portátil integral: exportar, autenticar, importar y comparar cada colección y TODOS los cálculos
+ok 173 - cifrado portátil integral: exportar, autenticar, importar y comparar cada colección y TODOS los cálculos
+  ---
+  duration_ms: 645.002703
+  type: 'test'
+  ...
+# Subtest: otro IV para cada exportación del mismo cuaderno, ciphertext diferente
+ok 174 - otro IV para cada exportación del mismo cuaderno, ciphertext diferente
+  ---
+  duration_ms: 408.656167
+  type: 'test'
+  ...
+# Subtest: contraseña incorrecta y datos alterados no producen un modelo restaurado
+ok 175 - contraseña incorrecta y datos alterados no producen un modelo restaurado
+  ---
+  duration_ms: 949.885142
+  type: 'test'
+  ...
+# Subtest: versiones, envolturas y archivos inválidos se rechazan antes de sustituir datos
+ok 176 - versiones, envolturas y archivos inválidos se rechazan antes de sustituir datos
+  ---
+  duration_ms: 0.672044
+  type: 'test'
+  ...
+# Subtest: no admite copia auténticamente cifrada si el modelo contiene referencias corruptas
+ok 177 - no admite copia auténticamente cifrada si el modelo contiene referencias corruptas
+  ---
+  duration_ms: 259.26335
+  type: 'test'
+  ...
+# Subtest: detectar anterior, posterior, mismo, diferente y divergencia a partir de ascendencia
+ok 178 - detectar anterior, posterior, mismo, diferente y divergencia a partir de ascendencia
+  ---
+  duration_ms: 1.293322
+  type: 'test'
+  ...
+# Subtest: el seguimiento no altera ninguna calificación y retroceder/deshacer genera una nueva revisión
+ok 179 - el seguimiento no altera ninguna calificación y retroceder/deshacer genera una nueva revisión
+  ---
+  duration_ms: 0.686926
+  type: 'test'
+  ...
+# Subtest: historial malformado o excedido no se acepta
+ok 180 - historial malformado o excedido no se acepta
+  ---
+  duration_ms: 0.462995
+  type: 'test'
+  ...
+# Subtest: ausencia de acuse exportación no implica guardado en OneDrive
+ok 181 - ausencia de acuse exportación no implica guardado en OneDrive
+  ---
+  duration_ms: 0.893832
+  type: 'test'
+  ...
+# Subtest: copia histórica .cdoc puede migrarse sin atribuirle falsamente un historial
+ok 182 - copia histórica .cdoc puede migrarse sin atribuirle falsamente un historial
+  ---
+  duration_ms: 259.234036
+  type: 'test'
+  ...
+# Subtest: nombres portátiles apropiados y sin nombres del alumnado
+ok 183 - nombres portátiles apropiados y sin nombres del alumnado
+  ---
+  duration_ms: 0.453441
+  type: 'test'
+  ...
+# Subtest: cuaderno vacío: tres evaluaciones y categorías sin ningún dato académico ficticio
+ok 184 - cuaderno vacío: tres evaluaciones y categorías sin ningún dato académico ficticio
+  ---
+  duration_ms: 5.692799
+  type: 'test'
+  ...
+# Subtest: demostración original permanece intacta y la generación de un cuaderno vacío no la cambia
+ok 185 - demostración original permanece intacta y la generación de un cuaderno vacío no la cambia
+  ---
+  duration_ms: 3.140284
+  type: 'test'
+  ...
+# Subtest: cuaderno vacío admite grupos, alumnos, actividades, notas y cálculos correctos
+ok 186 - cuaderno vacío admite grupos, alumnos, actividades, notas y cálculos correctos
+  ---
+  duration_ms: 1.840272
+  type: 'test'
+  ...
+# Subtest: cuaderno vacío conserva datos y estructura tras cifrar, exportar y reabrir
+ok 187 - cuaderno vacío conserva datos y estructura tras cifrar, exportar y reabrir
+  ---
+  duration_ms: 920.422528
+  type: 'test'
+  ...
+# Subtest: interfaz: inicio ofrece vacío y demostración, y reinicio exige copia exacta y texto
+ok 188 - interfaz: inicio ofrece vacío y demostración, y reinicio exige copia exacta y texto
+  ---
+  duration_ms: 2.523392
+  type: 'test'
+  ...
+# Subtest: alta de alumno con apellidos, nombre y procedencia mantiene una sola optativa
+ok 189 - alta de alumno con apellidos, nombre y procedencia mantiene una sola optativa
+  ---
+  duration_ms: 7.036296
+  type: 'test'
+  ...
+# Subtest: editar la identidad no cambia ID, notas, nota final, grupo de optativa ni reglas
+ok 190 - editar la identidad no cambia ID, notas, nota final, grupo de optativa ni reglas
+  ---
+  duration_ms: 2.894431
+  type: 'test'
+  ...
+# Subtest: apellidos A-Z por defecto, nombre, grupo y manual producen orden estable sin mutar datos
+ok 191 - apellidos A-Z por defecto, nombre, grupo y manual producen orden estable sin mutar datos
+  ---
+  duration_ms: 2.261866
+  type: 'test'
+  ...
+# Subtest: alumnos antiguos no se separan automáticamente ni se pierden al ordenar o renombrar
+ok 192 - alumnos antiguos no se separan automáticamente ni se pierden al ordenar o renombrar
+  ---
+  duration_ms: 2.679894
+  type: 'test'
+  ...
+# Subtest: cuadernos antiguos conservan nombres largos sin que el nuevo esquema los invalide
+ok 193 - cuadernos antiguos conservan nombres largos sin que el nuevo esquema los invalide
+  ---
+  duration_ms: 1.128279
+  type: 'test'
+  ...
+# Subtest: rechazo de datos malformados, inyección en campos y campos incompletos sin cambios
+ok 194 - rechazo de datos malformados, inyección en campos y campos incompletos sin cambios
+  ---
+  duration_ms: 2.283217
+  type: 'test'
+  ...
+# Subtest: CSV con tres columnas admite comas entrecomilladas, diacríticos y grupo; CSV antiguo sigue intacto
+ok 195 - CSV con tres columnas admite comas entrecomilladas, diacríticos y grupo; CSV antiguo sigue intacto
+  ---
+  duration_ms: 2.182758
+  type: 'test'
+  ...
+# Subtest: cifrado, exportación y recuperación preservan apellidos, etiquetas, notas y revisión
+ok 196 - cifrado, exportación y recuperación preservan apellidos, etiquetas, notas y revisión
+  ---
+  duration_ms: 685.029101
+  type: 'test'
+  ...
+# Subtest: la interfaz agrupa solo para ver y muestra las mismas fichas y notas
+ok 197 - la interfaz agrupa solo para ver y muestra las mismas fichas y notas
+  ---
+  duration_ms: 3.190148
+  type: 'test'
+  ...
+# Subtest: la nota Ítaca se obtiene del cálculo central y respeta umbrales, excepciones y sin redondeo
+ok 198 - la nota Ítaca se obtiene del cálculo central y respeta umbrales, excepciones y sin redondeo
+  ---
+  duration_ms: 10.41247
+  type: 'test'
+  ...
+# Subtest: visor muestra media e Ítaca de la evaluación elegida, sin edición de reglas
+ok 199 - visor muestra media e Ítaca de la evaluación elegida, sin edición de reglas
+  ---
+  duration_ms: 8.51257
+  type: 'test'
+  ...
+# Subtest: exámenes, trabajos y actitud tienen colores distintos sin configuración inicial
+ok 200 - exámenes, trabajos y actitud tienen colores distintos sin configuración inicial
+  ---
+  duration_ms: 10.971607
+  type: 'test'
+  ...
+# Subtest: colores personalizados compartidos por todas las columnas, reversibles sin cambiar notas ni medias
+ok 201 - colores personalizados compartidos por todas las columnas, reversibles sin cambiar notas ni medias
+  ---
+  duration_ms: 2.833651
+  type: 'test'
+  ...
+# Subtest: categorías con el mismo nombre de grupos distintos comparten color de tipo, incluso con acentos o mayúsculas
+ok 202 - categorías con el mismo nombre de grupos distintos comparten color de tipo, incluso con acentos o mayúsculas
+  ---
+  duration_ms: 2.137191
+  type: 'test'
+  ...
+# Subtest: la aplicación usa CSSOM, no atributos style bloqueados por CSP; cabecera y celdas comparten identificador
+ok 203 - la aplicación usa CSSOM, no atributos style bloqueados por CSP; cabecera y celdas comparten identificador
+  ---
+  duration_ms: 6.455727
+  type: 'test'
+  ...
+# Subtest: pintado en DOM: dos celdas y cabecera del mismo tipo reciben la misma variable sin tocar puntuaciones
+ok 204 - pintado en DOM: dos celdas y cabecera del mismo tipo reciben la misma variable sin tocar puntuaciones
+  ---
+  duration_ms: 2.873469
+  type: 'test'
+  ...
+# Subtest: observación libre y privada sin calificación, por alumno y actividad concretos
+ok 205 - observación libre y privada sin calificación, por alumno y actividad concretos
+  ---
+  duration_ms: 16.259478
+  type: 'test'
+  ...
+# Subtest: nota y observación son independientes: editar o borrar nota conserva comentario
+ok 206 - nota y observación son independientes: editar o borrar nota conserva comentario
+  ---
+  duration_ms: 1.699513
+  type: 'test'
+  ...
+# Subtest: NP y AJ conservan observaciones también tras eliminar la ausencia
+ok 207 - NP y AJ conservan observaciones también tras eliminar la ausencia
+  ---
+  duration_ms: 4.469269
+  type: 'test'
+  ...
+# Subtest: rúbrica y examen con faltas admiten observaciones aunque se borre la rúbrica
+ok 208 - rúbrica y examen con faltas admiten observaciones aunque se borre la rúbrica
+  ---
+  duration_ms: 1.427371
+  type: 'test'
+  ...
+# Subtest: borrado de observación independiente, sin modificar nota ni notas de otro alumno
+ok 209 - borrado de observación independiente, sin modificar nota ni notas de otro alumno
+  ---
+  duration_ms: 5.80795
+  type: 'test'
+  ...
+# Subtest: validación rechaza observaciones excesivas, fuera de grupo, visibilidad inválida y duplicados
+ok 210 - validación rechaza observaciones excesivas, fuera de grupo, visibilidad inválida y duplicados
+  ---
+  duration_ms: 2.797267
+  type: 'test'
+  ...
+# Subtest: borrar alumno o actividad limpia sus observaciones y no afecta al resto
+ok 211 - borrar alumno o actividad limpia sus observaciones y no afecta al resto
+  ---
+  duration_ms: 9.50666
+  type: 'test'
+  ...
+# Subtest: cuaderno histórico sin campo de observaciones se abre sin migración destructiva
+ok 212 - cuaderno histórico sin campo de observaciones se abre sin migración destructiva
+  ---
+  duration_ms: 1.356346
+  type: 'test'
+  ...
+# Subtest: las observaciones privadas permanecen cifradas en copias portátiles y la restauración
+ok 213 - las observaciones privadas permanecen cifradas en copias portátiles y la restauración
+  ---
+  duration_ms: 637.770087
+  type: 'test'
+  ...
+# Subtest: interfaz: editar desde todas las casillas y mostrar al alumno solo con permiso explícito
+ok 214 - interfaz: editar desde todas las casillas y mostrar al alumno solo con permiso explícito
+  ---
+  duration_ms: 10.5276
+  type: 'test'
+  ...
+# Subtest: se incorporan las competencias específicas oficiales de cada materia con su enunciado completo
+ok 215 - se incorporan las competencias específicas oficiales de cada materia con su enunciado completo
+  ---
+  duration_ms: 7.176383
+  type: 'test'
+  ...
+# Subtest: Física aplica los períodos normativos 2026–2027 y 2027–2028 sin mezclar competencias
+ok 216 - Física aplica los períodos normativos 2026–2027 y 2027–2028 sin mezclar competencias
+  ---
+  duration_ms: 2.158553
+  type: 'test'
+  ...
+# Subtest: Las competencias nuevas se vinculan explícitamente y solo al grupo creado
+ok 217 - Las competencias nuevas se vinculan explícitamente y solo al grupo creado
+  ---
+  duration_ms: 2.557172
+  type: 'test'
+  ...
+# Subtest: renombrar período conserva identificadores, notas y medias; la conversión es solo de presentación
+ok 218 - renombrar período conserva identificadores, notas y medias; la conversión es solo de presentación
+  ---
+  duration_ms: 1.082882
+  type: 'test'
+  ...
+# Subtest: la v1.3 incluye el control nuevo de período y el original editable debajo de la nota convertida
+ok 219 - la v1.3 incluye el control nuevo de período y el original editable debajo de la nota convertida
+  ---
+  duration_ms: 16.786226
+  type: 'test'
+  ...
+# Subtest: Herramientas supera la navegación sticky y los controles del cuaderno pese al aislamiento de cabecera
+ok 220 - Herramientas supera la navegación sticky y los controles del cuaderno pese al aislamiento de cabecera
+  ---
+  duration_ms: 6.486262
+  type: 'test'
+  ...
+# Subtest: Opciones de grupo, Más acciones y Gestión académica no quedan tapados ni recortados
+ok 221 - Opciones de grupo, Más acciones y Gestión académica no quedan tapados ni recortados
+  ---
+  duration_ms: 3.066556
+  type: 'test'
+  ...
+# Subtest: NP aparece en la posición principal de la nota para escala común, rúbrica y ortografía
+ok 222 - NP aparece en la posición principal de la nota para escala común, rúbrica y ortografía
+  ---
+  duration_ms: 1.535451
+  type: 'test'
+  ...
+# Subtest: la insignia NP tiene contraste fuerte y el input continúa enfocable y editable en claro/oscuro/OLED
+ok 223 - la insignia NP tiene contraste fuerte y el input continúa enfocable y editable en claro/oscuro/OLED
+  ---
+  duration_ms: 1.521029
+  type: 'test'
+  ...
+# Subtest: al escribir nota nueva, NP desaparece y se restaura el cálculo normal sin alterar otras actividades
+ok 224 - al escribir nota nueva, NP desaparece y se restaura el cálculo normal sin alterar otras actividades
+  ---
+  duration_ms: 10.502283
+  type: 'test'
+  ...
+# Subtest: las rúbricas permiten sustituir NP con su editor habitual
+ok 225 - las rúbricas permiten sustituir NP con su editor habitual
+  ---
+  duration_ms: 1.182349
+  type: 'test'
+  ...
+# Subtest: los exámenes ortográficos permiten sustituir NP con su editor habitual
+ok 226 - los exámenes ortográficos permiten sustituir NP con su editor habitual
+  ---
+  duration_ms: 0.631584
+  type: 'test'
+  ...
+# Subtest: la PWA fuerza la renovación de estilos tanto en app como en service worker
+ok 227 - la PWA fuerza la renovación de estilos tanto en app como en service worker
+  ---
+  duration_ms: 3.043441
+  type: 'test'
+  ...
+# Subtest: planificador se incluye en el cuaderno cifrado sin cambiar las notas existentes
+ok 228 - planificador se incluye en el cuaderno cifrado sin cambiar las notas existentes
+  ---
+  duration_ms: 7.963598
+  type: 'test'
+  ...
+# Subtest: próximos exámenes de todos los cursos, desde la hora local y por fecha de inicio
+ok 229 - próximos exámenes de todos los cursos, desde la hora local y por fecha de inicio
+  ---
+  duration_ms: 1.574519
+  type: 'test'
+  ...
+# Subtest: migración de documento v1.3 sin planner conserva todas las calificaciones y grupos
+ok 230 - migración de documento v1.3 sin planner conserva todas las calificaciones y grupos
+  ---
+  duration_ms: 1.964045
+  type: 'test'
+  ...
+# Subtest: calendario calculado en UTC sin desajustes de huso horario; 23-11-2026 cae lunes
+ok 231 - calendario calculado en UTC sin desajustes de huso horario; 23-11-2026 cae lunes
+  ---
+  duration_ms: 0.643412
+  type: 'test'
+  ...
+# Subtest: sesiones de lunes a viernes: clases de grupos, asignatura manual y tipos docentes
+ok 232 - sesiones de lunes a viernes: clases de grupos, asignatura manual y tipos docentes
+  ---
+  duration_ms: 1.198393
+  type: 'test'
+  ...
+# Subtest: rechaza grupo incorrecto, hora imposible, superposición invertida y fin de semana
+ok 233 - rechaza grupo incorrecto, hora imposible, superposición invertida y fin de semana
+  ---
+  duration_ms: 0.708318
+  type: 'test'
+  ...
+# Subtest: examen del cuaderno usa hora del horario, incluso con cambios de hora
+ok 234 - examen del cuaderno usa hora del horario, incluso con cambios de hora
+  ---
+  duration_ms: 1.035952
+  type: 'test'
+  ...
+# Subtest: varias sesiones mismo día dan alternativas, sin seleccionar arbitrariamente
+ok 235 - varias sesiones mismo día dan alternativas, sin seleccionar arbitrariamente
+  ---
+  duration_ms: 0.398099
+  type: 'test'
+  ...
+# Subtest: sin clase programada permite examen con hora manual; no inventa horas
+ok 236 - sin clase programada permite examen con hora manual; no inventa horas
+  ---
+  duration_ms: 0.733875
+  type: 'test'
+  ...
+# Subtest: eliminar actividad del cuaderno conserva evento programado sin vínculo roto
+ok 237 - eliminar actividad del cuaderno conserva evento programado sin vínculo roto
+  ---
+  duration_ms: 0.905749
+  type: 'test'
+  ...
+# Subtest: festivos individuales e intervalos ocultan clases pero mantienen exámenes existentes
+ok 238 - festivos individuales e intervalos ocultan clases pero mantienen exámenes existentes
+  ---
+  duration_ms: 0.651443
+  type: 'test'
+  ...
+# Subtest: planificación diaria separa trabajo previsto de realización opcional
+ok 239 - planificación diaria separa trabajo previsto de realización opcional
+  ---
+  duration_ms: 1.755426
+  type: 'test'
+  ...
+# Subtest: una planificación por sesión y fecha; otra en diferente fecha permitida
+ok 240 - una planificación por sesión y fecha; otra en diferente fecha permitida
+  ---
+  duration_ms: 1.110993
+  type: 'test'
+  ...
+# Subtest: trasladar pendiente encuentra siguiente clase lectiva, saltando festivo y cancelación
+ok 241 - trasladar pendiente encuentra siguiente clase lectiva, saltando festivo y cancelación
+  ---
+  duration_ms: 0.923566
+  type: 'test'
+  ...
+# Subtest: cambios excepcionales no cambian el horario base ni afectan a otros días
+ok 242 - cambios excepcionales no cambian el horario base ni afectan a otros días
+  ---
+  duration_ms: 2.781324
+  type: 'test'
+  ...
+# Subtest: nuevo curso conserva agenda e historial anterior, copia solamente estructura del horario
+ok 243 - nuevo curso conserva agenda e historial anterior, copia solamente estructura del horario
+  ---
+  duration_ms: 0.718302
+  type: 'test'
+  ...
+# Subtest: reutiliza el grupo del siguiente año si coincide nombre y asignatura
+ok 244 - reutiliza el grupo del siguiente año si coincide nombre y asignatura
+  ---
+  duration_ms: 0.726114
+  type: 'test'
+  ...
+# Subtest: fechas del curso se pueden corregir sin alterar horario ni notas
+ok 245 - fechas del curso se pueden corregir sin alterar horario ni notas
+  ---
+  duration_ms: 0.629952
+  type: 'test'
+  ...
+# Subtest: borrar sesión conserva trabajo diario y mantiene formato de un evento desligado
+ok 246 - borrar sesión conserva trabajo diario y mantiene formato de un evento desligado
+  ---
+  duration_ms: 0.701287
+  type: 'test'
+  ...
+# Subtest: tareas con estado, eliminación reversible vía historial y cierre del modelo
+ok 247 - tareas con estado, eliminación reversible vía historial y cierre del modelo
+  ---
+  duration_ms: 0.573338
+  type: 'test'
+  ...
+# Subtest: modelo prohíbe referencias de curso y eventos corruptos sin sobrescribir datos válidos
+ok 248 - modelo prohíbe referencias de curso y eventos corruptos sin sobrescribir datos válidos
+  ---
+  duration_ms: 0.5611
+  type: 'test'
+  ...
+# Subtest: interfaz del planificador tiene navegación, agenda, horario, tareas y enlace desde el cuaderno
+ok 249 - interfaz del planificador tiene navegación, agenda, horario, tareas y enlace desde el cuaderno
+  ---
+  duration_ms: 9.819348
+  type: 'test'
+  ...
+# Subtest: cambiar la hora semanal sincroniza el examen, cambiar el día conserva la cita manual
+ok 250 - cambiar la hora semanal sincroniza el examen, cambiar el día conserva la cita manual
+  ---
+  duration_ms: 0.811821
+  type: 'test'
+  ...
+# Subtest: editar el nombre del examen enlazado actualiza el título automático sin pisar títulos personalizados
+ok 251 - editar el nombre del examen enlazado actualiza el título automático sin pisar títulos personalizados
+  ---
+  duration_ms: 1.106997
+  type: 'test'
+  ...
+# Subtest: deshacer y rehacer conserva los datos del horario y las notas del alumno
+ok 252 - deshacer y rehacer conserva los datos del horario y las notas del alumno
+  ---
+  duration_ms: 16.26131
+  type: 'test'
+  ...
+# Subtest: copia cifrada .cdoc puede guardar y recuperar un planificador sin modificar evaluaciones
+ok 253 - copia cifrada .cdoc puede guardar y recuperar un planificador sin modificar evaluaciones
+  ---
+  duration_ms: 538.142182
+  type: 'test'
+  ...
+# Subtest: los desplegables de edición conservan el valor existente
+ok 254 - los desplegables de edición conservan el valor existente
+  ---
+  duration_ms: 1.039708
+  type: 'test'
+  ...
+# Subtest: una sesión de evaluación concreta solo añade una cita, sin tocar ninguna nota ni media
+ok 255 - una sesión de evaluación concreta solo añade una cita, sin tocar ninguna nota ni media
+  ---
+  duration_ms: 7.927074
+  type: 'test'
+  ...
+# Subtest: una sola sesión por grupo, trimestre y año; se puede editar y eliminar sin perder otros eventos
+ok 256 - una sola sesión por grupo, trimestre y año; se puede editar y eliminar sin perder otros eventos
+  ---
+  duration_ms: 2.084573
+  type: 'test'
+  ...
+# Subtest: fechas, horas, evaluaciones y grupos inválidos se rechazan antes de cambiar el cuaderno
+ok 257 - fechas, horas, evaluaciones y grupos inválidos se rechazan antes de cambiar el cuaderno
+  ---
+  duration_ms: 1.869454
+  type: 'test'
+  ...
+# Subtest: el modelo rechaza convocatorias duplicadas o sin trimestre al restaurar
+ok 258 - el modelo rechaza convocatorias duplicadas o sin trimestre al restaurar
+  ---
+  duration_ms: 1.843586
+  type: 'test'
+  ...
+# Subtest: otro curso se crea sin copiar convocatorias; cada curso puede tener su propia sesión
+ok 259 - otro curso se crea sin copiar convocatorias; cada curso puede tener su propia sesión
+  ---
+  duration_ms: 0.871138
+  type: 'test'
+  ...
+# Subtest: ICS individual contiene exactamente un VEVENT, hora local y UID estable
+ok 260 - ICS individual contiene exactamente un VEVENT, hora local y UID estable
+  ---
+  duration_ms: 1.087088
+  type: 'test'
+  ...
+# Subtest: ICS apoya eventos sin hora y el paso de medianoche sin alterar la fecha del registro
+ok 261 - ICS apoya eventos sin hora y el paso de medianoche sin alterar la fecha del registro
+  ---
+  duration_ms: 0.997785
+  type: 'test'
+  ...
+# Subtest: ICS escapa comas, saltos de línea y Unicode, con líneas de hasta 75 octetos
+ok 262 - ICS escapa comas, saltos de línea y Unicode, con líneas de hasta 75 octetos
+  ---
+  duration_ms: 1.104354
+  type: 'test'
+  ...
+# Subtest: edición de fechas y exportación individual aparecen en la vista, sin exposición de notas
+ok 263 - edición de fechas y exportación individual aparecen en la vista, sin exposición de notas
+  ---
+  duration_ms: 30.076722
+  type: 'test'
+  ...
+# Subtest: copia portátil cifrada recupera convocatorias y calificaciones originales sin alteraciones
+ok 264 - copia portátil cifrada recupera convocatorias y calificaciones originales sin alteraciones
+  ---
+  duration_ms: 349.750969
+  type: 'test'
+  ...
+# Subtest: v1.5 establece valores editables sin cambiar las notas iniciales
+ok 265 - v1.5 establece valores editables sin cambiar las notas iniciales
+  ---
+  duration_ms: 23.946936
+  type: 'test'
+  ...
+# Subtest: categoría Exámenes activa 0,10 y 30 repeticiones por defecto, no otras categorías
+ok 266 - categoría Exámenes activa 0,10 y 30 repeticiones por defecto, no otras categorías
+  ---
+  duration_ms: 1.842034
+  type: 'test'
+  ...
+# Subtest: nota 8,50 y cuatro faltas da 8,10; entregadas devuelve 8,50 y desmarcar 8,10
+ok 267 - nota 8,50 y cuatro faltas da 8,10; entregadas devuelve 8,50 y desmarcar 8,10
+  ---
+  duration_ms: 3.470924
+  type: 'test'
+  ...
+# Subtest: descuenta sobre /10 después de convertir desde 0–5, sin alterar el dato base
+ok 268 - descuenta sobre /10 después de convertir desde 0–5, sin alterar el dato base
+  ---
+  duration_ms: 0.809597
+  type: 'test'
+  ...
+# Subtest: mínimo cero; cuarenta faltas por 0,10 no generan nota negativa
+ok 269 - mínimo cero; cuarenta faltas por 0,10 no generan nota negativa
+  ---
+  duration_ms: 9.224712
+  type: 'test'
+  ...
+# Subtest: cambiar la nota original preserva las faltas y la entrega, salvo al borrar la nota
+ok 270 - cambiar la nota original preserva las faltas y la entrega, salvo al borrar la nota
+  ---
+  duration_ms: 1.120547
+  type: 'test'
+  ...
+# Subtest: impide valores erróneos y preserva la nota al fallar el editor
+ok 271 - impide valores erróneos y preserva la nota al fallar el editor
+  ---
+  duration_ms: 1.353632
+  type: 'test'
+  ...
+# Subtest: la entrega está bloqueada cuando el examen no admite recuperar la nota
+ok 272 - la entrega está bloqueada cuando el examen no admite recuperar la nota
+  ---
+  duration_ms: 6.091399
+  type: 'test'
+  ...
+# Subtest: se permiten valores por examen y ajustes para futuros exámenes sin cambiar los existentes
+ok 273 - se permiten valores por examen y ajustes para futuros exámenes sin cambiar los existentes
+  ---
+  duration_ms: 1.544063
+  type: 'test'
+  ...
+# Subtest: se preservan las reglas al copiar estructura trimestral, pero nunca los datos ni las faltas
+ok 274 - se preservan las reglas al copiar estructura trimestral, pero nunca los datos ni las faltas
+  ---
+  duration_ms: 5.747961
+  type: 'test'
+  ...
+# Subtest: recuperaciones y competencias usan la nota efectiva solo una vez
+ok 275 - recuperaciones y competencias usan la nota efectiva solo una vez
+  ---
+  duration_ms: 1.404998
+  type: 'test'
+  ...
+# Subtest: no se puede aplicar la penalización a una rúbrica ni a actividades sin conversión
+ok 276 - no se puede aplicar la penalización a una rúbrica ni a actividades sin conversión
+  ---
+  duration_ms: 1.071514
+  type: 'test'
+  ...
+# Subtest: modelo detecta un contador manipulado o entregas incoherentes
+ok 277 - modelo detecta un contador manipulado o entregas incoherentes
+  ---
+  duration_ms: 5.410863
+  type: 'test'
+  ...
+# Subtest: alumnos de otros grupos mantienen notas y desglose sin contaminación
+ok 278 - alumnos de otros grupos mantienen notas y desglose sin contaminación
+  ---
+  duration_ms: 0.855235
+  type: 'test'
+  ...
+# Subtest: interfaz incluye editor, casilla entregadas y preferencias sin alterar el planificador
+ok 279 - interfaz incluye editor, casilla entregadas y preferencias sin alterar el planificador
+  ---
+  duration_ms: 6.179549
+  type: 'test'
+  ...
+# Subtest: copia cifrada conserva la nota original, faltas y estado al restaurar
+ok 280 - copia cifrada conserva la nota original, faltas y estado al restaurar
+  ---
+  duration_ms: 462.162741
+  type: 'test'
+  ...
+# Subtest: no cambia notas ajenas cuando se desactiva la penalización de un examen
+ok 281 - no cambia notas ajenas cuando se desactiva la penalización de un examen
+  ---
+  duration_ms: 1.346912
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla mean
+ok 282 - cálculos optimizados conservan la regla mean
+  ---
+  duration_ms: 9.98645
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla weighted_mean
+ok 283 - cálculos optimizados conservan la regla weighted_mean
+  ---
+  duration_ms: 2.244039
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla highest
+ok 284 - cálculos optimizados conservan la regla highest
+  ---
+  duration_ms: 1.619546
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla best_n
+ok 285 - cálculos optimizados conservan la regla best_n
+  ---
+  duration_ms: 1.694316
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla last
+ok 286 - cálculos optimizados conservan la regla last
+  ---
+  duration_ms: 1.549652
+  type: 'test'
+  ...
+# Subtest: cálculos optimizados conservan la regla latest_if_highest
+ok 287 - cálculos optimizados conservan la regla latest_if_highest
+  ---
+  duration_ms: 1.364228
+  type: 'test'
+  ...
+# Subtest: recuperación mayor y sustitución ponderan solo una evidencia por actividad
+ok 288 - recuperación mayor y sustitución ponderan solo una evidencia por actividad
+  ---
+  duration_ms: 1.447991
+  type: 'test'
+  ...
+# Subtest: la última nota menor no elimina la media y una nota futura sin evaluar no se inventa
+ok 289 - la última nota menor no elimina la media y una nota futura sin evaluar no se inventa
+  ---
+  duration_ms: 2.484064
+  type: 'test'
+  ...
+# Subtest: la nota de un examen sobre cinco se penaliza una vez y el alumno puede recuperarla
+ok 290 - la nota de un examen sobre cinco se penaliza una vez y el alumno puede recuperarla
+  ---
+  duration_ms: 1.616391
+  type: 'test'
+  ...
+# Subtest: editar un cambio de hora a cancelación restaura hora de los exámenes vinculados
+ok 291 - editar un cambio de hora a cancelación restaura hora de los exámenes vinculados
+  ---
+  duration_ms: 2.104042
+  type: 'test'
+  ...
+# Subtest: mover una excepción entre fechas restaura la fecha original y actualiza la nueva
+ok 292 - mover una excepción entre fechas restaura la fecha original y actualiza la nueva
+  ---
+  duration_ms: 0.724742
+  type: 'test'
+  ...
+# Subtest: tipos heredados de Object.prototype no se aceptan como clases o eventos
+ok 293 - tipos heredados de Object.prototype no se aceptan como clases o eventos
+  ---
+  duration_ms: 0.890637
+  type: 'test'
+  ...
+# Subtest: una copia restaurada no puede contener excepciones ni planes duplicados
+ok 294 - una copia restaurada no puede contener excepciones ni planes duplicados
+  ---
+  duration_ms: 0.985157
+  type: 'test'
+  ...
+# Subtest: una copia restaurada rechaza un examen enlazado dos veces
+ok 295 - una copia restaurada rechaza un examen enlazado dos veces
+  ---
+  duration_ms: 0.604273
+  type: 'test'
+  ...
+# Subtest: Excel comprimido de 3 MB no puede expandir una hoja de 100 MB
+ok 296 - Excel comprimido de 3 MB no puede expandir una hoja de 100 MB
+  ---
+  duration_ms: 0.652666
+  type: 'test'
+  ...
+# Subtest: Excel limita sharedStrings comprimidos y rechaza DTD XML
+ok 297 - Excel limita sharedStrings comprimidos y rechaza DTD XML
+  ---
+  duration_ms: 0.704652
+  type: 'test'
+  ...
+# Subtest: Excel con miles de entradas XML pequeñas se rechaza sin procesarlas
+ok 298 - Excel con miles de entradas XML pequeñas se rechaza sin procesarlas
+  ---
+  duration_ms: 10.738842
+  type: 'test'
+  ...
+# Subtest: los redondeos positivos no alteran la precisión interna ni exceden dos decimales
+ok 299 - los redondeos positivos no alteran la precisión interna ni exceden dos decimales
+  ---
+  duration_ms: 15.259307
+  type: 'test'
+  ...
+# Subtest: acortar un curso con exámenes, tareas o planificaciones no invalida los datos y no modifica nada
+ok 300 - acortar un curso con exámenes, tareas o planificaciones no invalida los datos y no modifica nada
+  ---
+  duration_ms: 9.87192
+  type: 'test'
+  ...
+# Subtest: los días de vacaciones también impiden estrechar el curso sin perder los festivos
+ok 301 - los días de vacaciones también impiden estrechar el curso sin perder los festivos
+  ---
+  duration_ms: 2.608267
+  type: 'test'
+  ...
+# Subtest: trasladar pendiente busca la próxima clase del grupo, no el próximo lunes del mismo hueco
+ok 302 - trasladar pendiente busca la próxima clase del grupo, no el próximo lunes del mismo hueco
+  ---
+  duration_ms: 1.456254
+  type: 'test'
+  ...
+# Subtest: traslado respeta festivos, cancelaciones y sesiones consecutivas en el mismo día
+ok 303 - traslado respeta festivos, cancelaciones y sesiones consecutivas en el mismo día
+  ---
+  duration_ms: 1.516543
+  type: 'test'
+  ...
+# Subtest: sesiones dobles del mismo grupo permiten trasladar a la siguiente hora del mismo día
+ok 304 - sesiones dobles del mismo grupo permiten trasladar a la siguiente hora del mismo día
+  ---
+  duration_ms: 0.970946
+  type: 'test'
+  ...
+# Subtest: si la próxima sesión ya tiene planificación no se pierde ni altera el trabajo pendiente
+ok 305 - si la próxima sesión ya tiene planificación no se pierde ni altera el trabajo pendiente
+  ---
+  duration_ms: 1.343347
+  type: 'test'
+  ...
+# Subtest: las notas de un estudiante nunca se muestran consultando el grupo de otro
+ok 306 - las notas de un estudiante nunca se muestran consultando el grupo de otro
+  ---
+  duration_ms: 1.644502
+  type: 'test'
+  ...
+# Subtest: los valores numéricos también deben cumplir el máximo de dos decimales
+ok 307 - los valores numéricos también deben cumplir el máximo de dos decimales
+  ---
+  duration_ms: 1.326252
+  type: 'test'
+  ...
+# Subtest: las medias se recalculan al editar una nota; el índice de optimización no retiene datos antiguos
+ok 308 - las medias se recalculan al editar una nota; el índice de optimización no retiene datos antiguos
+  ---
+  duration_ms: 1.423906
+  type: 'test'
+  ...
+# Subtest: las clases de una asignatura manual se enlazan entre días sin mezclar asignaturas distintas
+ok 309 - las clases de una asignatura manual se enlazan entre días sin mezclar asignaturas distintas
+  ---
+  duration_ms: 2.3867
+  type: 'test'
+  ...
+# Subtest: los cambios excepcionales de hora se tienen en cuenta para determinar la siguiente clase
+ok 310 - los cambios excepcionales de hora se tienen en cuenta para determinar la siguiente clase
+  ---
+  duration_ms: 0.692174
+  type: 'test'
+  ...
+# Subtest: no se traslada el contenido de una clase ya marcada como impartida
+ok 311 - no se traslada el contenido de una clase ya marcada como impartida
+  ---
+  duration_ms: 0.91257
+  type: 'test'
+  ...
+# Subtest: un recorte válido mantiene íntegros el horario y las calificaciones
+ok 312 - un recorte válido mantiene íntegros el horario y las calificaciones
+  ---
+  duration_ms: 0.697962
+  type: 'test'
+  ...
+# Subtest: falta de notas: no hay medias ni porcentajes inventados
+ok 313 - falta de notas: no hay medias ni porcentajes inventados
+  ---
+  duration_ms: 1.329176
+  type: 'test'
+  ...
+# Subtest: aprobados sobre total del grupo; pendientes separados y no se consideran suspensos
+ok 314 - aprobados sobre total del grupo; pendientes separados y no se consideran suspensos
+  ---
+  duration_ms: 0.231533
+  type: 'test'
+  ...
+# Subtest: el umbral de aprobado usa precisión real, sin redondear 4,995 a 5
+ok 315 - el umbral de aprobado usa precisión real, sin redondear 4,995 a 5
+  ---
+  duration_ms: 0.176101
+  type: 'test'
+  ...
+# Subtest: media original sobre cinco sin conversión; escala y umbral correctos
+ok 316 - media original sobre cinco sin conversión; escala y umbral correctos
+  ---
+  duration_ms: 4.063059
+  type: 'test'
+  ...
+# Subtest: actividad convertida desde 0–5 usa nota sobre diez para estadística
+ok 317 - actividad convertida desde 0–5 usa nota sobre diez para estadística
+  ---
+  duration_ms: 1.557293
+  type: 'test'
+  ...
+# Subtest: faltas recuperables: penalización efectiva y casilla Entregadas recalculan estadística
+ok 318 - faltas recuperables: penalización efectiva y casilla Entregadas recalculan estadística
+  ---
+  duration_ms: 0.829888
+  type: 'test'
+  ...
+# Subtest: recuperación: medias de columnas respetan lo visible y la final no duplica evidencias
+ok 319 - recuperación: medias de columnas respetan lo visible y la final no duplica evidencias
+  ---
+  duration_ms: 1.246193
+  type: 'test'
+  ...
+# Subtest: las rúbricas forman medias /10 desde la nota calculada, sin guardar estadística
+ok 320 - las rúbricas forman medias /10 desde la nota calculada, sin guardar estadística
+  ---
+  duration_ms: 0.908153
+  type: 'test'
+  ...
+# Subtest: final trimestral y anual distinguen anulaciones, pesos y notas manuales
+ok 321 - final trimestral y anual distinguen anulaciones, pesos y notas manuales
+  ---
+  duration_ms: 2.469262
+  type: 'test'
+  ...
+# Subtest: estadísticas de categorías y competencias siguen las mismas reglas efectivas
+ok 322 - estadísticas de categorías y competencias siguen las mismas reglas efectivas
+  ---
+  duration_ms: 1.095771
+  type: 'test'
+  ...
+# Subtest: aislamiento por grupo, identificadores ajenos y consultas sin mutación
+ok 323 - aislamiento por grupo, identificadores ajenos y consultas sin mutación
+  ---
+  duration_ms: 2.868623
+  type: 'test'
+  ...
+# Subtest: la interfaz docente incluye información por columna, categorías, competencias y ambas finales
+ok 324 - la interfaz docente incluye información por columna, categorías, competencias y ambas finales
+  ---
+  duration_ms: 1.58253
+  type: 'test'
+  ...
+# Subtest: oráculo independiente: 3000 cuadernos aleatorios con escalas, faltas, recuperaciones y reglas
+ok 325 - oráculo independiente: 3000 cuadernos aleatorios con escalas, faltas, recuperaciones y reglas
+  ---
+  duration_ms: 1424.32465
+  type: 'test'
+  ...
+# Subtest: oráculo independiente: 1200 combinaciones de calificación final, recuperaciones y pesos
+ok 326 - oráculo independiente: 1200 combinaciones de calificación final, recuperaciones y pesos
+  ---
+  duration_ms: 237.936608
+  type: 'test'
+  ...
+# Subtest: invariancia por grupo: alterar la nota de uno no modifica resultados de los demás
+ok 327 - invariancia por grupo: alterar la nota de uno no modifica resultados de los demás
+  ---
+  duration_ms: 1.516032
+  type: 'test'
+  ...
+# Subtest: integridad: peso competencial inválido deja el cuaderno byte a byte inalterado
+ok 328 - integridad: peso competencial inválido deja el cuaderno byte a byte inalterado
+  ---
+  duration_ms: 5.460656
+  type: 'test'
+  ...
+# Subtest: integridad: configuración final inválida no crea un registro a medias
+ok 329 - integridad: configuración final inválida no crea un registro a medias
+  ---
+  duration_ms: 0.847523
+  type: 'test'
+  ...
+# Subtest: integridad: retirar categoría compartida vacía no altera los porcentajes de otro grupo
+ok 330 - integridad: retirar categoría compartida vacía no altera los porcentajes de otro grupo
+  ---
+  duration_ms: 3.793796
+  type: 'test'
+  ...
+# Subtest: integridad: un vínculo competencial bloquea el borrado global en lugar de desaparecer silenciosamente
+ok 331 - integridad: un vínculo competencial bloquea el borrado global en lugar de desaparecer silenciosamente
+  ---
+  duration_ms: 1.996112
+  type: 'test'
+  ...
+# Subtest: integridad: los perfiles por periodo nunca admiten cambiar el identificador de categoría
+ok 332 - integridad: los perfiles por periodo nunca admiten cambiar el identificador de categoría
+  ---
+  duration_ms: 0.986889
+  type: 'test'
+  ...
+# Subtest: integridad: editar nombre o peso no puede modificar el ID de categoría ni asignarle un propietario ajeno
+ok 333 - integridad: editar nombre o peso no puede modificar el ID de categoría ni asignarle un propietario ajeno
+  ---
+  duration_ms: 0.654048
+  type: 'test'
+  ...
+# Subtest: integridad: no se pueden copiar pesos desde un periodo que no existe
+ok 334 - integridad: no se pueden copiar pesos desde un periodo que no existe
+  ---
+  duration_ms: 0.640687
+  type: 'test'
+  ...
+# Subtest: integridad: un grupo no puede ocultar una categoría vinculada a sus competencias
+ok 335 - integridad: un grupo no puede ocultar una categoría vinculada a sus competencias
+  ---
+  duration_ms: 0.765852
+  type: 'test'
+  ...
+# Subtest: integridad: se puede retirar un vínculo antiguo de una categoría oculta sin alterar otras competencias
+ok 336 - integridad: se puede retirar un vínculo antiguo de una categoría oculta sin alterar otras competencias
+  ---
+  duration_ms: 1.273794
+  type: 'test'
+  ...
+# Subtest: integridad: no se puede ligar una competencia a categorías de otro grupo
+ok 337 - integridad: no se puede ligar una competencia a categorías de otro grupo
+  ---
+  duration_ms: 1.424166
+  type: 'test'
+  ...
+# Subtest: cambios administrativos o de aspecto no modifican ninguna calificación, rúbrica, actividad o sustitución manual
+ok 338 - cambios administrativos o de aspecto no modifican ninguna calificación, rúbrica, actividad o sustitución manual
+  ---
+  duration_ms: 12.246061
+  type: 'test'
+  ...
+# Subtest: ajustes de otras materias o evaluaciones no afectan notas ni ponderaciones del grupo original
+ok 339 - ajustes de otras materias o evaluaciones no afectan notas ni ponderaciones del grupo original
+  ---
+  duration_ms: 7.059551
+  type: 'test'
+  ...
+# Subtest: la copia de actividades a otros periodos no copia ninguna nota ni falta ni cambia las actividades previas
+ok 340 - la copia de actividades a otros periodos no copia ninguna nota ni falta ni cambia las actividades previas
+  ---
+  duration_ms: 5.284595
+  type: 'test'
+  ...
+# Subtest: repetir una nota numérica idéntica o vaciar una celda ya vacía no altera ninguna marca ni dato
+ok 341 - repetir una nota numérica idéntica o vaciar una celda ya vacía no altera ninguna marca ni dato
+  ---
+  duration_ms: 4.052814
+  type: 'test'
+  ...
+# Subtest: tareas y cursos académicos no cambian notas de ninguna clase
+ok 342 - tareas y cursos académicos no cambian notas de ninguna clase
+  ---
+  duration_ms: 1.141678
+  type: 'test'
+  ...
+# Subtest: guardado repetido de faltas y rúbricas sin cambios no modifica marcas ni historial
+ok 343 - guardado repetido de faltas y rúbricas sin cambios no modifica marcas ni historial
+  ---
+  duration_ms: 44.184111
+  type: 'test'
+  ...
+1..343
+# tests 343
+# suites 0
+# pass 343
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3521.563561

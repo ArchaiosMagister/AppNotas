@@ -1,0 +1,2191 @@
+{
+  "method": "NFKC, casefold, whitespace/punctuation and isolated printed page headers removed; text order preserved. Link rows compared exactly to official matrix or explicit 2026 list. Not an exhaustive visual or literal transcription certificate.",
+  "records": {
+    "fq2-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 2531,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1446,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2265,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 2813,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2067,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 2169,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1932,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 944,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 1946,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 1526,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 773,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "fq3-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 2531,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1446,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2265,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 2813,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2067,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 2169,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1932,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 944,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 1946,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 1526,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 773,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "fq4-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 2531,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1446,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2265,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 2813,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2067,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 2169,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1932,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 944,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 1946,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 1526,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 773,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CCEC"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "cg-2026": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1008,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 613,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 933,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1357,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 655,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 1126,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CCL",
+            "CP",
+            "STEM",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CCL",
+            "CP",
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "explicit-list",
+      "legacyCriterionMismatch": false
+    },
+    "fisica-2026": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 870,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 709,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 732,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 677,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1140,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 888,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "STEM",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "STEM",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "explicit-list",
+      "legacyCriterionMismatch": false
+    },
+    "fq1bach-2026": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1204,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1187,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 1252,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1181,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1332,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 1040,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "STEM",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "STEM",
+            "CD",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "STEM",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "explicit-list",
+      "legacyCriterionMismatch": false
+    },
+    "quimica-2026": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 854,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1034,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 932,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 944,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1093,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 1145,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "STEM",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CCL",
+            "STEM",
+            "CD",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "STEM",
+            "CCL",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "STEM",
+            "CD"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "STEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "explicit-list",
+      "legacyCriterionMismatch": false
+    },
+    "cg-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1811,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1398,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 1767,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1238,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1572,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 985,
+          "match": true
+        }
+      ],
+      "links": [],
+      "connectionMethod": "explicit-prose; retained from R0.5, not a normative matrix",
+      "legacyCriterionMismatch": false
+    },
+    "fq1bach-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1663,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1440,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 1554,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1525,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1410,
+          "match": true
+        }
+      ],
+      "links": [],
+      "connectionMethod": "explicit-prose; retained from R0.5, not a normative matrix",
+      "legacyCriterionMismatch": false
+    },
+    "fisica-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1978,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1164,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 1119,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1555,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1204,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 1320,
+          "match": true
+        }
+      ],
+      "links": [],
+      "connectionMethod": "explicit-prose; retained from R0.5, not a normative matrix",
+      "legacyCriterionMismatch": false
+    },
+    "quimica-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 1233,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1249,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 708,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 1106,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1293,
+          "match": true
+        }
+      ],
+      "links": [],
+      "connectionMethod": "explicit-prose; retained from R0.5, not a normative matrix",
+      "legacyCriterionMismatch": false
+    },
+    "experimental-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 978,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 861,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 418,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 782,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 1309,
+          "match": true
+        }
+      ],
+      "links": [],
+      "connectionMethod": "explicit-prose; retained from R0.5, not a normative matrix",
+      "legacyCriterionMismatch": false
+    },
+    "bio1-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3377,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2779,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3583,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1632,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2497,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "bio3-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3377,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2779,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3583,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1632,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2497,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "bio4-2022": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3377,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2779,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3583,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 1632,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2497,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CMCT",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CMCT"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CMCT",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CMCT",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CMCT",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": true
+    },
+    "bio1-2024": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3379,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2434,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3318,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 887,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2498,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CTEM",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CTEM"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CTEM",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "bio3-2024": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3379,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2434,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3318,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 887,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2498,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CTEM",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CTEM"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CTEM",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    },
+    "bio4-2024": {
+      "descriptions": [
+        {
+          "ce": 1,
+          "charactersNormalized": 3379,
+          "match": true
+        },
+        {
+          "ce": 2,
+          "charactersNormalized": 1600,
+          "match": true
+        },
+        {
+          "ce": 3,
+          "charactersNormalized": 2422,
+          "match": true
+        },
+        {
+          "ce": 4,
+          "charactersNormalized": 3107,
+          "match": true
+        },
+        {
+          "ce": 5,
+          "charactersNormalized": 2434,
+          "match": true
+        },
+        {
+          "ce": 6,
+          "charactersNormalized": 3318,
+          "match": true
+        },
+        {
+          "ce": 7,
+          "charactersNormalized": 887,
+          "match": true
+        },
+        {
+          "ce": 8,
+          "charactersNormalized": 1487,
+          "match": true
+        },
+        {
+          "ce": 9,
+          "charactersNormalized": 2218,
+          "match": true
+        },
+        {
+          "ce": 10,
+          "charactersNormalized": 2498,
+          "match": true
+        },
+        {
+          "ce": 11,
+          "charactersNormalized": 1474,
+          "match": true
+        }
+      ],
+      "links": [
+        {
+          "ce": 1,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CD",
+            "CPSAA"
+          ],
+          "match": true
+        },
+        {
+          "ce": 2,
+          "claves": [
+            "CTEM",
+            "CD",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 3,
+          "claves": [
+            "CCL",
+            "CP",
+            "CTEM"
+          ],
+          "match": true
+        },
+        {
+          "ce": 4,
+          "claves": [
+            "CTEM",
+            "CC",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 5,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 6,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 7,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 8,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 9,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE",
+            "CCEC"
+          ],
+          "match": true
+        },
+        {
+          "ce": 10,
+          "claves": [
+            "CTEM",
+            "CPSAA",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        },
+        {
+          "ce": 11,
+          "claves": [
+            "CCL",
+            "CTEM",
+            "CC",
+            "CE"
+          ],
+          "match": true
+        }
+      ],
+      "connectionMethod": "matrix",
+      "legacyCriterionMismatch": false
+    }
+  },
+  "files": {
+    "fq-eso-2022.pdf": {
+      "sha256": "f8b1041f481363f4cb4e69ad1b6b5f73e4a4eb0b7b25df43220aa11c5d95fafc",
+      "pages": 62,
+      "linkMethod": "matrix",
+      "matrixPages": [
+        30,
+        31
+      ]
+    },
+    "cg-2026.pdf": {
+      "sha256": "5554fe30fc76b9971a8e517daa5a110c775a74a38ed3345f13244e5ca267bf0e",
+      "pages": 9,
+      "linkMethod": "explicit-list",
+      "matrixPages": []
+    },
+    "fisica-2026.pdf": {
+      "sha256": "511845c3cce0d796e2d2e1737433c2a964da6dde8e11eac17234fef8180ce0ac",
+      "pages": 9,
+      "linkMethod": "explicit-list",
+      "matrixPages": []
+    },
+    "fq1bach-2026.pdf": {
+      "sha256": "4de0e6539588b8ace1c403b95e68511ae476cd3bbb386944dd9e076f2c5d8ec6",
+      "pages": 9,
+      "linkMethod": "explicit-list",
+      "matrixPages": []
+    },
+    "quimica-2026.pdf": {
+      "sha256": "5d0cb62e0798fa35abcb329851a6bc85efd3693a7e2f797f81b14152196542c2",
+      "pages": 11,
+      "linkMethod": "explicit-list",
+      "matrixPages": []
+    },
+    "cg-2022.pdf": {
+      "sha256": "8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588",
+      "pages": 12,
+      "linkMethod": null,
+      "matrixPages": []
+    },
+    "fq1bach-2022.pdf": {
+      "sha256": "ebb542a004085fe4889f9279204c8891d71c94b0abeca325464be4ef88a16d1a",
+      "pages": 9,
+      "linkMethod": null,
+      "matrixPages": []
+    },
+    "fisica-2022.pdf": {
+      "sha256": "a3b56e2d2b25bb8c606df580d47202dde2fd93b8a9bea6490a4eca1eb8ae5ea6",
+      "pages": 8,
+      "linkMethod": null,
+      "matrixPages": []
+    },
+    "quimica-2022.pdf": {
+      "sha256": "b283139b2cf8f2e2f7083f6d3857147cb4e1f0b94599c91c601f7850ca1ea7b8",
+      "pages": 7,
+      "linkMethod": null,
+      "matrixPages": []
+    },
+    "experimental-2022.pdf": {
+      "sha256": "c34b3233c9de0229eda06beb5faaa18d392a60a49350d536412b4407f1d24ca6",
+      "pages": 7,
+      "linkMethod": null,
+      "matrixPages": []
+    },
+    "bio-2022.pdf": {
+      "sha256": "d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14",
+      "pages": 33,
+      "linkMethod": "matrix",
+      "matrixPages": [
+        14,
+        15
+      ]
+    },
+    "bio-2024.pdf": {
+      "sha256": "dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3",
+      "pages": 43,
+      "linkMethod": "matrix",
+      "matrixPages": [
+        19,
+        20
+      ]
+    }
+  },
+  "totals": {
+    "records": 18,
+    "descriptionsMatched": 150,
+    "distinctDescriptionRows": 84,
+    "matrixOrListEntriesMatched": 123,
+    "distinctMatrixOrListRows": 57,
+    "explicitProseEntriesNotRecheckedAutomatically": 27
+  }
+}

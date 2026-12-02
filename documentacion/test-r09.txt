@@ -1,0 +1,382 @@
+TAP version 13
+# Subtest: Copia cifrada propia, autenticación, manipulación y compatibilidad R05
+ok 1 - Copia cifrada propia, autenticación, manipulación y compatibilidad R05
+  ---
+  duration_ms: 992.776563
+  type: 'test'
+  ...
+# Subtest: Compartir no activa categorías deshabilitadas ni modifica pesos de ningún grupo
+ok 2 - Compartir no activa categorías deshabilitadas ni modifica pesos de ningún grupo
+  ---
+  duration_ms: 2.230828
+  type: 'test'
+  ...
+# Subtest: Réplica de configuración final e Ítaca por criterio, sin notas individuales
+ok 3 - Réplica de configuración final e Ítaca por criterio, sin notas individuales
+  ---
+  duration_ms: 2.937234
+  type: 'test'
+  ...
+# Subtest: Clases paralelas sin coincidencias falsas ni procedencias duplicadas
+ok 4 - Clases paralelas sin coincidencias falsas ni procedencias duplicadas
+  ---
+  duration_ms: 2.777277
+  type: 'test'
+  ...
+# Subtest: Diagnóstico y service worker comparten inventario de recursos
+ok 5 - Diagnóstico y service worker comparten inventario de recursos
+  ---
+  duration_ms: 3.543249
+  type: 'test'
+  ...
+# Subtest: Una CE propia no se convierte en media oficial si el catálogo existe pero no tiene vínculos
+ok 6 - Una CE propia no se convierte en media oficial si el catálogo existe pero no tiene vínculos
+  ---
+  duration_ms: 8.449213
+  type: 'test'
+  ...
+# Subtest: Excluir CE de otra versión y propias de la media oficial; preservar notas
+ok 7 - Excluir CE de otra versión y propias de la media oficial; preservar notas
+  ---
+  duration_ms: 2.380901
+  type: 'test'
+  ...
+# Subtest: Ámbito PDC: media de competencias propias, sin inventar currículo oficial
+ok 8 - Ámbito PDC: media de competencias propias, sin inventar currículo oficial
+  ---
+  duration_ms: 2.511444
+  type: 'test'
+  ...
+# Subtest: Copiar una categoría local conserva color y regla de N mejores sin compartir el objeto
+ok 9 - Copiar una categoría local conserva color y regla de N mejores sin compartir el objeto
+  ---
+  duration_ms: 5.413525
+  type: 'test'
+  ...
+# Subtest: La tabla, el modo alumno y la comparativa emplean una política común de media
+ok 10 - La tabla, el modo alumno y la comparativa emplean una política común de media
+  ---
+  duration_ms: 2.661636
+  type: 'test'
+  ...
+# Subtest: Service worker: precarga, acceso offline a currículos y aislamiento de cachés de Clásicas
+ok 11 - Service worker: precarga, acceso offline a currículos y aislamiento de cachés de Clásicas
+  ---
+  duration_ms: 30.754839
+  type: 'test'
+  ...
+# Subtest: Los ámbitos permiten consulta estructurada de los componentes de FQ y Biología, pero no los convierten en catálogo evaluable
+ok 12 - Los ámbitos permiten consulta estructurada de los componentes de FQ y Biología, pero no los convierten en catálogo evaluable
+  ---
+  duration_ms: 0.690761
+  type: 'test'
+  ...
+# Subtest: Consulta curricular sin grupo: la versión no se reinicia en cada render
+ok 13 - Consulta curricular sin grupo: la versión no se reinicia en cada render
+  ---
+  duration_ms: 1.722116
+  type: 'test'
+  ...
+# Subtest: Año académico: validar consecutividad sin romper abreviaturas históricas
+ok 14 - Año académico: validar consecutividad sin romper abreviaturas históricas
+  ---
+  duration_ms: 1.920419
+  type: 'test'
+  ...
+# Subtest: Traslado bloqueado sin aceptación; conservar origen y copiar solo CE vigentes y propias
+ok 15 - Traslado bloqueado sin aceptación; conservar origen y copiar solo CE vigentes y propias
+  ---
+  duration_ms: 16.445198
+  type: 'test'
+  ...
+# Subtest: No exigir aceptación si no se trasladan competencias
+ok 16 - No exigir aceptación si no se trasladan competencias
+  ---
+  duration_ms: 3.339398
+  type: 'test'
+  ...
+# Subtest: Editar curso no invalida una CE oficial existente; un cambio de nombre sí se permite
+ok 17 - Editar curso no invalida una CE oficial existente; un cambio de nombre sí se permite
+  ---
+  duration_ms: 1.575569
+  type: 'test'
+  ...
+# Subtest: Vista previa CSV no genera IDs ni modifica el cuaderno y respeta homónimos de grupos distintos
+ok 18 - Vista previa CSV no genera IDs ni modifica el cuaderno y respeta homónimos de grupos distintos
+  ---
+  duration_ms: 2.663319
+  type: 'test'
+  ...
+# Subtest: Vista previa rechaza duplicados con espacios, coma y Unicode equivalentes; operación atómica
+ok 19 - Vista previa rechaza duplicados con espacios, coma y Unicode equivalentes; operación atómica
+  ---
+  duration_ms: 3.433177
+  type: 'test'
+  ...
+# Subtest: La vista previa se invalida si la clase es sustituida o modificada tras la confirmación
+ok 20 - La vista previa se invalida si la clase es sustituida o modificada tras la confirmación
+  ---
+  duration_ms: 1.099145
+  type: 'test'
+  ...
+# Subtest: La vista de curso distingue medias oficiales y propias incluso sin notas
+ok 21 - La vista de curso distingue medias oficiales y propias incluso sin notas
+  ---
+  duration_ms: 2.114086
+  type: 'test'
+  ...
+# Subtest: Trazabilidad de las 27 filas en prosa: cada clave conserva pasaje y páginas, incluidas relaciones comunes
+ok 22 - Trazabilidad de las 27 filas en prosa: cada clave conserva pasaje y páginas, incluidas relaciones comunes
+  ---
+  duration_ms: 1.436524
+  type: 'test'
+  ...
+# Subtest: No crear vínculos oficiales ajenos, futuros, inexistentes o sin grupo
+ok 23 - No crear vínculos oficiales ajenos, futuros, inexistentes o sin grupo
+  ---
+  duration_ms: 8.855595
+  type: 'test'
+  ...
+# Subtest: Preservar CE históricas y rechazar un nuevo peso fuera de vigencia
+ok 24 - Preservar CE históricas y rechazar un nuevo peso fuera de vigencia
+  ---
+  duration_ms: 4.243425
+  type: 'test'
+  ...
+# Subtest: Reclasificación incompatible bloqueada sin perder vínculos
+ok 25 - Reclasificación incompatible bloqueada sin perder vínculos
+  ---
+  duration_ms: 2.83029
+  type: 'test'
+  ...
+# Subtest: Réplica de configuración histórica inválida cancela todos los destinos
+ok 26 - Réplica de configuración histórica inválida cancela todos los destinos
+  ---
+  duration_ms: 1.916954
+  type: 'test'
+  ...
+# Subtest: Los grupos siguen accesibles y las operaciones se pliegan de manera independiente
+ok 27 - Los grupos siguen accesibles y las operaciones se pliegan de manera independiente
+  ---
+  duration_ms: 0.62237
+  type: 'test'
+  ...
+# Subtest: Integridad fq2-2022
+ok 28 - Integridad fq2-2022
+  ---
+  duration_ms: 1.705552
+  type: 'test'
+  ...
+# Subtest: Integridad fq3-2022
+ok 29 - Integridad fq3-2022
+  ---
+  duration_ms: 0.321956
+  type: 'test'
+  ...
+# Subtest: Integridad fq4-2022
+ok 30 - Integridad fq4-2022
+  ---
+  duration_ms: 0.159677
+  type: 'test'
+  ...
+# Subtest: Integridad cg-2026
+ok 31 - Integridad cg-2026
+  ---
+  duration_ms: 0.207947
+  type: 'test'
+  ...
+# Subtest: Integridad fisica-2026
+ok 32 - Integridad fisica-2026
+  ---
+  duration_ms: 0.269949
+  type: 'test'
+  ...
+# Subtest: Integridad fq1bach-2026
+ok 33 - Integridad fq1bach-2026
+  ---
+  duration_ms: 0.312192
+  type: 'test'
+  ...
+# Subtest: Integridad quimica-2026
+ok 34 - Integridad quimica-2026
+  ---
+  duration_ms: 0.311481
+  type: 'test'
+  ...
+# Subtest: Integridad cg-2022
+ok 35 - Integridad cg-2022
+  ---
+  duration_ms: 0.360273
+  type: 'test'
+  ...
+# Subtest: Integridad fq1bach-2022
+ok 36 - Integridad fq1bach-2022
+  ---
+  duration_ms: 0.889005
+  type: 'test'
+  ...
+# Subtest: Integridad fisica-2022
+ok 37 - Integridad fisica-2022
+  ---
+  duration_ms: 0.635921
+  type: 'test'
+  ...
+# Subtest: Integridad quimica-2022
+ok 38 - Integridad quimica-2022
+  ---
+  duration_ms: 0.465889
+  type: 'test'
+  ...
+# Subtest: Integridad experimental-2022
+ok 39 - Integridad experimental-2022
+  ---
+  duration_ms: 0.215719
+  type: 'test'
+  ...
+# Subtest: Integridad bio1-2022
+ok 40 - Integridad bio1-2022
+  ---
+  duration_ms: 0.877588
+  type: 'test'
+  ...
+# Subtest: Integridad bio3-2022
+ok 41 - Integridad bio3-2022
+  ---
+  duration_ms: 0.603732
+  type: 'test'
+  ...
+# Subtest: Integridad bio4-2022
+ok 42 - Integridad bio4-2022
+  ---
+  duration_ms: 0.449114
+  type: 'test'
+  ...
+# Subtest: Integridad bio1-2024
+ok 43 - Integridad bio1-2024
+  ---
+  duration_ms: 0.530544
+  type: 'test'
+  ...
+# Subtest: Integridad bio3-2024
+ok 44 - Integridad bio3-2024
+  ---
+  duration_ms: 0.445369
+  type: 'test'
+  ...
+# Subtest: Integridad bio4-2024
+ok 45 - Integridad bio4-2024
+  ---
+  duration_ms: 0.558246
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 1.º
+ok 46 - Vigencia Biología y Geología 1.º
+  ---
+  duration_ms: 0.979128
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 2.º
+ok 47 - Vigencia Física y Química 2.º
+  ---
+  duration_ms: 0.202149
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 3.º
+ok 48 - Vigencia Física y Química 3.º
+  ---
+  duration_ms: 0.147138
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 3.º
+ok 49 - Vigencia Biología y Geología 3.º
+  ---
+  duration_ms: 0.077795
+  type: 'test'
+  ...
+# Subtest: Vigencia Ámbito Científico 3.º
+ok 50 - Vigencia Ámbito Científico 3.º
+  ---
+  duration_ms: 0.180637
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 4.º
+ok 51 - Vigencia Física y Química 4.º
+  ---
+  duration_ms: 0.073359
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 4.º
+ok 52 - Vigencia Biología y Geología 4.º
+  ---
+  duration_ms: 0.063954
+  type: 'test'
+  ...
+# Subtest: Vigencia Ámbito Científico 4.º
+ok 53 - Vigencia Ámbito Científico 4.º
+  ---
+  duration_ms: 0.088351
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química I
+ok 54 - Vigencia Física y Química I
+  ---
+  duration_ms: 0.069733
+  type: 'test'
+  ...
+# Subtest: Vigencia Física
+ok 55 - Vigencia Física
+  ---
+  duration_ms: 0.102532
+  type: 'test'
+  ...
+# Subtest: Vigencia Química
+ok 56 - Vigencia Química
+  ---
+  duration_ms: 0.064606
+  type: 'test'
+  ...
+# Subtest: Vigencia Ciencias Generales
+ok 57 - Vigencia Ciencias Generales
+  ---
+  duration_ms: 0.16877
+  type: 'test'
+  ...
+# Subtest: Vigencia El Trabajo Experimental en Física y Química
+ok 58 - Vigencia El Trabajo Experimental en Física y Química
+  ---
+  duration_ms: 0.085507
+  type: 'test'
+  ...
+# Subtest: Versión futura e inválida no evaluables
+ok 59 - Versión futura e inválida no evaluables
+  ---
+  duration_ms: 0.208399
+  type: 'test'
+  ...
+# Subtest: Normalizar CMCT y CTEM a STEM
+ok 60 - Normalizar CMCT y CTEM a STEM
+  ---
+  duration_ms: 0.675849
+  type: 'test'
+  ...
+# Subtest: Creación, copia, notas y comparativa real
+ok 61 - Creación, copia, notas y comparativa real
+  ---
+  duration_ms: 17.903464
+  type: 'test'
+  ...
+# Subtest: PWA y archivos sin conexión
+ok 62 - PWA y archivos sin conexión
+  ---
+  duration_ms: 0.869416
+  type: 'test'
+  ...
+1..62
+# tests 62
+# suites 0
+# pass 62
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1129.968606

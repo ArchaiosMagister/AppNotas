@@ -1,0 +1,71 @@
+"""Verify the cited PDF page(s) of every CE heading, description, criterion and saber.
+Normalized text contrast; not a full literal or visual certification. ESO cross-page
+cells are reconstructed only within their original column. No changes without --annotate.
+"""
+import argparse, fitz, json, pathlib, re, unicodedata, collections, hashlib
+ROOT=pathlib.Path(__file__).resolve().parents[2]; P=ROOT/'dist-fq';
+M={0x69:'á',0x70:'é',0x74:'í',0x79:'ó',0x7e:'ú',0x78:'ñ',0x81:'ü',0xcb:'Í',0xc8:'Á',0xcf:'Ó',0x9e:'º',0xb3:'“',0xb4:'”',0xa2:'¿',0x87:'•',0x20:' ',0x358:'.',0x3ef:'3',0x3f3:'7'}
+ENCODED={'cg-2022','fisica-2022','quimica-2022'}
+def dec(s):return ''.join(M.get(ord(c),chr(ord(c)+29) if 3<=ord(c)<=97 else c) for c in s)
+def norm(s):return re.sub(r'[\W_]+','',unicodedata.normalize('NFKC',s or '').casefold())
+def pagetext(p,enc):
+ lines=[]
+ for b in sorted(p.get_text('dict')['blocks'],key=lambda x:(x['bbox'][1],x['bbox'][0])):
+  if 'lines' not in b:continue
+  for l in b['lines']:
+   t=''.join(dec(s['text']) if enc and (s['font'].startswith('Arial') or s['font'].startswith('Calibri') and '\x03' in s['text']) else s['text'] for s in l['spans']).strip()
+   if not t or re.match(r'^(?:N[uú]m\.\s*\d+|CVE:|https://dogv|\d+ / \d+|(?:3[12]|4[234])\d{3}$)',t):continue
+   lines.append(t)
+ return '\n'.join(lines)
+def get_data(p):
+ s=p.read_text();return json.loads(s[s.index('({')+1:s.rindex(');')])
+def set_data(p,d):
+ s=p.read_text();a=s.index('({')+1;b=s.rindex(');');p.write_text(s[:a]+json.dumps(d,ensure_ascii=False,separators=(',',':'))+s[b:])
+parser=argparse.ArgumentParser();parser.add_argument('--annotate',action='store_true');args=parser.parse_args()
+paths=[P/'src/curriculum-data.js',P/'src/pdc-math-data.js'];datasets=[get_data(p) for p in paths];data={k:v for d in datasets for k,v in d.items()};cache={};report={'method':'Normalized textual contrast within the cited page, adjacent pages, and same-column continuation for tables. Math references are not evaluable PDC curricula. Not a complete literal/visual certificate.','records':{},'files':{}}
+for k,v in data.items():
+ name=v['fuente_pdf'].removeprefix('./')
+ if name not in cache:
+  doc=fitz.open(P/name);pages=[];tables=[]
+  for i,p in enumerate(doc):
+   t=norm(pagetext(p,k in ENCODED));ts=[t];tt=[]
+   if name.endswith(('fq-eso-2022.pdf','bio-2022.pdf','bio-2024.pdf','matematicas-2022.pdf','matematicas-2024.pdf')) and i>=9:
+    for table in p.find_tables().tables:
+     tab=table.extract();tt.append(tab);ts.extend(norm(x) for r in tab for x in r if x);ts.extend(''.join(norm(r[j]) for r in tab if j<len(r)) for j in range(max(map(len,tab),default=0)))
+   pages.append(ts);tables.append(tt)
+  cache[name]=(pages,tables);report['files'][name]={'sha256':hashlib.sha256((P/name).read_bytes()).hexdigest(),'pages':len(doc)}
+ pages,tables=cache[name];counts=collections.Counter();spans=[];fail=[]
+ rows=[('ce',x,'enunciado') for x in v['competencias']]+[('cr',x,'texto') for x in v['criterios']]+[('sb',x,'texto') for b in v['saberes'] for x in b.get('items',[])+[i for sub in b.get('subbloques',[]) for i in sub['items']]]
+ for kind,x,field in rows:
+  t=norm(x[field]);i=x['page']-1;counts[kind]+=1;end=None;method=None
+  if any(t in a for a in pages[i]):end=i;method='page'
+  elif i+1<len(pages) and t in pages[i][0]+pages[i+1][0]:end=i+1;method='adjacent prose pages'
+  elif i+1<len(pages) and kind=='cr' and tables[i] and tables[i+1]:
+   # Only matching the last row in the same column to the first continuation row.
+   first=tables[i][-1][-1];second=tables[i+1][0][0]
+   if len(first)==len(second):
+    for j,(a,b) in enumerate(zip(first,second)):
+     if a and b and not re.match(r'^\s*\d+\.\d+',b) and t in norm(a)+norm(b):end=i+1;method=f'continuation column {j+1}';break
+  if end is None:fail.append({'kind':kind,'page':i+1,'text':x[field][:200]});continue
+  counts['matched']+=1
+  if end>i:
+   spans.append({'kind':kind,'page':i+1,'endPage':end+1,'method':method,'code':x.get('codigo',x.get('id')),'text':x[field][:150]})
+   if args.annotate:x['endPage']=end+1
+   elif x.get('endPage')!=end+1:fail.append({'kind':kind,'page':i+1,'missingEndPage':end+1,'text':x[field][:150]})
+ for ce in v['competencias']:
+  counts['desc']+=1;heading=norm(ce['enunciado']);desc=norm(ce['descripcion']);start=ce['page']-1;end=None
+  for j in range(start,min(start+8,len(pages))):
+   full=''.join(p[0] for p in pages[start:j+1]);pos=full.find(heading)
+   if pos>=0 and full.find(desc,pos+len(heading))>=0:end=j;break
+  if end is None:fail.append({'kind':'desc','page':start+1,'ce':ce['id']});continue
+  counts['descMatched']+=1
+  if args.annotate:ce['descriptionEndPage']=end+1
+  elif ce.get('descriptionEndPage')!=end+1:fail.append({'kind':'desc','page':start+1,'ce':ce['id'],'expectedEnd':end+1})
+ report['records'][k]={'counts':dict(counts),'spans':spans,'fail':fail};print(k,dict(counts),'fail',len(fail))
+report['totals']=dict(sum((collections.Counter(x['counts']) for x in report['records'].values()),collections.Counter()))
+report['totals']['fail']=sum(len(x['fail']) for x in report['records'].values());report['totals']['spanningEntries']=sum(len(x['spans']) for x in report['records'].values())
+(ROOT/'documentacion/audit-pages-r11.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+print(report['totals'])
+if report['totals']['fail']:raise SystemExit('Page audit failed; no data written')
+if args.annotate:
+ for p,d in zip(paths,datasets):set_data(p,d)

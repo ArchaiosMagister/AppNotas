@@ -1,0 +1,182 @@
+{
+  "fq2-2022": {
+    "ce": 11,
+    "criteria": 41,
+    "saberes": 68,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "fq3-2022": {
+    "ce": 11,
+    "criteria": 49,
+    "saberes": 33,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "fq4-2022": {
+    "ce": 11,
+    "criteria": 56,
+    "saberes": 47,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "cg-2026": {
+    "ce": 6,
+    "criteria": 15,
+    "saberes": 31,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "fisica-2026": {
+    "ce": 6,
+    "criteria": 15,
+    "saberes": 20,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "fq1bach-2026": {
+    "ce": 6,
+    "criteria": 17,
+    "saberes": 19,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "quimica-2026": {
+    "ce": 6,
+    "criteria": 19,
+    "saberes": 44,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "cg-2022": {
+    "ce": 6,
+    "criteria": 21,
+    "saberes": 33,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "explicit-prose"
+  },
+  "fq1bach-2022": {
+    "ce": 5,
+    "criteria": 20,
+    "saberes": 33,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "explicit-prose"
+  },
+  "fisica-2022": {
+    "ce": 6,
+    "criteria": 19,
+    "saberes": 51,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "explicit-prose"
+  },
+  "quimica-2022": {
+    "ce": 5,
+    "criteria": 18,
+    "saberes": 50,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "explicit-prose"
+  },
+  "experimental-2022": {
+    "ce": 5,
+    "criteria": 23,
+    "saberes": 24,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "explicit-prose"
+  },
+  "bio1-2022": {
+    "ce": 11,
+    "criteria": 44,
+    "saberes": 41,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "bio3-2022": {
+    "ce": 11,
+    "criteria": 43,
+    "saberes": 31,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "bio4-2022": {
+    "ce": 11,
+    "criteria": 36,
+    "saberes": 51,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "consultation-only",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "bio1-2024": {
+    "ce": 11,
+    "criteria": 38,
+    "saberes": 34,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "bio3-2024": {
+    "ce": 11,
+    "criteria": 40,
+    "saberes": 31,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  },
+  "bio4-2024": {
+    "ce": 11,
+    "criteria": 40,
+    "saberes": 51,
+    "ce_not_matched": [],
+    "criteria_not_matched": [],
+    "saberes_not_matched": [],
+    "evaluationReview": "source-checked",
+    "connectionBasis": "official-matrix-or-list"
+  }
+}

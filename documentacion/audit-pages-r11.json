@@ -1,0 +1,541 @@
+{
+  "method": "Normalized textual contrast within the cited page, adjacent pages, and same-column continuation for tables. Math references are not evaluable PDC curricula. Not a complete literal/visual certificate.",
+  "records": {
+    "fq2-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 120,
+        "cr": 41,
+        "sb": 68,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "fq3-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 93,
+        "cr": 49,
+        "sb": 33,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 46,
+          "endPage": 47,
+          "method": "adjacent prose pages",
+          "code": null,
+          "text": "Describir las consecuencias de la introducción de nuevas técnicas en la descomposición de compuestos y análisis de sustancias para el desarrollo de la"
+        }
+      ],
+      "fail": []
+    },
+    "fq4-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 114,
+        "cr": 56,
+        "sb": 47,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "cg-2026": {
+      "counts": {
+        "ce": 6,
+        "matched": 52,
+        "cr": 15,
+        "sb": 31,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [],
+      "fail": []
+    },
+    "fisica-2026": {
+      "counts": {
+        "ce": 6,
+        "matched": 41,
+        "cr": 15,
+        "sb": 20,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [],
+      "fail": []
+    },
+    "fq1bach-2026": {
+      "counts": {
+        "ce": 6,
+        "matched": 42,
+        "cr": 17,
+        "sb": 19,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [
+        {
+          "kind": "ce",
+          "page": 5,
+          "endPage": 6,
+          "method": "adjacent prose pages",
+          "code": 6,
+          "text": "Participar de forma activa en la construcción colectiva y evolutiva del conocimiento científico, en su entorno cotidiano y cercano, para convertirse e"
+        },
+        {
+          "kind": "cr",
+          "page": 6,
+          "endPage": 7,
+          "method": "adjacent prose pages",
+          "code": "2.3",
+          "text": "Integrar las leyes y teorías científicas conocidas en el desarrollo del procedimiento de la validación de las hipótesis formuladas, aplicando relacion"
+        }
+      ],
+      "fail": []
+    },
+    "quimica-2026": {
+      "counts": {
+        "ce": 6,
+        "matched": 69,
+        "cr": 19,
+        "sb": 44,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 6,
+          "endPage": 7,
+          "method": "adjacent prose pages",
+          "code": "1.3",
+          "text": "Reconocer la naturaleza experimental e interdisciplinar de la química y su influencia en la investigación científica y en los ámbitos económico y labo"
+        }
+      ],
+      "fail": []
+    },
+    "cg-2022": {
+      "counts": {
+        "ce": 6,
+        "matched": 60,
+        "cr": 21,
+        "sb": 33,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [
+        {
+          "kind": "sb",
+          "page": 7,
+          "endPage": 8,
+          "method": "adjacent prose pages",
+          "code": "3.6.1",
+          "text": "Metodologías propias de la investigación científica para la identificación y formulación de cuestiones, la elaboración de hipótesis y la comprobación "
+        }
+      ],
+      "fail": []
+    },
+    "fq1bach-2022": {
+      "counts": {
+        "ce": 5,
+        "matched": 58,
+        "cr": 20,
+        "sb": 33,
+        "desc": 5,
+        "descMatched": 5
+      },
+      "spans": [],
+      "fail": []
+    },
+    "fisica-2022": {
+      "counts": {
+        "ce": 6,
+        "matched": 76,
+        "cr": 19,
+        "sb": 51,
+        "desc": 6,
+        "descMatched": 6
+      },
+      "spans": [],
+      "fail": []
+    },
+    "quimica-2022": {
+      "counts": {
+        "ce": 5,
+        "matched": 73,
+        "cr": 18,
+        "sb": 50,
+        "desc": 5,
+        "descMatched": 5
+      },
+      "spans": [],
+      "fail": []
+    },
+    "experimental-2022": {
+      "counts": {
+        "ce": 5,
+        "matched": 52,
+        "cr": 23,
+        "sb": 24,
+        "desc": 5,
+        "descMatched": 5
+      },
+      "spans": [],
+      "fail": []
+    },
+    "bio1-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 96,
+        "cr": 44,
+        "sb": 41,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 25,
+          "endPage": 26,
+          "method": "continuation column 1",
+          "code": "4.1",
+          "text": "Aportar ejemplos de utilización positiva y negativa del conocimiento científico"
+        },
+        {
+          "kind": "cr",
+          "page": 27,
+          "endPage": 28,
+          "method": "continuation column 1",
+          "code": "8.5",
+          "text": "Valorar la importancia de los principios geológicos básicos y los procedimientos más elementales y usuales de la Geología para la construcción del con"
+        }
+      ],
+      "fail": []
+    },
+    "bio3-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 85,
+        "cr": 43,
+        "sb": 31,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 25,
+          "endPage": 26,
+          "method": "continuation column 2",
+          "code": "4.1",
+          "text": "Argumentar el valor el trabajo de las mujeres científicas y de las distintas culturas a la ciencia"
+        },
+        {
+          "kind": "cr",
+          "page": 27,
+          "endPage": 28,
+          "method": "continuation column 2",
+          "code": "8.5",
+          "text": "Interpretar los ciclos de materia y los flujos de la energía para valorar la importancia en la dinámica terrestre y para los seres vivos"
+        }
+      ],
+      "fail": []
+    },
+    "bio4-2022": {
+      "counts": {
+        "ce": 11,
+        "matched": 98,
+        "cr": 36,
+        "sb": 51,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "bio1-2024": {
+      "counts": {
+        "ce": 11,
+        "matched": 83,
+        "cr": 38,
+        "sb": 34,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "bio3-2024": {
+      "counts": {
+        "ce": 11,
+        "matched": 82,
+        "cr": 40,
+        "sb": 31,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "bio4-2024": {
+      "counts": {
+        "ce": 11,
+        "matched": 102,
+        "cr": 40,
+        "sb": 51,
+        "desc": 11,
+        "descMatched": 11
+      },
+      "spans": [],
+      "fail": []
+    },
+    "math3-2022": {
+      "counts": {
+        "ce": 8,
+        "matched": 113,
+        "cr": 29,
+        "sb": 76,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "ce",
+          "page": 8,
+          "endPage": 9,
+          "method": "adjacent prose pages",
+          "code": 8,
+          "text": "Gestionar y regular las emociones, creencias y actitudes implicadas en los procesos matemáticos, asumiendo con confianza la incertidumbre, las dificul"
+        },
+        {
+          "kind": "cr",
+          "page": 25,
+          "endPage": 26,
+          "method": "continuation column 1",
+          "code": "1.3",
+          "text": "Comparar la solución obtenida con la de sus compañeros y compañeras, valorando si se requiere una revisión o rectificación del proceso de resolución s"
+        },
+        {
+          "kind": "cr",
+          "page": 26,
+          "endPage": 27,
+          "method": "continuation column 1",
+          "code": "3.1",
+          "text": "Establecer conexiones entre los saberes propios de las matemáticas y los de otras disciplinas, empleando procedimientos de indagación como la identifi"
+        }
+      ],
+      "fail": []
+    },
+    "math4a-2022": {
+      "counts": {
+        "ce": 8,
+        "matched": 116,
+        "cr": 29,
+        "sb": 79,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "ce",
+          "page": 8,
+          "endPage": 9,
+          "method": "adjacent prose pages",
+          "code": 8,
+          "text": "Gestionar y regular las emociones, creencias y actitudes implicadas en los procesos matemáticos, asumiendo con confianza la incertidumbre, las dificul"
+        },
+        {
+          "kind": "cr",
+          "page": 25,
+          "endPage": 26,
+          "method": "continuation column 2",
+          "code": "1.3",
+          "text": "Comparar la solución obtenida con la solución esperada de un problema, o con la encontrada en fuentes de información, valorando si se requiere una rev"
+        },
+        {
+          "kind": "cr",
+          "page": 28,
+          "endPage": 29,
+          "method": "adjacent prose pages",
+          "code": "6.1",
+          "text": "Comunicar ideas matemáticas empleando el nivel de lenguaje formal adecuado a la situación madurativa, cognitiva y evolutiva del alumnado."
+        }
+      ],
+      "fail": []
+    },
+    "math4b-2022": {
+      "counts": {
+        "ce": 8,
+        "matched": 120,
+        "cr": 29,
+        "sb": 83,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "ce",
+          "page": 8,
+          "endPage": 9,
+          "method": "adjacent prose pages",
+          "code": 8,
+          "text": "Gestionar y regular las emociones, creencias y actitudes implicadas en los procesos matemáticos, asumiendo con confianza la incertidumbre, las dificul"
+        },
+        {
+          "kind": "cr",
+          "page": 25,
+          "endPage": 26,
+          "method": "continuation column 2",
+          "code": "1.3",
+          "text": "Comparar la solución obtenida con la solución esperada de un problema, o con la encontrada en fuentes de información, valorando si se requiere una rev"
+        },
+        {
+          "kind": "cr",
+          "page": 28,
+          "endPage": 29,
+          "method": "adjacent prose pages",
+          "code": "6.1",
+          "text": "Comunicar ideas matemáticas empleando el nivel de lenguaje formal adecuado a la situación madurativa, cognitiva y evolutiva del alumnado."
+        }
+      ],
+      "fail": []
+    },
+    "math3-2024": {
+      "counts": {
+        "ce": 8,
+        "matched": 119,
+        "cr": 29,
+        "sb": 82,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 39,
+          "endPage": 40,
+          "method": "continuation column 2",
+          "code": "8.1",
+          "text": "Gestionar las emociones, las actitudes y los procesos cognitivos implicados al enfrentarse a situaciones de aprendizaje complejas relacionadas con las"
+        }
+      ],
+      "fail": []
+    },
+    "math4a-2024": {
+      "counts": {
+        "ce": 8,
+        "matched": 116,
+        "cr": 29,
+        "sb": 79,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 39,
+          "endPage": 40,
+          "method": "continuation column 3",
+          "code": "8.1",
+          "text": "Identificar los factores relevantes en la comprensión y aprendizaje de los procesos matemáticos, y tomar la actitud adecuada para la superación y la m"
+        }
+      ],
+      "fail": []
+    },
+    "math4b-2024": {
+      "counts": {
+        "ce": 8,
+        "matched": 119,
+        "cr": 29,
+        "sb": 82,
+        "desc": 8,
+        "descMatched": 8
+      },
+      "spans": [
+        {
+          "kind": "cr",
+          "page": 39,
+          "endPage": 40,
+          "method": "continuation column 3",
+          "code": "8.1",
+          "text": "Identificar los factores relevantes en la comprensión y aprendizaje de los procesos matemáticos, y tomar la actitud adecuada para la superación y la m"
+        }
+      ],
+      "fail": []
+    }
+  },
+  "files": {
+    "data/curriculos/fq-eso-2022.pdf": {
+      "sha256": "f8b1041f481363f4cb4e69ad1b6b5f73e4a4eb0b7b25df43220aa11c5d95fafc",
+      "pages": 62
+    },
+    "data/curriculos/cg-2026.pdf": {
+      "sha256": "5554fe30fc76b9971a8e517daa5a110c775a74a38ed3345f13244e5ca267bf0e",
+      "pages": 9
+    },
+    "data/curriculos/fisica-2026.pdf": {
+      "sha256": "511845c3cce0d796e2d2e1737433c2a964da6dde8e11eac17234fef8180ce0ac",
+      "pages": 9
+    },
+    "data/curriculos/fq1bach-2026.pdf": {
+      "sha256": "4de0e6539588b8ace1c403b95e68511ae476cd3bbb386944dd9e076f2c5d8ec6",
+      "pages": 9
+    },
+    "data/curriculos/quimica-2026.pdf": {
+      "sha256": "5d0cb62e0798fa35abcb329851a6bc85efd3693a7e2f797f81b14152196542c2",
+      "pages": 11
+    },
+    "data/curriculos/cg-2022.pdf": {
+      "sha256": "8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588",
+      "pages": 12
+    },
+    "data/curriculos/fq1bach-2022.pdf": {
+      "sha256": "ebb542a004085fe4889f9279204c8891d71c94b0abeca325464be4ef88a16d1a",
+      "pages": 9
+    },
+    "data/curriculos/fisica-2022.pdf": {
+      "sha256": "a3b56e2d2b25bb8c606df580d47202dde2fd93b8a9bea6490a4eca1eb8ae5ea6",
+      "pages": 8
+    },
+    "data/curriculos/quimica-2022.pdf": {
+      "sha256": "b283139b2cf8f2e2f7083f6d3857147cb4e1f0b94599c91c601f7850ca1ea7b8",
+      "pages": 7
+    },
+    "data/curriculos/experimental-2022.pdf": {
+      "sha256": "c34b3233c9de0229eda06beb5faaa18d392a60a49350d536412b4407f1d24ca6",
+      "pages": 7
+    },
+    "data/curriculos/bio-2022.pdf": {
+      "sha256": "d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14",
+      "pages": 33
+    },
+    "data/curriculos/bio-2024.pdf": {
+      "sha256": "dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3",
+      "pages": 43
+    },
+    "data/curriculos/matematicas-2022.pdf": {
+      "sha256": "555f4ec2b4af25982637de0bf2d5655ac683d24159d4236d071182b97dfe3315",
+      "pages": 30
+    },
+    "data/curriculos/matematicas-2024.pdf": {
+      "sha256": "3b56eff2e50e5cfbfe873efabb804244b6b18033aa082f0d0dd8e508bca6feb3",
+      "pages": 40
+    }
+  },
+  "totals": {
+    "ce": 198,
+    "matched": 2099,
+    "cr": 728,
+    "sb": 1173,
+    "desc": 198,
+    "descMatched": 198,
+    "fail": 0,
+    "spanningEntries": 21
+  }
+}

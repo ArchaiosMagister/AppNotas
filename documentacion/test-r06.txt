@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: Copia cifrada propia, autenticación, manipulación y compatibilidad R05
+ok 1 - Copia cifrada propia, autenticación, manipulación y compatibilidad R05
+  ---
+  duration_ms: 786.018662
+  type: 'test'
+  ...
+# Subtest: Compartir no activa categorías deshabilitadas ni modifica pesos de ningún grupo
+ok 2 - Compartir no activa categorías deshabilitadas ni modifica pesos de ningún grupo
+  ---
+  duration_ms: 2.203327
+  type: 'test'
+  ...
+# Subtest: Réplica de configuración final e Ítaca por criterio, sin notas individuales
+ok 3 - Réplica de configuración final e Ítaca por criterio, sin notas individuales
+  ---
+  duration_ms: 2.597
+  type: 'test'
+  ...
+# Subtest: Clases paralelas sin coincidencias falsas ni procedencias duplicadas
+ok 4 - Clases paralelas sin coincidencias falsas ni procedencias duplicadas
+  ---
+  duration_ms: 2.489651
+  type: 'test'
+  ...
+# Subtest: Diagnóstico y service worker comparten inventario de recursos
+ok 5 - Diagnóstico y service worker comparten inventario de recursos
+  ---
+  duration_ms: 2.504042
+  type: 'test'
+  ...
+# Subtest: Integridad fq2-2022
+ok 6 - Integridad fq2-2022
+  ---
+  duration_ms: 2.168216
+  type: 'test'
+  ...
+# Subtest: Integridad fq3-2022
+ok 7 - Integridad fq3-2022
+  ---
+  duration_ms: 0.44685
+  type: 'test'
+  ...
+# Subtest: Integridad fq4-2022
+ok 8 - Integridad fq4-2022
+  ---
+  duration_ms: 0.312733
+  type: 'test'
+  ...
+# Subtest: Integridad cg-2026
+ok 9 - Integridad cg-2026
+  ---
+  duration_ms: 0.383497
+  type: 'test'
+  ...
+# Subtest: Integridad fisica-2026
+ok 10 - Integridad fisica-2026
+  ---
+  duration_ms: 0.374614
+  type: 'test'
+  ...
+# Subtest: Integridad fq1bach-2026
+ok 11 - Integridad fq1bach-2026
+  ---
+  duration_ms: 0.629321
+  type: 'test'
+  ...
+# Subtest: Integridad quimica-2026
+ok 12 - Integridad quimica-2026
+  ---
+  duration_ms: 0.494071
+  type: 'test'
+  ...
+# Subtest: Integridad cg-2022
+ok 13 - Integridad cg-2022
+  ---
+  duration_ms: 0.405289
+  type: 'test'
+  ...
+# Subtest: Integridad fq1bach-2022
+ok 14 - Integridad fq1bach-2022
+  ---
+  duration_ms: 0.952298
+  type: 'test'
+  ...
+# Subtest: Integridad fisica-2022
+ok 15 - Integridad fisica-2022
+  ---
+  duration_ms: 0.92699
+  type: 'test'
+  ...
+# Subtest: Integridad quimica-2022
+ok 16 - Integridad quimica-2022
+  ---
+  duration_ms: 0.715948
+  type: 'test'
+  ...
+# Subtest: Integridad experimental-2022
+ok 17 - Integridad experimental-2022
+  ---
+  duration_ms: 0.33845
+  type: 'test'
+  ...
+# Subtest: Integridad bio1-2022
+ok 18 - Integridad bio1-2022
+  ---
+  duration_ms: 1.502091
+  type: 'test'
+  ...
+# Subtest: Integridad bio3-2022
+ok 19 - Integridad bio3-2022
+  ---
+  duration_ms: 0.683641
+  type: 'test'
+  ...
+# Subtest: Integridad bio4-2022
+ok 20 - Integridad bio4-2022
+  ---
+  duration_ms: 0.690581
+  type: 'test'
+  ...
+# Subtest: Integridad bio1-2024
+ok 21 - Integridad bio1-2024
+  ---
+  duration_ms: 0.606687
+  type: 'test'
+  ...
+# Subtest: Integridad bio3-2024
+ok 22 - Integridad bio3-2024
+  ---
+  duration_ms: 0.634248
+  type: 'test'
+  ...
+# Subtest: Integridad bio4-2024
+ok 23 - Integridad bio4-2024
+  ---
+  duration_ms: 0.653526
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 1.º
+ok 24 - Vigencia Biología y Geología 1.º
+  ---
+  duration_ms: 0.957446
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 2.º
+ok 25 - Vigencia Física y Química 2.º
+  ---
+  duration_ms: 0.247156
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 3.º
+ok 26 - Vigencia Física y Química 3.º
+  ---
+  duration_ms: 0.231603
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 3.º
+ok 27 - Vigencia Biología y Geología 3.º
+  ---
+  duration_ms: 0.175239
+  type: 'test'
+  ...
+# Subtest: Vigencia Ámbito Científico 3.º
+ok 28 - Vigencia Ámbito Científico 3.º
+  ---
+  duration_ms: 0.213145
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química 4.º
+ok 29 - Vigencia Física y Química 4.º
+  ---
+  duration_ms: 0.199886
+  type: 'test'
+  ...
+# Subtest: Vigencia Biología y Geología 4.º
+ok 30 - Vigencia Biología y Geología 4.º
+  ---
+  duration_ms: 0.165315
+  type: 'test'
+  ...
+# Subtest: Vigencia Ámbito Científico 4.º
+ok 31 - Vigencia Ámbito Científico 4.º
+  ---
+  duration_ms: 0.202129
+  type: 'test'
+  ...
+# Subtest: Vigencia Física y Química I
+ok 32 - Vigencia Física y Química I
+  ---
+  duration_ms: 0.135881
+  type: 'test'
+  ...
+# Subtest: Vigencia Física
+ok 33 - Vigencia Física
+  ---
+  duration_ms: 0.165414
+  type: 'test'
+  ...
+# Subtest: Vigencia Química
+ok 34 - Vigencia Química
+  ---
+  duration_ms: 0.131024
+  type: 'test'
+  ...
+# Subtest: Vigencia Ciencias Generales
+ok 35 - Vigencia Ciencias Generales
+  ---
+  duration_ms: 0.234667
+  type: 'test'
+  ...
+# Subtest: Vigencia El Trabajo Experimental en Física y Química
+ok 36 - Vigencia El Trabajo Experimental en Física y Química
+  ---
+  duration_ms: 0.138244
+  type: 'test'
+  ...
+# Subtest: Versión futura e inválida no evaluables
+ok 37 - Versión futura e inválida no evaluables
+  ---
+  duration_ms: 0.166245
+  type: 'test'
+  ...
+# Subtest: Normalizar CMCT y CTEM a STEM
+ok 38 - Normalizar CMCT y CTEM a STEM
+  ---
+  duration_ms: 0.852511
+  type: 'test'
+  ...
+# Subtest: Creación, copia, notas y comparativa real
+ok 39 - Creación, copia, notas y comparativa real
+  ---
+  duration_ms: 17.45772
+  type: 'test'
+  ...
+# Subtest: PWA y archivos sin conexión
+ok 40 - PWA y archivos sin conexión
+  ---
+  duration_ms: 1.40686
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 952.999985

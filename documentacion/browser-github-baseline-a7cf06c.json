@@ -1,0 +1,28 @@
+[
+  {
+    "engine": "chromium",
+    "status": "pass",
+    "steps": [
+      "unlock screen",
+      "empty notebook",
+      "four classes",
+      "CSV and individual groups",
+      "responsive",
+      "encrypted reload offline"
+    ],
+    "pageErrors": []
+  },
+  {
+    "engine": "webkit",
+    "status": "pass",
+    "steps": [
+      "unlock screen",
+      "empty notebook",
+      "four classes",
+      "CSV and individual groups",
+      "responsive",
+      "encrypted reload with server stopped"
+    ],
+    "pageErrors": []
+  }
+]

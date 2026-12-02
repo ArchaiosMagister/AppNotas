@@ -1,0 +1,525 @@
+{
+  "method": "Selección semántica de párrafos de las descripciones contrastadas; localización en PDF por coincidencia normalizada, conservando páginas inicial y final. No es una matriz exhaustiva de relaciones implícitas.",
+  "records": {
+    "cg-2022": [
+      {
+        "ce": 1,
+        "evidence": [
+          {
+            "claves": [
+              "CPSAA",
+              "CC",
+              "CCL"
+            ],
+            "texto": "Aplicar los métodos de trabajo de la ciencia incluye, entre otros, el trabajo colaborativo, distribuyendo tareas, lo que es importante no solo en la investigación y el aprendizaje, sino también para desarrollar valores y actitudes vinculados al bien común y a una comprensión de las aportaciones individuales a los proyectos colectivos (competencias clave personal, social y de aprender a aprender y ciudadana). La consecución de esta competencia específica requiere el dominio de las estrategias de comunicación, lo que moviliza la competencia clave en comunicación lingüística, además de contribuir a su desarrollo.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 1
+          }
+        ]
+      },
+      {
+        "ce": 2,
+        "evidence": [
+          {
+            "claves": [
+              "CCEC"
+            ],
+            "texto": "Analizar la contribución de la ciencia implica contextualizar los avances científicos y relacionarlos con los factores sociales en cada momento histórico. Las relaciones ciencia - tecnología - sociedad permiten entender el sentido de los modelos científicos en un momento histórico dado. El desarrollo de esta competencia específica requiere conocer y respetar el patrimonio cultural y artístico de otras épocas que ayuda a comprender los avances en el conocimiento científico y en la calidad de vida, lo que la vincula con la competencia clave en conciencia y expresión culturales.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "individual",
+            "sourceCE": 2
+          }
+        ]
+      },
+      {
+        "ce": 3,
+        "evidence": [
+          {
+            "claves": [
+              "CCL",
+              "CP"
+            ],
+            "texto": "El desarrollo de esta competencia y la siguiente requiere la consulta de fuentes fiables e interpretación de textos y la redacción de informes en formatos diversos, por lo que están estrechamente relacionadas con la competencia clave en comunicación lingüística y plurilingüe. Estas relaciones son especialmente destacables en la medida en que estamos en una comunidad autónoma con lengua propia y la consulta de bibliografía científica requiere a menudo el conocimiento de otras lenguas como el inglés.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "CE3 y CE4",
+            "sourceCE": 3
+          },
+          {
+            "claves": [
+              "CD"
+            ],
+            "texto": "Dado que parte de la información de contenido científico se selecciona de Internet, vídeos, fuentes digitales diversas, aplicaciones, simuladores y recursos variados y en constante cambio, el desarrollo de ambas competencias se relaciona igualmente con el de la competencia clave digital.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "CE3 y CE4",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 4,
+        "evidence": [
+          {
+            "claves": [
+              "CCL",
+              "CP"
+            ],
+            "texto": "El desarrollo de esta competencia y la siguiente requiere la consulta de fuentes fiables e interpretación de textos y la redacción de informes en formatos diversos, por lo que están estrechamente relacionadas con la competencia clave en comunicación lingüística y plurilingüe. Estas relaciones son especialmente destacables en la medida en que estamos en una comunidad autónoma con lengua propia y la consulta de bibliografía científica requiere a menudo el conocimiento de otras lenguas como el inglés.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "CE3 y CE4",
+            "sourceCE": 3
+          },
+          {
+            "claves": [
+              "CD"
+            ],
+            "texto": "Dado que parte de la información de contenido científico se selecciona de Internet, vídeos, fuentes digitales diversas, aplicaciones, simuladores y recursos variados y en constante cambio, el desarrollo de ambas competencias se relaciona igualmente con el de la competencia clave digital.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "CE3 y CE4",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 5,
+        "evidence": [
+          {
+            "claves": [
+              "CPSAA",
+              "CC",
+              "CE"
+            ],
+            "texto": "Esta competencia específica contribuye a un planteamiento de la problemática de tipo ecosocial. Para comprender los problemas ambientales, se requiere tanto del conocimiento del funcionamiento de la naturaleza como de los problemas asociados a las alteraciones del medio ambiente debidos a la acción humana. Esto fomenta la adopción de un estilo de vida sostenible relacionado con la competencia clave personal, social y de aprender a aprender. Otra conexión destacada es con la competencia clave ciudadana, dado el nivel de compromiso con la sociedad que se requiere para abordar los problemas ambientales, tomar decisiones adecuadas y realistas, y resolverlos asumiendo los valores asociados a los objetivos de desarrollo sostenible relacionados con las alteraciones de la naturaleza y con otros problemas como, por ejemplo, la pobreza o la falta de vivienda y recursos, asociados a su vez a situaciones de injusticia social. Por lo demás, proponer soluciones realistas y adoptar hábitos responsables está estrechamente relacionado con la competencia clave emprendedora.",
+            "page": 5,
+            "endPage": 5,
+            "scope": "individual",
+            "sourceCE": 5
+          }
+        ]
+      },
+      {
+        "ce": 6,
+        "evidence": [
+          {
+            "claves": [
+              "CPSAA",
+              "CC",
+              "CE"
+            ],
+            "texto": "De igual manera, el estudio de la ciencia favorece que el alumnado comprenda la importancia de ser resiliente ante el fracaso, autocrítico con su trabajo y positivo ante la actividad científica (competencia clave personal, social y de aprender a aprender). Estas dos orientaciones, hacia lo personal y hacia lo social, junto a los conocimientos adquiridos, propician que el alumnado adquiera un sentido crítico y cívico en el ejercicio de su ciudadanía (competencias clave ciudadana y emprendedora).",
+            "page": 6,
+            "endPage": 6,
+            "scope": "individual",
+            "sourceCE": 6
+          }
+        ]
+      }
+    ],
+    "fq1bach-2022": [
+      {
+        "ce": 1,
+        "evidence": [
+          {
+            "claves": [
+              "CCEC"
+            ],
+            "texto": "En la medida en que la ciencia es un constructo humano y , por lo tanto, forma parte del patrimonio cultural, esta competencia contribuye a la adquisición de la competencia clave en conciencia y expresión culturales.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 1
+          }
+        ]
+      },
+      {
+        "ce": 2,
+        "evidence": [
+          {
+            "claves": [
+              "CE",
+              "CC"
+            ],
+            "texto": "Esta competencia se relaciona estrechamente con la competencia emprendedora, ya que implica la evaluación de necesidades y oportunidades, y la asunción de retos, con sentido crítico y ético, en diferentes contextos. Asimismo, contribuye a la adquisición de la competencia ciudadana, ya que el análisis e indagación en contextos sociales implica un compromiso ciudadano.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 2
+          }
+        ]
+      },
+      {
+        "ce": 3,
+        "evidence": [
+          {
+            "claves": [
+              "CCL"
+            ],
+            "texto": "El uso correcto del lenguaje científico universal y la soltura a la hora de interpretar y producir información de carácter científico permiten crear relaciones constructivas entre la física, la química y las demás disciplinas científicas y no científicas que son referente de otras materias que se estudian en el bachillerato. Además, prepara al alumnado para establecer también conexiones con una comunidad científica activa, preocupada por conseguir una mejora de la sociedad que repercuta en aspectos tan importantes como la conservación del medioambiente y la salud individual y colectiva. Todo lo cual hace que esta competencia específica contribuya de manera notable a la adquisición y desarrollo de la competencia clave en comunicación lingüística.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 4,
+        "evidence": [
+          {
+            "claves": [
+              "CC"
+            ],
+            "texto": "Esta competencia se relaciona estrechamente con la competencia clave ciudadana, dado que contribuye a la adopción de juicios propios y argumentados ante problemas de actualidad y sus repercusiones éticas.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "individual",
+            "sourceCE": 4
+          }
+        ]
+      },
+      {
+        "ce": 5,
+        "evidence": [
+          {
+            "claves": [
+              "CE",
+              "CC"
+            ],
+            "texto": "Para el alumnado supone desarrollar la capacidad de proponer, con criterios científicamente fundamentados, soluciones a los grandes desafíos de nuestro tiempo, haciéndole partícipe y responsable del cuidado de las personas y el entorno. Para ello es necesario movilizar aquellos saberes que tienen relación con las propiedades y estructura de las sustancias, la forma en que se producen reacciones químicas, y los factores que pueden favorecerlas o inhibirlas, contaminaciones lumínicas y sonoras, gestión de residuos y consumo de energía, con la finalidad de formar a personas con vocación de ciudadanía responsable y comprometidas con el mundo en el que viven. Esta competencia contribuye a la adquisición de la competencia emprendedora, ya que implica la ejecución de ideas y soluciones innovadoras dirigidas a distintos contextos, tanto locales como globales, a la vez que contribuye a la adquisición de la competencia clave ciudadana, ya que implica participar de un modo activo, responsable y cívico en el desarrollo de la sociedad.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "individual",
+            "sourceCE": 5
+          }
+        ]
+      }
+    ],
+    "fisica-2022": [
+      {
+        "ce": 1,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CE",
+              "CPSAA"
+            ],
+            "texto": "La resolución de problemas es uno de los procedimientos para desarrollar la competencia clave matemática y en ciencia, tecnología e ingeniería. Seguir un plan para la resolución de problemas dota de herramientas para la planificación y el diseño, que favorece el sentido de la iniciativa y el desarrollo de la competencia clave emprendedora. De igual forma, la sistematicidad del método permite tomar consciencia tanto de lo que se aprende como de lo que falta por aprender, lo que posibilita que el alumnado pueda regular su propio aprendizaje desarrollando la competencia clave de aprender a aprender.",
+            "page": 1,
+            "endPage": 1,
+            "scope": "individual",
+            "sourceCE": 1
+          }
+        ]
+      },
+      {
+        "ce": 2,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CPSAA"
+            ],
+            "texto": "El rigor y el razonamiento son actitudes relacionadas con la competencia clave matemática y en ciencia, tecnología e ingeniería. La explicación del mundo físico mediante esta actitud analítica contribuye a la adquisición de la competencia clave de aprender a aprender, ya que toma conciencia de sus propios conocimientos y siente curiosidad y necesidad de aprender.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 2
+          }
+        ]
+      },
+      {
+        "ce": 3,
+        "evidence": [
+          {
+            "claves": [
+              "CCL",
+              "STEM",
+              "CD"
+            ],
+            "texto": "El uso de lenguaje específico se relaciona directamente con la competencia clave en comunicación lingüística, de igual forma que, al ser este lenguaje propio de la ciencia y la tecnología, fomenta la adquisición de la competencia clave matemática y en ciencia y tecnología e ingeniería. El uso de herramientas TIC para la comunicación conecta, por su parte, con la competencia clave digital.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 4,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CD"
+            ],
+            "texto": "Esta competencia específica fomenta el pensamiento científico derivado de la naturaleza de la ciencia, aportando valores de validez y universalidad, conectando así con la competencia clave matemática y en ciencia, tecnología e ingeniería. Del mismo modo, la competencia clave digital es necesaria para poder comprobar la reproducibilidad y evaluar las consecuencias predichas mediante métodos informáticos.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 4
+          }
+        ]
+      },
+      {
+        "ce": 5,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CC",
+              "CCEC"
+            ],
+            "texto": "La valoración del papel de la Física a través de sus aplicaciones en la vida de los seres humanos propicia que el alumnado apoye la investigación y considere el conocimiento científico útil para la sociedad, lo que fomente la competencia clave matemática y en ciencia, tecnología e ingeniería. Así mismo, el impacto social de este conocimiento refuerza la adquisición de la competencia clave ciudadana, al mismo tiempo que fomenta la aplicación creativa en ámbitos diversos de la cultura del ser humano, conectando de este modo con la competencia clave en conciencia y expresiones culturales.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 5
+          }
+        ]
+      },
+      {
+        "ce": 6,
+        "evidence": [
+          {
+            "claves": [
+              "CCL",
+              "CCEC",
+              "STEM"
+            ],
+            "texto": "La construcción de la física se produce de forma dialógica, por lo que es evidente que la indagación histórica y el análisis de controversias contribuye a desarrollar la competencia clave en comunicación lingüística. El análisis de las ideas actuales y pasadas constituye una potente herramienta para el desarrollo de la competencia clave en conciencia y expresiones culturales, ya que proporciona un panorama de la herencia cultural que explica creencias relacionadas con la física. La competencia clave matemática y en ciencia, tecnología e ingeniería está presente en la ética subyacente a las controversias científicas.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "individual",
+            "sourceCE": 6
+          }
+        ]
+      }
+    ],
+    "quimica-2022": [
+      {
+        "ce": 1,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CPSAA",
+              "CE"
+            ],
+            "texto": "Además de contribuir al desarrollo de la competencia clave matemática y en ciencia, tecnología e ingeniería, esta competencia específica también contribuye al desarrollo de las competencias clave de aprender a aprender, en la medida en que supone utilizar conscientemente y de manera autónoma los conocimientos de química para explicar ciertas situaciones, y emprendedora, habida cuenta del sentido de iniciativa y espíritu emprendedor que implica decidir qué se quiere explicar y con qué técnicas.",
+            "page": 1,
+            "endPage": 1,
+            "scope": "individual",
+            "sourceCE": 1
+          }
+        ]
+      },
+      {
+        "ce": 2,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CCEC",
+              "CD"
+            ],
+            "texto": "Además de contribuir a la adquisición de la competencia clave en ciencia, tecnología e ingeniería, esta competencia específica conecta también con la competencia clave en conciencia y expresiones culturales, al permitir un enfoque multidisciplinar, y con la competencia digital, en la medida en que se recurre a técnicas informáticas para el tratamiento matemático de los datos y la visualización de modelos.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 2
+          }
+        ]
+      },
+      {
+        "ce": 3,
+        "evidence": [
+          {
+            "claves": [
+              "CC",
+              "CE"
+            ],
+            "texto": "Debido a su carácter global y multidisciplinar, esta competencia específica contribuye al desarrollo de las competencias clave ciudadana y emprendedora, proporcionando al alumnado un campo amplio en el que explorar y ensayar soluciones basadas en la química.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 4,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CD",
+              "CP"
+            ],
+            "texto": "El alumnado deberá ser capaz de interpretar dichos códigos en el contexto de una situación determinada y en el contexto de los saberes de la química, lo que hace que además de la competencia clave matemática, esta competencia específica también esté relacionada con las competencias clave digital y plurilingüe.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 4
+          }
+        ]
+      },
+      {
+        "ce": 5,
+        "evidence": [
+          {
+            "claves": [
+              "STEM",
+              "CC",
+              "CE",
+              "CCEC"
+            ],
+            "texto": "Debido a su carácter interdisciplinar, esta competencia se relaciona con las competencias clave en ciencia, tecnología e ingeniería y ciudadana, en la medida en que permite analizar las aportaciones de la química a múltiples campos de la actividad humana y justificarlas científicamente. También tiene relación con la competencia clave emprendedora, al proporcionar ejemplos razonados de la contribución de la química al desarrollo industrial y tecnológico. Por otro lado, las competencias clave en conciencia y expresión culturales y ciudadana están estrechamente íntimamente relacionadas con esta competencia específica, ya que a través de ella se llega a una valoración de la química que repercute directamente en su imagen social como disciplina, así como en la valoración ética de su uso.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 5
+          }
+        ]
+      }
+    ],
+    "experimental-2022": [
+      {
+        "ce": 1,
+        "evidence": [
+          {
+            "claves": [
+              "STEM"
+            ],
+            "texto": "Todas las competencias específicas de la materia contribuyen a la adquisición de la competencia clave matemática y en ciencia, tecnología e ingeniería.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "Todas las CE",
+            "sourceCE": null
+          },
+          {
+            "claves": [
+              "CPSAA"
+            ],
+            "texto": "Esta competencia se relaciona con la competencia personal, social y de aprender a aprender, en la medida en que implica la interacción y la colaboración con otros de forma constructiva, aceptar diferentes enfoques y llegar a acuerdos que permitan abordar la tarea.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "individual",
+            "sourceCE": 1
+          }
+        ]
+      },
+      {
+        "ce": 2,
+        "evidence": [
+          {
+            "claves": [
+              "STEM"
+            ],
+            "texto": "Todas las competencias específicas de la materia contribuyen a la adquisición de la competencia clave matemática y en ciencia, tecnología e ingeniería.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "Todas las CE",
+            "sourceCE": null
+          },
+          {
+            "claves": [
+              "CE"
+            ],
+            "texto": "Abordar esta tarea requiere un trabajo de planificación en cooperación con otros que contribuye especialmente a la adquisición de la competencia emprendedora.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 2
+          }
+        ]
+      },
+      {
+        "ce": 3,
+        "evidence": [
+          {
+            "claves": [
+              "STEM"
+            ],
+            "texto": "Todas las competencias específicas de la materia contribuyen a la adquisición de la competencia clave matemática y en ciencia, tecnología e ingeniería.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "Todas las CE",
+            "sourceCE": null
+          },
+          {
+            "claves": [
+              "CPSAA"
+            ],
+            "texto": "Esta competencia requerirá del alumnado que sepa desenvolverse con soltura y autonomía en un laboratorio científico o en un espacio exterior en el cual se desarrolle el trabajo, por lo tanto, contribuye a la adquisición de la competencia personal, social y de aprender a aprender.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 3
+          }
+        ]
+      },
+      {
+        "ce": 4,
+        "evidence": [
+          {
+            "claves": [
+              "STEM"
+            ],
+            "texto": "Todas las competencias específicas de la materia contribuyen a la adquisición de la competencia clave matemática y en ciencia, tecnología e ingeniería.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "Todas las CE",
+            "sourceCE": null
+          },
+          {
+            "claves": [
+              "CCL"
+            ],
+            "texto": "Para la adquisición de esta competencia es preciso que exista un estímulo permanente a la interacción dialógica entre profesorado y alumnado, a través del cual, junto con la adquisición de nuevos conocimientos científicos, se produce una intensa y extensa actividad argumentativa y de exploración del pensamiento crítico que, por tanto, contribuye especialmente a la adquisición de la competencia en comunicación lingüística.",
+            "page": 3,
+            "endPage": 3,
+            "scope": "individual",
+            "sourceCE": 4
+          }
+        ]
+      },
+      {
+        "ce": 5,
+        "evidence": [
+          {
+            "claves": [
+              "STEM"
+            ],
+            "texto": "Todas las competencias específicas de la materia contribuyen a la adquisición de la competencia clave matemática y en ciencia, tecnología e ingeniería.",
+            "page": 2,
+            "endPage": 2,
+            "scope": "Todas las CE",
+            "sourceCE": null
+          },
+          {
+            "claves": [
+              "CCL"
+            ],
+            "texto": "Esta competencia contribuye especialmente a la adquisición de la competencia en comunicación lingüística.",
+            "page": 4,
+            "endPage": 4,
+            "scope": "individual",
+            "sourceCE": 5
+          }
+        ]
+      }
+    ]
+  },
+  "totals": {
+    "rows": 27,
+    "links": 64,
+    "passages": 34
+  }
+}
