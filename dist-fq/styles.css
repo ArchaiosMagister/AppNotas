@@ -499,7 +499,7 @@ html[data-theme="light"]{
   --stone-line:#dcd1c2;
   --bronze:#957348;
   --bronze-soft:color-mix(in srgb,var(--bronze) 18%,transparent);
-  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --serif: var(--fq-font);
   --navy:#263246;
   --ink:#292f3b;
   --muted:#67707b;
@@ -1624,16 +1624,7 @@ html[data-theme="oled"] .class-toolbar .selectors #group-select{
    La franja Safari de 50px NO contiene texto, enlaces ni controles.
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 :root{
-  --classical-heading:"Baskerville","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-}
-html[data-course-skin="marmorea"]{
-  --classic-edge:#9f8056;--classic-accent:#8c6b3d;
-}
-html[data-course-skin="tabularium"]{
-  --classic-edge:#a87152;--classic-accent:#8d3429;
-}
-html[data-course-skin="attica"]{
-  --classic-edge:#82acc7;--classic-accent:#23659a;
+  --classical-heading:var(--fq-font);
 }
 /* Banda extra de 50px encima de TODO el contenido, incluido en móvil.
    Se suma el recorte seguro de iOS; nunca tapar botones con una superposición. */
@@ -1707,151 +1698,6 @@ html[data-theme="light"][data-course-skin] .grade-table thead th{
 }
 html[data-theme="light"][data-course-skin] .grade-table tbody td.name-col{
   font-weight:660;
-}
-/* A · SCHOLA MARMOREA. Mármol marfil, tinta azul, bronce discreto. */
-html[data-theme="light"][data-course-skin="marmorea"]{
-  --stone:#f5f1eb;--stone-secondary:#ede6d9;--stone-line:#d8c9b7;
-  --bronze:#96754b;--navy:#1d3343;--ink:#1e2d38;--muted:#65717a;
-  --line:#dfd7ce;--surface:#fffdf8;--raised:#f6f2eb;
-  --row-odd:#fffdf9;--row-even:#f3efe8;
-  --row-final-odd:#f5e8d9;--row-final-even:#f0e1cf;
-}
-html[data-theme="light"][data-course-skin="marmorea"] .shell{
-  background-color:var(--stone);
-  background-image:radial-gradient(ellipse at 12% 26%,#cfc0ab15 0,transparent 46%),
-    radial-gradient(ellipse at 88% 66%,#d2c6b915 0,transparent 36%),
-    repeating-linear-gradient(112deg,transparent 0 79px,#cabaa90d 80px 81px,transparent 82px 131px);
-}
-html[data-theme="light"][data-course-skin="marmorea"] .topbar{
-  background:linear-gradient(115deg,#1c3040,#263e4d 60%,#1a2e40);
-  border-bottom:3px solid #a9895c!important;
-}
-html[data-theme="light"][data-course-skin="marmorea"] .topbar::before{
-  background:linear-gradient(115deg,#1b3141,#263f50 59%,#1d3040);
-}
-html[data-theme="light"][data-course-skin="marmorea"] .topbar::after{
-  background:linear-gradient(90deg,#e1c89b,transparent 82%);
-}
-html[data-theme="light"][data-course-skin="marmorea"] .brand-mark{
-  border:1px solid #c5a979a6;background:#ffffff0c;color:#e7c998;box-shadow:none!important
-}
-html[data-theme="light"][data-course-skin="marmorea"] .tabs{
-  background:radial-gradient(circle at 15% 10%,#fffdf9,var(--surface) 70%);
-}
-html[data-theme="light"][data-course-skin="marmorea"] .headrow{
-  border-bottom:2px solid #ad936e
-}
-html[data-theme="light"][data-course-skin="marmorea"] .headrow::after{
-  content:"";width:120px;height:2px;bottom:-2px;padding:0;background:#4e6575;
-}
-html[data-theme="light"][data-course-skin="marmorea"] .grade-table th.final-col{
-  background:#f0e1cf!important
-}
-/* B · TABULARIUM. Registro romano pompeyano sobre pergamino. */
-html[data-theme="light"][data-course-skin="tabularium"]{
-  --stone:#f1e6d5;--stone-secondary:#e9dbc5;--stone-line:#d2bba4;
-  --bronze:#ac774f;--navy:#76281f;--ink:#392419;--muted:#795e4f;
-  --line:#dbc6b0;--surface:#fbf2e3;--raised:#f2e5d0;
-  --row-odd:#fcf4e6;--row-even:#f2e4d1;
-  --row-final-odd:#f4dfcf;--row-final-even:#ecd3c2;
-}
-html[data-theme="light"][data-course-skin="tabularium"] .shell{
-  background-color:var(--stone);
-  background-image:repeating-linear-gradient(24deg,transparent 0 3px,#9c693f08 4px,transparent 5px 10px),
-    radial-gradient(ellipse at 12% 25%,#bc94641d,transparent 44%),
-    radial-gradient(ellipse at 92% 80%,#9e79531a,transparent 42%);
-}
-html[data-theme="light"][data-course-skin="tabularium"] .topbar{
-  background:linear-gradient(112deg,#692018,#82291f 55%,#642118);
-  border-bottom:8px double #e9cfac!important;
-}
-html[data-theme="light"][data-course-skin="tabularium"] .topbar::before{
-  background:linear-gradient(110deg,#682117,#862b22 54%,#6c211a);
-  border-bottom-color:#d3ab7e66
-}
-html[data-theme="light"][data-course-skin="tabularium"] .topbar::after{
-  content:"";height:6px;left:0;right:0;bottom:0;
-  background:repeating-linear-gradient(90deg,#e9c99c 0 2px,transparent 2px 8px,#e9c99c 8px 10px,transparent 10px 15px)
-}
-html[data-theme="light"][data-course-skin="tabularium"] .brand-mark{
-  color:#f3d8a8;border:1px solid #d3a575aa;background:#ffffff0c;box-shadow:none!important
-}
-html[data-theme="light"][data-course-skin="tabularium"] .tabs{
-  background:linear-gradient(125deg,#fcf2e2,#f8ebd9 75%);
-}
-html[data-theme="light"][data-course-skin="tabularium"] .headrow{
-  border-bottom:1px solid #b98d69
-}
-html[data-theme="light"][data-course-skin="tabularium"] .headrow::after{
-  content:"❦";color:#8b4934;background:var(--stone)
-}
-html[data-theme="light"][data-course-skin="tabularium"] .grade-table th.final-col{
-  background:#ebd1bd!important;color:#6f291f
-}
-html[data-theme="light"][data-course-skin="tabularium"] .notebook-heading-kicker,
-html[data-theme="light"][data-course-skin="tabularium"] .headrow .eyebrow{
-  color:#8b3c2d
-}
-/* C · ACADEMIA ATTICA. Marfil claro, azul egeo, greca griega. */
-html[data-theme="light"][data-course-skin="attica"]{
-  --stone:#f5f7f7;--stone-secondary:#eaf1f6;--stone-line:#ccdae6;
-  --bronze:#b99d77;--navy:#f8fafb;--ink:#183b60;--muted:#617587;
-  --line:#d5e0e8;--surface:#fff;--raised:#f2f7fa;
-  --row-odd:#fff;--row-even:#f3f8fc;
-  --row-final-odd:#e4f1fa;--row-final-even:#d7eaf7;
-}
-html[data-theme="light"][data-course-skin="attica"] .shell{
-  background-color:var(--stone);
-  background-image:radial-gradient(ellipse at 12% 14%,#d2e8f544 0,transparent 37%),
-    repeating-linear-gradient(120deg,transparent 0 135px,#b2c8d40d 136px,transparent 138px 218px);
-}
-html[data-theme="light"][data-course-skin="attica"] .topbar{
-  background:linear-gradient(102deg,#f9fbfc,#f3f8fb 76%,#fff);
-  border-bottom:1px solid #c4d4df!important;
-}
-html[data-theme="light"][data-course-skin="attica"] .topbar::before{
-  background:linear-gradient(110deg,#78aace,#92bfdd 54%,#70a3ca);
-  border-bottom:2px solid #b5d8ed
-}
-html[data-theme="light"][data-course-skin="attica"] .topbar::after{
-  background:linear-gradient(90deg,#679ac4,transparent 70%)
-}
-html[data-theme="light"][data-course-skin="attica"] .brand{color:#174472}
-html[data-theme="light"][data-course-skin="attica"] .brand-mark{
-  color:#1b669e;border:1px solid #b4cddd;background:#e6f2f8;box-shadow:none!important
-}
-html[data-theme="light"][data-course-skin="attica"] .brand-copy small{color:#637f99}
-html[data-theme="light"][data-course-skin="attica"] .topmeta .pill{
-  color:#27567e;border-color:#c5d9e7;background:#eaf4fb
-}
-html[data-theme="light"][data-course-skin="attica"] .topbar .topbar-close-btn,
-html[data-theme="light"][data-course-skin="attica"] .topbar .header-tools>summary,
-html[data-theme="light"][data-course-skin="attica"] .topmeta .lock-btn{
-  background:#fff;border:1px solid #b8cddf;color:#205280;
-  box-shadow:0 3px 12px #1b578711
-}
-html[data-theme="light"][data-course-skin="attica"] .topmeta .lock-btn{
-  background:#367caf;color:#fff;border-color:#367caf
-}
-html[data-theme="light"][data-course-skin="attica"] .topbar .topbar-close-btn:hover,
-html[data-theme="light"][data-course-skin="attica"] .topbar .header-tools>summary:hover{
-  background:#e8f4fc;color:#18476d
-}
-html[data-theme="light"][data-course-skin="attica"] .tabs{
-  background:linear-gradient(145deg,#fdfefe,#f3f9fc 90%)
-}
-html[data-theme="light"][data-course-skin="attica"] .headrow{
-  border-bottom:1px solid #bdd5e4
-}
-html[data-theme="light"][data-course-skin="attica"] .headrow::after{
-  content:"";width:180px;height:3px;bottom:-2px;padding:0;
-  background:linear-gradient(90deg,#7badd0,#e2eef5)
-}
-html[data-theme="light"][data-course-skin="attica"] .grade-table th.final-col{
-  background:#dbeef9!important
-}
-html[data-theme="light"][data-course-skin="attica"] .grade-table td.final-col{
-  color:#1d537f
 }
 /* En modo oscuro / OLED no se cubren las superficies con papel ni mármol.
    Permanecen los matices clásicos de los títulos sin sacrificar negro absoluto. */
@@ -2010,8 +1856,8 @@ html[data-theme="oled"] .class-toolbar .group-choice[aria-pressed="true"]{
    Usa familias locales (Mac/iPad/Windows) y alternativas legibles sin red.
    Cabeceras editoriales clásicas, datos académicos con cifras claras. */
 :root{
-  --app-humanist:"Avenir Next",Avenir,"Optima","Gill Sans","Trebuchet MS",system-ui,sans-serif;
-  --classical-heading:"Palatino Linotype",Palatino,"Baskerville","Iowan Old Style",Georgia,serif;
+  --app-humanist:var(--fq-font);
+  --classical-heading:var(--fq-font);
   --serif:var(--classical-heading);
   font-family:var(--app-humanist);
 }
@@ -2045,77 +1891,6 @@ h1,h2,h3,h4{font-weight:650;letter-spacing:-.012em}
 /* Dos acentos de Grecia perceptibles incluso fuera de los botones:
    Griego I azul egeo luminoso; Griego II azul real más profundo.
    Conservar el mismo lenguaje clásico en ambas asignaturas. */
-html[data-course-skin="attica"][data-course-variant="griego-i"]{
-  --attica-banner-start:#8cc5e1;
-  --attica-banner-end:#a3d5eb;
-  --attica-banner-finish:#76b5d5;
-  --attica-title:#215a83;
-  --attica-line:#83b5d5;
-  --attica-selected:#d9eef9;
-  --attica-table-final:#e2f2fc;
-  --attica-highlight:#ebf6fc;
-}
-html[data-course-skin="attica"][data-course-variant="griego-ii"]{
-  --attica-banner-start:#5e91c5;
-  --attica-banner-end:#77a8d4;
-  --attica-banner-finish:#4b7fb5;
-  --attica-title:#173f78;
-  --attica-line:#6b9dcc;
-  --attica-selected:#d4e5f8;
-  --attica-table-final:#d5e8fa;
-  --attica-highlight:#e3effa;
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .topbar::before{
-  background:linear-gradient(108deg,var(--attica-banner-start),
-    var(--attica-banner-end) 54%,var(--attica-banner-finish));
-  border-bottom:2px solid var(--attica-line);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .topbar::after{
-  background:linear-gradient(90deg,var(--attica-line),transparent 76%);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .brand,
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .headrow h1{
-  color:var(--attica-title);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .brand-mark{
-  color:var(--attica-title);
-  border-color:var(--attica-line);
-  background:var(--attica-highlight);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .topmeta .lock-btn{
-  background:var(--accent);
-  border-color:var(--accent);color:var(--accent-ink);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .topmeta .lock-btn:hover{
-  background:var(--attica-title);border-color:var(--attica-title);color:#fff;
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .headrow{
-  border-bottom-color:var(--attica-line);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .headrow::after{
-  background:linear-gradient(90deg,var(--attica-line),transparent);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .tabs .tab.active{
-  background:var(--attica-selected);
-  border-left-color:var(--accent);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .grade-table th.final-col{
-  background:var(--attica-table-final)!important;
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .grade-table td.final-col{
-  color:var(--attica-title);
-}
-html[data-theme="light"][data-course-skin="attica"][data-course-variant] .student-mode-title{
-  color:var(--attica-title);
-}
-html[data-theme="dark"][data-course-variant="griego-i"]{
-  --navy:#172d3f;--bronze:#92bfd9;
-}
-html[data-theme="dark"][data-course-variant="griego-ii"]{
-  --navy:#17233e;--bronze:#7da7db;
-}
-/* OLED permanece negro, sin banners luminosos. Se conserva el contraste
-   de los botones y la diferencia de acentos personalizados. */
 html[data-theme="oled"][data-course-variant] .topbar::before{background:#000!important}
 
 
@@ -2531,7 +2306,7 @@ html[data-theme="oled"] .planner-timetable .planner-timetable-break{
   display:flex;align-items:center;justify-content:center;gap:10px;
   width:100%;min-height:56px;padding:13px 17px;
   margin:17px 0 12px;
-  font:800 18px/1.35 var(--classical-heading,Georgia,serif);
+  font:800 18px/1.35 var(--fq-font);
   color:var(--ink);background:var(--accent-soft);
   border:2px solid var(--accent);
   border-radius:12px;
@@ -2554,7 +2329,7 @@ html[data-theme="oled"] .planner-timetable .planner-timetable-break{
   border:1px solid var(--line);border-radius:10px;
 }
 .onboarding-guide section h3{
-  margin:0 0 8px;font:750 16px/1.35 var(--classical-heading,Georgia,serif);
+  margin:0 0 8px;font:750 16px/1.35 var(--fq-font);
 }
 .onboarding-guide p,.onboarding-guide li{
   font-size:13px;line-height:1.65;margin:5px 0;
@@ -2584,7 +2359,7 @@ html[data-theme="oled"] .planner-timetable .planner-timetable-break{
 .subject-manager .subject-manager-row small{color:var(--muted);font-size:11px}
 .subject-manager .subject-manager-row button{flex:none;min-height:39px}
 .subject-manager h3{
-  font:700 17px/1.4 var(--classical-heading,Georgia,serif);
+  font:700 17px/1.4 var(--fq-font);
   margin:16px 0 9px;
 }
 .subject-manager .subject-manager-fields{
@@ -4745,8 +4520,8 @@ table.comp-table.competency-results-table.competency-grid-table .competency-grid
 .classical-entry .classical-entry-card{box-sizing:border-box;width:min(100%,470px);max-width:100%;min-width:0;background:#fffdf8;border:1px solid #e1ded1;border-radius:22px;padding:24px;box-shadow:0 12px 40px #223a3020;overflow-wrap:anywhere}
 .entry-brand{text-align:center;display:grid;justify-items:center;gap:3px;margin-bottom:12px}
 .entry-emblem{width:92px;height:92px}
-.entry-brand h1{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:clamp(34px,9vw,45px);line-height:1.04;letter-spacing:-.035em;font-weight:650;color:#234638;margin:0}
-.entry-brand .entry-subtitle{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:19px;font-style:italic;line-height:1.2;color:#43594c;margin:0}
+.entry-brand h1{font-family:var(--fq-font);font-size:clamp(34px,9vw,45px);line-height:1.04;letter-spacing:-.035em;font-weight:650;color:#234638;margin:0}
+.entry-brand .entry-subtitle{font-family:var(--fq-font);font-size:19px;font-style:italic;line-height:1.2;color:#43594c;margin:0}
 .entry-brand .entry-caption{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin:2px 0 0;color:var(--muted)}
 .entry-rule{height:2px;width:96px;margin:5px 0;background:linear-gradient(90deg,#356341 0 48%,transparent 48% 52%,#21578a 52%)}
 .classical-entry-card>p{margin:8px 0;line-height:1.4;text-align:center}
@@ -4784,7 +4559,7 @@ html:is([data-theme="dark"],[data-theme="oled"]) .entry-emblem .emblem-column{co
  background:#fffdf5!important;color:#234638!important;border:1px solid #e3dcc7!important;border-radius:11px;
  width:48px;height:48px;min-width:48px;box-sizing:border-box;padding:4px;box-shadow:none!important;
 }
-.shell>.topbar>.brand .brand-copy strong{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(23px,2.4vw,31px);line-height:1.05;font-weight:650;letter-spacing:-.03em}
+.shell>.topbar>.brand .brand-copy strong{font-family:var(--fq-font);font-size:clamp(23px,2.4vw,31px);line-height:1.05;font-weight:650;letter-spacing:-.03em}
 .shell>.topbar>.brand .brand-copy small{font-size:11px;letter-spacing:0;text-transform:none;line-height:1.2}
 .shell>.topbar>.academic-year-tools{gap:5px}
 .shell>.topbar>.academic-year-tools .theme-picker{color:inherit}
@@ -4949,3 +4724,57 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .fq-closure-other{font-size:.84rem;color:var(--muted)}
 .note-input[readonly]{cursor:default;border-style:dashed}
 .fq-target input:disabled+span{color:var(--muted)}
+
+/* R0.13.6 — Scientific presentation. No changes to grade/category colors or layout logic. */
+:root{
+ --fq-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+ --app-humanist:var(--fq-font);--classical-heading:var(--fq-font);--serif:var(--fq-font);
+ --accent:#197b84;--accent-ink:#fff;
+}
+:root,html[data-theme="light"][data-course-skin="science"],html[data-theme="light"]{
+ --stone:#edf3f7;--stone-secondary:#e4edf2;--stone-line:#cedbe3;
+ --bronze:#427d89;--bronze-soft:#dcebef;--classic-edge:#a9c2ca;--classic-accent:#197b84;
+ --navy:#163d4b;--ink:#163044;--muted:#526878;--line:#d3dfe7;
+ --surface:#fff;--raised:#f2f6f9;--row-odd:#fff;--row-even:#f3f7fa;
+ --row-final-odd:color-mix(in srgb,var(--accent) 10%,#fff);--row-final-even:color-mix(in srgb,var(--accent) 12%,#f3f7fa);
+ --accent-text:color-mix(in srgb,var(--accent) 50%,#102939);--accent-soft:color-mix(in srgb,var(--accent) 12%,#fff);
+}
+html[data-theme="dark"]{
+ --stone:#111b24;--stone-secondary:#192833;--stone-line:#3b5361;--bronze:#79b9c3;--bronze-soft:#253c46;
+ --classic-edge:#597985;--classic-accent:#9edce0;--navy:#102a36;--ink:#e7f1f5;--muted:#b0c1cb;--line:#3a4e5b;
+ --surface:#192733;--raised:#243643;--row-odd:#192733;--row-even:#213440;
+ --row-final-odd:color-mix(in srgb,var(--accent) 12%,#192733);--row-final-even:color-mix(in srgb,var(--accent) 15%,#213440);
+ --accent-text:color-mix(in srgb,var(--accent) 35%,#fff);--accent-soft:color-mix(in srgb,var(--accent) 17%,var(--surface));
+}
+html[data-theme="oled"]{
+ --stone:#000;--stone-secondary:#080808;--stone-line:#353f44;--bronze:#8bcbd1;--bronze-soft:#14292b;
+ --classic-edge:#597985;--classic-accent:#9edce0;--navy:#000;--ink:#f3f7fa;--muted:#b5c3cb;--line:#3b454b;
+ --surface:#000;--raised:#080808;--row-odd:#000;--row-even:#101010;--row-final-odd:#090909;--row-final-even:#141414;
+}
+html,body,button,input,select,textarea,dialog{font-family:var(--fq-font)}
+h1,h2,h3,h4,.shell>.topbar>.brand .brand-copy strong,.entry-brand h1,.entry-brand .entry-subtitle{font-family:var(--fq-font);font-weight:680;letter-spacing:-.025em}
+.shell>.topbar{background:var(--navy);border-bottom:1px solid var(--bronze)!important;box-shadow:none}
+.shell>.topbar::before,.shell>.topbar::after,.headrow::after{display:none!important}
+.shell>.topbar>.brand .appnotas-brand-mark{background:#e2f2f4!important;border-color:#a9d2d6!important;color:#163d4b!important;border-radius:10px}
+.shell>.topbar>.brand .appnotas-brand-mark .fq-emblem{color:#176b73}
+.shell>.topbar>.brand .brand-copy strong{font-size:clamp(22px,2.4vw,29px);font-weight:730}
+.shell>.topbar>.brand .brand-copy small{color:#c3e1e6}
+html[data-theme="oled"] .shell>.topbar>.brand .appnotas-brand-mark{background:#080808!important;border-color:#426a70!important}
+html[data-theme="oled"] .shell>.topbar>.brand .appnotas-brand-mark .fq-emblem{color:#9edce0}
+.classical-entry.unlock-screen{background:radial-gradient(ellipse at 15% 0%,#d7e9ef,transparent 58%),var(--stone)}
+.classical-entry .classical-entry-card{background:var(--surface);border-color:var(--line);border-radius:16px;box-shadow:0 10px 35px #163d4b12}
+.entry-brand h1,.entry-brand .entry-subtitle,.entry-security{color:var(--ink)}
+.entry-brand .entry-subtitle{font-size:16px;font-style:normal;font-weight:550;letter-spacing:0;color:var(--muted)}
+.entry-rule{background:#197b84;height:2px;width:72px}
+.classical-entry-card #unlock-form .btn.primary{background:#176b73;border-color:#176b73;color:#fff}
+html[data-theme="dark"] .classical-entry.unlock-screen{background:radial-gradient(ellipse at 15% 0%,#1d3c47,transparent 58%),var(--stone)}
+html[data-theme="oled"] .classical-entry.unlock-screen{background:#000}
+html:is([data-theme="dark"],[data-theme="oled"]) .entry-brand h1,html:is([data-theme="dark"],[data-theme="oled"]) .entry-brand .entry-subtitle,html:is([data-theme="dark"],[data-theme="oled"]) .entry-security{color:var(--ink)}
+html[data-theme="light"][data-course-skin="science"] .panel-header{background:var(--raised)}
+html[data-theme="light"][data-course-skin="science"] .panel{border-color:var(--line);box-shadow:0 2px 9px #163d4b08}
+html[data-theme="light"][data-course-skin="science"] .tabs .tab.active{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent-text)}
+html[data-theme="light"][data-course-skin="science"] .grade-table th.final-col{background:var(--accent-soft)!important;color:var(--accent-text)}
+.fq-stage,.fq-subject,.fq-group,.fq-add{border-radius:8px}
+.fq-stage[aria-pressed=true],.fq-subject[aria-pressed=true],.fq-group[aria-pressed=true]{color:var(--ink);background:var(--accent-soft)}
+.grade-table,.grade-chip,.student-score,.stats-table,.number-field{font-variant-numeric:tabular-nums lining-nums}
+@media(prefers-reduced-motion:reduce){.fq-stage,.fq-subject,.fq-group,.entry-emblem{transition:none}}

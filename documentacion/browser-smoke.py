@@ -38,8 +38,17 @@ def check(browser,engine,url,output,stop_server):
  page.set_default_timeout(15000)
  try:
   page.goto(url);expect(page.locator('#password')).to_be_visible();steps.append('pantalla inicial')
+  assert 'Palatino' not in page.locator('.entry-brand h1').evaluate('(el)=>getComputedStyle(el).fontFamily')
+  assert page.locator('.fq-emblem').count()==1
   page.locator('#password').fill(PASSWORD);page.locator('#confirm-password').fill(PASSWORD);page.locator('[data-create-mode="empty"]').click()
   expect(page.locator('.fq-stage')).to_have_count(6);steps.append('cuaderno vacío cifrado')
+  expect(page.locator('html')).to_have_attribute('data-course-skin','science')
+  for theme in ['dark','oled','light']:
+   page.locator('#theme-select').evaluate('(el,value)=>{el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}));}',theme)
+   expect(page.locator('html')).to_have_attribute('data-theme',theme)
+   assert 'Palatino' not in page.locator('.brand-copy strong').evaluate('(el)=>getComputedStyle(el).fontFamily')
+   if theme=='oled':assert page.locator('body').evaluate('(el)=>getComputedStyle(el).backgroundColor')=='rgb(0, 0, 0)'
+  steps.append('identidad científica y temas claro, oscuro y OLED')
   page.locator('.fq-stage[data-course-level="3eso"]').click();page.locator('.fq-subject[data-course-subject="Física y Química 3.º"]').click()
   if not page.locator('[data-fq-batch]').is_visible():page.locator('.fq-operations > summary').click()
   page.locator('[data-fq-batch]').click();page.locator('textarea[name="names"]').fill('3A\n3B\n3C\n3D');page.locator('#modal-form [type="submit"]').click()
