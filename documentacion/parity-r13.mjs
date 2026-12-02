@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {initialNotebook,addGroup,addStudent,addAssessment,setGrade,assertModel} from '../dist-fq/src/model.js';
+import {initialNotebook,emptyNotebook,addGroup,addStudent,addAssessment,setGrade,assertModel,updateGroupInfo} from '../dist-fq/src/model.js';
 import {closeEvaluation,reopenEvaluation,evaluationEditability,assertClosedEvaluationChanges} from '../dist-fq/src/evaluation-closure.js';
 import {closedTargetReason,previewClassesCsv,importClassesCsv,replicateActivity} from '../dist-fq/src/fq-parallel.js';
+import {linkStudentRecords,unlinkStudentRecord,suggestStudentLinks,saveTutorship} from '../dist-fq/src/evaluation-groups.js';
 const level='3eso',subject='Física y Química 3.º',course='2026-2027';
 function fixture(){
  const d=initialNotebook(),a=d.groups[0],b=addGroup(d,'3.º B',subject,course,level),c=addGroup(d,'3.º C',subject,course,level),p=d.periods[0].id,q=d.periods[1].id;
@@ -64,4 +65,41 @@ test('la interfaz de rúbricas, faltas y NP/AJ conserva la consulta y desactiva 
  assert.match(app,/Valoración de solo lectura/);assert.match(app,/Calificación de solo lectura/);
  assert.match(app,/\[data-rating-id\],\[data-rating-quick\],button\[type=submit\],#clear-rubric-grade/);
  assert.match(app,/#grade-action-np',dialog\)\.disabled=true;\$\('#grade-action-aj',dialog\)\.disabled=true/);
+});
+
+function linkedFixture(){
+ const d=emptyNotebook(),a=addGroup(d,'3A',subject,course,level),b=addGroup(d,'3.º A','Biología y Geología 3.º',course,level);
+ const x=addStudent(d,a.id,'Alumno ficticio'),y=addStudent(d,b.id,'Alumno ficticio');
+ linkStudentRecords(d,[x.id,y.id]);return {d,a,b,x,y};
+}
+test('renombrar un grupo vinculado a otra clase paralela se rechaza sin modificar ningún dato',()=>{
+ const {d,b,x,y}=linkedFixture(),before=JSON.stringify(d);
+ assert.throws(()=>updateGroupInfo(d,b.id,'3B',course),/alumnos vinculados/);
+ assert.equal(JSON.stringify(d),before);
+ updateGroupInfo(d,b.id,'3 ESO A',course);assert.equal(x.personId,y.personId);assertModel(d);
+ unlinkStudentRecord(d,y.id);updateGroupInfo(d,b.id,'3B',course);assertModel(d);
+});
+test('un grupo de tutoría no puede cambiar de curso silenciosamente, ni perder sus convocatorias',()=>{
+ const d=emptyNotebook(),g=addGroup(d,'3A',subject,course,level);
+ saveTutorship(d,{name:'3A',sources:[{groupId:g.id,originGroup:''}]});
+ const before=JSON.stringify(d);assert.throws(()=>updateGroupInfo(d,g.id,'3A','2027-2028'),/tutoría/);assert.equal(JSON.stringify(d),before);assertModel(d);
+});
+test('sugerencias de identidad revisan la familia completa antes de proponer un enlace',()=>{
+ const {d,a,b,x,y}=linkedFixture();
+ // Third subject can share records with A; another record in the existing
+ // subject must never be proposed via the linked Biology record.
+ const z=addGroup(d,'3.º A desdoble',subject,course,level),duplicate=addStudent(d,z.id,'Alumno ficticio');
+ const c=addGroup(d,'3A','Ámbito Científico 3.º',course,level),valid=addStudent(d,c.id,'Alumno ficticio');
+ const before=JSON.stringify(d),p=suggestStudentLinks(d,course);
+ assert.equal(JSON.stringify(d),before);
+ assert.ok(!p.some(q=>[q.a.id,q.b.id].includes(duplicate.id)&&[q.a.id,q.b.id].includes(y.id)));
+ assert.ok(p.some(q=>[q.a.id,q.b.id].includes(valid.id)&&[q.a.id,q.b.id].includes(x.id)));
+ assert.throws(()=>linkStudentRecords(d,[y.id,duplicate.id]),/grupos distintos/);
+ assert.equal(JSON.stringify(d),before);
+});
+test('un vínculo histórico incompatible no impide abrir el cuaderno ni se borra al renombrar otro grupo',()=>{
+ const {d,a,b,x,y}=linkedFixture();b.name='3B';assertModel(d);
+ const c=addGroup(d,'3C',subject,course,level);
+ updateGroupInfo(d,c.id,'3 ESO C',course);assert.equal(x.personId,y.personId);assertModel(d);
+ updateGroupInfo(d,b.id,'3.º A',course);assert.equal(x.personId,y.personId);assertModel(d);
 });

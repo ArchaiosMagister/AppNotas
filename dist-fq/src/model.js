@@ -1473,6 +1473,22 @@ export function updateGroupInfo(doc,groupId,name,course){
     const incompatible=academicCurriculumTransition(doc,group.course,c).some(change=>change.groupId===group.id);
     if(incompatible)throw new Error('El cambio de curso dejaría vínculos competenciales oficiales fuera de vigencia. Conserva este grupo histórico y utiliza «Iniciar nuevo curso académico» para trasladar la estructura sin notas.');
   }
+  // A rename must not silently turn existing shared student identities into
+  // links across parallel classes. Historical links are not deleted or merged.
+  const oldClass=wholeClassKey(group),newClass=wholeClassKey({...group,name:n});
+  if(oldClass!==newClass||c!==group.course){
+    const people=new Set(doc.students.filter(s=>s.groupId===groupId&&s.personId).map(s=>s.personId));
+    const others=new Set(doc.students.filter(s=>s.groupId!==groupId&&people.has(s.personId)).map(s=>s.groupId));
+    for(const other of doc.groups.filter(g=>others.has(g.id))){
+      const otherClass=wholeClassKey(other);
+      const oldConflict=!!(oldClass&&otherClass&&oldClass!==otherClass);
+      const newConflict=!!(newClass&&otherClass&&newClass!==otherClass);
+      if(c!==other.course||newConflict&&!oldConflict)
+        throw new Error('El cambio dejaría alumnos vinculados a clases o cursos incompatibles. Revisa y desvincula expresamente las fichas afectadas antes de modificar el grupo.');
+    }
+  }
+  if(c!==group.course&&(doc.tutorships??[]).some(t=>t.sources.some(s=>s.groupId===groupId)))
+    throw new Error('El grupo pertenece a una tutoría de este curso. Conserva su historial y utiliza «Iniciar nuevo curso académico».');
   group.name=n;group.course=c;group.updatedAt=doc.updatedAt=now();return group;
 }
 export function renamePeriod(doc,periodId,name){

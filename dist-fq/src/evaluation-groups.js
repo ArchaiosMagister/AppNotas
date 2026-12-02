@@ -35,13 +35,24 @@ function near(a,b){
 export function suggestStudentLinks(doc,course){
  const groups=new Set(activeGroups(doc,course).map(g=>g.id));
  const students=doc.students.filter(s=>groups.has(s.groupId));
- const proposals=[];
+ const proposals=[],families=new Map(),names=new Map();
+ for(const s of doc.students)if(s.personId){
+  if(!families.has(s.personId))families.set(s.personId,[]);
+  families.get(s.personId).push(s);
+ }
+ for(const s of students)names.set(s.id,clean(s.name));
+ const admissibleFamily=(a,b)=>{
+  const members=[...new Map([a,b,...(families.get(a.personId)||[]),...(families.get(b.personId)||[])].map(s=>[s.id,s])).values()];
+  for(let i=0;i<members.length;i++)for(let j=i+1;j<members.length;j++)
+   if(!compatiblePeople(members[i],members[j],doc))return false;
+  return true;
+ };
  for(let i=0;i<students.length;i++)for(let j=i+1;j<students.length;j++){
   const a=students[i],b=students[j];
   if(!compatiblePeople(a,b,doc)||a.personId&&a.personId===b.personId)continue;
   if(a.personId&&b.personId&&a.personId!==b.personId)continue;
-  const na=clean(a.name),nb=clean(b.name);
-  if(na===nb||near(na,nb))proposals.push({a,b,quality:na===nb?'exacta':'aproximada'});
+  const na=names.get(a.id),nb=names.get(b.id);
+  if((na===nb||near(na,nb))&&admissibleFamily(a,b))proposals.push({a,b,quality:na===nb?'exacta':'aproximada'});
  }
  return proposals.sort((x,y)=>(x.quality==='exacta'?0:1)-(y.quality==='exacta'?0:1)||
   x.a.name.localeCompare(y.a.name,'es'));
