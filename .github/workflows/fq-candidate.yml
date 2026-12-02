@@ -28,3 +28,36 @@ jobs:
           name: fq-r013-browser-results
           path: browser-results/
           if-no-files-found: warn
+      - name: Preparar paquete estático de prepublicación tras superar la aceptación automatizada
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          python3 - <<'PY'
+          import hashlib,json,pathlib,zipfile,os
+          root=pathlib.Path('dist-fq')
+          archive=pathlib.Path('release/AppNotas-FQ-R013-static.zip')
+          required={'index.html','app.js','styles.css','sw.js','manifest.webmanifest','_headers'}
+          allowed={'src','vendor','icons','data'}
+          files=[]
+          for p in sorted(root.rglob('*')):
+              if p.is_symlink(): raise SystemExit('Symlink no permitido: '+str(p))
+              if not p.is_file(): continue
+              rel=p.relative_to(root)
+              if str(rel)=='package.json': continue
+              if str(rel) not in required and (len(rel.parts)<2 or rel.parts[0] not in allowed): raise SystemExit('Recurso inesperado: '+str(rel))
+              if rel.suffix not in {'.js','.css','.html','.svg','.png','.pdf','.webmanifest','.md'} and str(rel)!='_headers': raise SystemExit('Tipo de recurso inesperado: '+str(rel))
+              files.append((p,rel))
+          assert required <= {str(rel) for _,rel in files}
+          with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+              for p,rel in files: z.write(p,str(rel))
+          report={'commit':os.environ['GITHUB_SHA'],'fileCount':len(files),'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'automatedAcceptance':'passed','productionCertified':False,'pending':['cotejo curricular literal y visual','dispositivos físicos','origen Cloudflare dedicado','Dropbox independiente']}
+          pathlib.Path('release/release-report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: fq-r013-static-prepublication
+          path: release/
+          if-no-files-found: error

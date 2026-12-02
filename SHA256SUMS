@@ -1,4 +1,4 @@
-84d79ea4cb91fb685cfece6638d73c25302d8553cdd56aed8647044f5fd7e04c  ./.github/workflows/fq-candidate.yml
+af4107d7d536c962cd5a41c4040888a8e67ab470927f4f1b92f47999a2fd98f1  ./.github/workflows/fq-candidate.yml
 939361e0c73fdde57920605f18bc105a2b1d0b7a50d22ff9c71edba7dd6f6c68  ./LEEME.md
 eb2616b79693fc55f6fba1c60797f83b4ff69b4d72eb4d85f7f5eacac523e5f8  ./dist-fq/_headers
 1fa592ce4c3e95446688cf11d79536f865d017ed905cfaa04a4daab5682c8e24  ./dist-fq/app.js
@@ -86,7 +86,7 @@ a8c0e8fb570954e445e110cad760213f7698f5ef73d44736f822f5e1cec77e2c  ./documentacio
 1297bd87ad75b7aae5a6ca7e9bf798b6756d7399138846a95feb84618af74285  ./documentacion/browser-r10-report.json
 851785bc5fd0f631ef86af864467d58b215b113871fdbfa886c313f910fe0027  ./documentacion/browser-r12-report.json
 cd119448dab6a2150d5bfb209d327913937cdb78b3201c166a184dbdd2dfd422  ./documentacion/browser-r13-report.json
-7daa654a2a6fdaf6870941010c5d5d19dbcd980ab524bb889fd5029c7f38b0ef  ./documentacion/browser-smoke.py
+f3f0382278948ebb9ce7c5dec8b2553d52dc4c47ca4de873d95942f1b0f4f95b  ./documentacion/browser-smoke.py
 a4e6c05fb18386b48f1ec57e2192c443fb60e2b0570f54defb98c0185109728a  ./documentacion/extractores/audit-pages-r11.py
 ff2689e108e9476a789feece00f0d87fb9fea270a8c4bb1d90d0ad97b976d92f  ./documentacion/extractores/audit-prose-r08.py
 ed9d8bd0bec01bb80fb80d6e7afad68f330ad4b7e48b81bbb0ebed9f80287faa  ./documentacion/extractores/audit-r07.py

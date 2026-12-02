@@ -29,7 +29,7 @@ def check(browser,engine,url,output,stop_server):
  # Headless Playwright does not operate the native OS save/share sheet.
  # Explicitly test the application's browser-download fallback, NOT those native UIs.
  context.add_init_script("""Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});Object.defineProperty(navigator,'share',{value:undefined,configurable:true});""")
- errors=[];csp=[];violations=[];steps=[]
+ errors=[];csp=[];violations=[];steps=[];viewports=[]
  context.expose_binding('__fqReportCSP',lambda source,detail:violations.append({**detail,'afterStep':steps[-1] if steps else 'inicio'}))
  context.add_init_script("""document.addEventListener('securitypolicyviolation',e=>{window.__fqReportCSP({directive:e.effectiveDirective,blockedURI:e.blockedURI,sourceFile:e.sourceFile,lineNumber:e.lineNumber,columnNumber:e.columnNumber,disposition:e.disposition,sample:e.sample}).catch(()=>{});});""")
  page=context.new_page()
@@ -94,7 +94,9 @@ def check(browser,engine,url,output,stop_server):
   # No existing real profiles; only this context's four synthetic students.
   for width,height in [(320,568),(390,844),(834,1194),(1440,900)]:
    page.set_viewport_size({'width':width,'height':height});metrics=page.evaluate('''() => ({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})''');assert metrics['scroll']<=metrics['viewport']+2,(engine,width,metrics)
-   page.screenshot(path=str(output/f'{engine}-{width}.png'))
+   # Playwright 1.51 injects a temporary inline style when capturing WebKit.
+   # Keep screenshots out of acceptance; the measurements are the evidence.
+   viewports.append({'width':width,'height':height,**metrics})
   steps.append('cuatro anchuras de pantalla')
   # Real browser CacheStorage and encrypted IndexedDB, not a simulated harness.
   page.wait_for_function('navigator.serviceWorker.controller !== null',timeout=30000)
@@ -155,12 +157,15 @@ def check(browser,engine,url,output,stop_server):
   # Launch URL variant: requires service-worker navigation, not live server.
   page.goto(url+'index.html?inicio=pwa');page.locator('#password').fill(PASSWORD);page.get_by_role('button',name='Desbloquear',exact=True).click();expect(page.locator('.fq-group')).to_have_count(4)
   steps.append('reapertura cifrada, intervalo PDF y URL alternativa offline ('+('servidor detenido' if engine=='webkit' else 'red emulada')+')')
-  assert not errors,errors;assert not csp,csp
-  return {'engine':engine,'status':'pass','steps':steps,'pageErrors':errors,'cspErrors':csp,'cspViolations':violations}
+  # Drain delivery of CSP events before asserting, without changing CSP.
+  page.wait_for_timeout(200)
+  assert not errors,errors;assert not csp,csp;assert not violations,violations
+  return {'engine':engine,'status':'pass','steps':steps,'pageErrors':errors,'cspErrors':csp,'cspViolations':violations,'viewports':viewports}
  except Exception:
-  try:page.screenshot(path=str(output/f'{engine}-failure.png'))
-  except Exception:pass
-  return {'engine':engine,'status':'fail','steps':steps,'error':traceback.format_exc(),'pageErrors':errors,'cspErrors':csp,'cspViolations':violations}
+  # Capture the actual failure evidence first. A diagnostic screenshot
+  # can itself generate a WebKit CSP violation, so do not include it.
+  errors=list(errors);csp=list(csp);violations=list(violations)
+  return {'engine':engine,'status':'fail','steps':steps,'error':traceback.format_exc(),'pageErrors':errors,'cspErrors':csp,'cspViolations':violations,'viewports':viewports}
  finally:context.close()
 
 def main():
