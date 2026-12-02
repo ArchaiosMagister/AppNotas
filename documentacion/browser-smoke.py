@@ -77,9 +77,16 @@ def check(browser,engine,url,output,stop_server):
   term=page.locator('[data-period-choice][aria-pressed="true"]')
   term.press('Shift+F10')
   expect(page.locator('[data-period-action="review"]')).to_be_visible()
+  # Duplicate contextmenu and viewport events must not dismiss the live menu.
+  term.dispatch_event('contextmenu')
+  expect(page.locator('[data-period-action="review"]')).to_be_visible()
+  page.evaluate("() => {window.dispatchEvent(new Event('scroll'));window.dispatchEvent(new Event('resize'));}")
   # Deliberately keep the menu open longer than the 100 ms deferred refresh.
   page.wait_for_timeout(300)
   expect(page.locator('[data-period-action="review"]')).to_be_visible()
+  page.locator('[data-period-action="review"]').press('Escape')
+  expect(page.locator('#period-context-menu')).to_have_count(0)
+  term.press('Shift+F10')
   page.locator('[data-period-action="review"]').click()
   expect(page.locator('#confirm-evaluation-review')).to_be_enabled()
   page.once('dialog',lambda dialog:dialog.accept());page.locator('#confirm-evaluation-review').click()

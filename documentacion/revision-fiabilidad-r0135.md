@@ -1,0 +1,5 @@
+# R0.13.5 — Menú contextual de evaluación
+
+La ejecución 46952810028 confirmó las pruebas específicas y heredadas y el contraste textual, pero el recorrido de navegador falló en Chromium y WebKit antes de cerrar la evaluación. La corrección R0.13.4 evitaba el cierre por refresco diferido, pero el menú seguía cerrándose ante scroll o resize y una segunda solicitud de apertura alternaba su estado. Se reposiciona el menú mientras el ancla y el contexto sigan siendo válidos; las solicitudes de apertura de teclado/menú contextual son idempotentes, y se conserva la alternancia táctil explícita. Escape, clic exterior, cambio de vista y cierre del cuaderno siguen cerrándolo.
+
+La prueba de navegador conserva las verificaciones originales y añade eventos duplicados, desplazamiento y redimensionado, y cierre con Escape y reapertura. Se incrementa la versión de caché estática y se actualiza el manifiesto SHA256. No se modifica la persistencia, el currículo, Dropbox ni Clásicas. La causa exacta de cada fallo previo requiere confirmación por CI; esta revisión es una candidata no publicada.

@@ -1,7 +1,7 @@
 af4107d7d536c962cd5a41c4040888a8e67ab470927f4f1b92f47999a2fd98f1  ./.github/workflows/fq-candidate.yml
 939361e0c73fdde57920605f18bc105a2b1d0b7a50d22ff9c71edba7dd6f6c68  ./LEEME.md
 eb2616b79693fc55f6fba1c60797f83b4ff69b4d72eb4d85f7f5eacac523e5f8  ./dist-fq/_headers
-aa858622508d765d194a9c84fba52de82f78920304361b3e179be667f5978fef  ./dist-fq/app.js
+ebb9010f231512025147fb058b9af30f2bfeff0ef4eab9f6c385d92f7edc8109  ./dist-fq/app.js
 d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14  ./dist-fq/data/curriculos/bio-2022.pdf
 dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3  ./dist-fq/data/curriculos/bio-2024.pdf
 8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588  ./dist-fq/data/curriculos/cg-2022.pdf
@@ -23,7 +23,7 @@ b283139b2cf8f2e2f7083f6d3857147cb4e1f0b94599c91c601f7850ca1ea7b8  ./dist-fq/data
 151f12158fe7b2c9727addeb9ee2c6b46770d28427b44d31dcfafb5b16cfb4a3  ./dist-fq/icons/icon-512.png
 53a581a0a8a7e7b1179968e87620c7dc8843c358a508c778e20e71a3075883a9  ./dist-fq/icons/icon-maskable-512.png
 a073d352238ab50ce383e051eea4e1b38e0fa2e76d57419cbe038c891c362bd6  ./dist-fq/icons/icon.svg
-1678ae53648473042a354944c098bf8c0971a58abb64ce0c9835044245cc264d  ./dist-fq/index.html
+7880068355adb3748b1eac4918ca03de712cc23b64b7ff2b4a332524c8958c62  ./dist-fq/index.html
 1de6619c4f2909fc47b34c01e801d463e3e23b5ab070ef560183ba1c54e46191  ./dist-fq/manifest.webmanifest
 89c47db7851f89caec72da4f215ebc21cf1e294aeef3b45d2583562d846ab035  ./dist-fq/package.json
 bcf1632d43a7fa492db0b0db04a5b9d3f3680cb7b80752a4c7621ab721439d26  ./dist-fq/src/attitude-template.js
@@ -72,7 +72,7 @@ c25f854ff547dc96a56808c3c129747321c96c55f6652247cd7376dd5eb80ae5  ./dist-fq/src/
 5f459a4b7986ffe849cb9ada1426531c26fe7094a55db6666f5ff0a5cabb036b  ./dist-fq/src/timetable-export.js
 e1a57ad2d0ae53f591ab1a87ad70ec8fb5f22e13d3b3af9db8ac04600b7eb41a  ./dist-fq/src/vault.js
 777421912cec866b61b9b5ca537b3df75e1a5ee3f53386628a287396fd0d6938  ./dist-fq/styles.css
-1c7f2173a74a25812449df76983483d3a06d3de499d7b8cfb40f5a71bdb000e7  ./dist-fq/sw.js
+b81bc9d9eaf16caee246d0bf00615af981dfaf2fb8564270121705799f2f9474  ./dist-fq/sw.js
 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4  ./dist-fq/vendor/LICENSE-JSZip.md
 acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  ./dist-fq/vendor/jszip.min.js
 17bef0cf02e5ad6222daaf942bb68736d4c04a88759531dc86f8209192b4ef0f  ./documentacion/ACEPTACION.md
@@ -86,7 +86,7 @@ a8c0e8fb570954e445e110cad760213f7698f5ef73d44736f822f5e1cec77e2c  ./documentacio
 1297bd87ad75b7aae5a6ca7e9bf798b6756d7399138846a95feb84618af74285  ./documentacion/browser-r10-report.json
 851785bc5fd0f631ef86af864467d58b215b113871fdbfa886c313f910fe0027  ./documentacion/browser-r12-report.json
 cd119448dab6a2150d5bfb209d327913937cdb78b3201c166a184dbdd2dfd422  ./documentacion/browser-r13-report.json
-bd32298d8731ad88864a394d54e06fcc8bc3bae34af4f94feba95c9981062760  ./documentacion/browser-smoke.py
+f52fec5bdb5ed53dfc77e7413f7ba16c99efa276be989c3b932802a688ee1c7c  ./documentacion/browser-smoke.py
 a4e6c05fb18386b48f1ec57e2192c443fb60e2b0570f54defb98c0185109728a  ./documentacion/extractores/audit-pages-r11.py
 ff2689e108e9476a789feece00f0d87fb9fea270a8c4bb1d90d0ad97b976d92f  ./documentacion/extractores/audit-prose-r08.py
 ed9d8bd0bec01bb80fb80d6e7afad68f330ad4b7e48b81bbb0ebed9f80287faa  ./documentacion/extractores/audit-r07.py
@@ -170,3 +170,4 @@ f4618265a82e0a84a63533344654dcad04af50829ab17626253f4c6e9eb0c23c  ./documentacio
 1f5efd9d53f2ee7db06f1748b01b14810c837d9a5dfd95fe35afed5bb49c137b  ./documentacion/deploy-fq.test.mjs
 5ad5e3982b141eb8b2ba2675cd35226389503fc508860366b810a3179abbc8de  ./documentacion/PREPUBLICACION-CLOUDFLARE.md
 fd232476204b06d64485f6575d50731ecc91272a3657ed02dc89033e01a500b7  ./documentacion/revision-fiabilidad-r0134.md
+28bf7a127dd6cda9884ef3d1203a66ffbf48cb645574c74e2fb9428af06b4b65  ./documentacion/revision-fiabilidad-r0135.md

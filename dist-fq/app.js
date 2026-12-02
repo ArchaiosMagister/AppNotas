@@ -1568,11 +1568,11 @@ function openEvaluationReview(groupId,periodId){
  dialog.showModal();
 }
 
-function openPeriodMenu(anchor){
+function openPeriodMenu(anchor,{toggle=false}={}){
  const group=currentGroup(),periodId=anchor.dataset.periodChoice;
  const period=STATE.doc?.periods.find(p=>p.id===periodId);
  if(!group||!period)return;
- if(periodMenu?.anchor===anchor){closePeriodMenu(true);return;}
+ if(periodMenu?.anchor===anchor){if(toggle)closePeriodMenu(true);return;}
  closePeriodMenu();
  const groupId=group.id,bookId=STATE.doc.id;
  const year=STATE.doc.planner?.years.find(y=>y.name===group.course);
@@ -1639,8 +1639,11 @@ function openPeriodMenu(anchor){
   e.preventDefault();const items=enabled(),i=items.indexOf(document.activeElement);
   items[e.key==='Home'?0:e.key==='End'?items.length-1:e.key==='ArrowDown'?(i+1)%items.length:(i<=0?items.length-1:i-1)]?.focus();
  };
- const onResize=()=>closePeriodMenu();
- const onScroll=e=>{if(!menu.contains(e.target))closePeriodMenu();};
+ // Focus and layout can queue scroll/resize events after the menu opens.
+ // Reposition while the anchor remains in the same live view instead of dismissing.
+ const reposition=()=>{if(!anchor.isConnected||!sameContext()){closePeriodMenu();return;}place();};
+ const onResize=reposition;
+ const onScroll=e=>{if(!menu.contains(e.target))reposition();};
  const cleanup=()=>{
   document.removeEventListener('pointerdown',onOutside,true);menu.removeEventListener('keydown',onKey);
   window.removeEventListener('resize',onResize);window.removeEventListener('scroll',onScroll,true);
@@ -1728,7 +1731,7 @@ function render(){
       <div class="header-tools-heading">Cuaderno y copias</div><div class="portable-controls" role="group" aria-label="Copias de cuaderno"><button type="button" class="btn small" id="open-notebook">Abrir cuaderno</button><button type="button" class="btn small ${STATE.tab==='ajustes'?'settings-current':''}" data-tab="ajustes" ${STATE.tab==='ajustes'?'aria-current="page"':''}>Configuración y copias cifradas</button><button type="button" class="btn topbar-close-btn" id="close-notebook" title="Guardar una copia cifrada y cerrar el cuaderno">Cerrar cuaderno</button></div>
       <div class="header-tools-heading">Aplicación</div>${pwaButtons()}
     </div>
-  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.4</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><section id="save-rescue" class="section-note hidden" role="alert"><strong>Guardado interrumpido</strong><p id="save-rescue-message"></p><button type="button" class="btn warn" id="save-rescue-download" disabled>Descargar intento cifrado</button></section><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
+  </details><div class="academic-year-tools" role="group" aria-label="Gestión del curso académico"><label class="theme-picker">Curso académico <select id="academic-course-select" aria-label="Curso académico">${academicCourseNames(STATE.doc).map(y=>opt(y,y,selectedAcademicCourse())).join('')}</select></label><button type="button" class="btn small" id="academic-rollover">+ Nuevo curso</button></div></header><main class="content"><div class="workspace">${renderNavigation()}<div class="work-area">${!['planificador','evaluaciones','extraescolares'].includes(STATE.tab)?`<div class="headrow"><div><div class="eyebrow">${esc(CLASSICAL_SKIN_TITLES[classicalSkinFor(STATE.level,STATE.subject)])} · CUADERNO ACADÉMICO · R0.13.5</div><h1>${STATE.tab==='ajustes'?'Ajustes y copias':STATE.tab==='evaluaciones'?'Sesiones de evaluación':esc(subjectLabel)+' <span class="muted-slash">/</span> '+esc(group?.name||'Sin grupo')}</h1><p class="subtitle">${STATE.tab==='ajustes'?'Preferencias generales y almacenamiento cifrado local':STATE.tab==='evaluaciones'?'Organización por tutorías y evaluaciones · Almacenamiento cifrado local':esc(levelLabel)+' · '+esc(group?.course||'Curso escolar por configurar')+' · '+esc(period?.name||'')+' · Almacenamiento cifrado local'}</p>${group&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?'<button type="button" class="btn small session-progress-trigger" id="open-session-progress" aria-haspopup="dialog">'+sessionProgressBadge(group,true)+'</button>':''}</div><span class="demo-tag">⚠ Copias solo en almacenamiento local</span></div>`:'' }<p id="portable-status" class="portable-status" role="status" aria-live="polite"></p><section id="save-rescue" class="section-note hidden" role="alert"><strong>Guardado interrumpido</strong><p id="save-rescue-message"></p><button type="button" class="btn warn" id="save-rescue-download" disabled>Descargar intento cifrado</button></section><input type="file" id="open-notebook-file" class="hidden" accept=".cuaderno,.cdoc,application/octet-stream,application/json"/><div class="toolbar class-toolbar" aria-label="Asignatura y grupo" ${['planificador','extraescolares','ajustes'].includes(STATE.tab)?'hidden':''}>
   <div class="selectors">
     ${renderFqNavigation({choices:courseChoices,level:STATE.level,subject:STATE.subject,groupId:STATE.groupId,matching,students:STATE.doc.students,esc,progress:sessionProgressBadge,operationsOpen:workspaceDisclosures.fqOperations})}
   </div>
@@ -2826,7 +2829,7 @@ function bindCommon(){
     b.onclick=e=>{
       const touch=e.pointerType==='touch'||e.pointerType==='pen'||pointerType==='touch'||pointerType==='pen';
       pointerType='';
-      if(touch&&b.getAttribute('aria-pressed')==='true'){openPeriodMenu(b);return;}
+      if(touch&&b.getAttribute('aria-pressed')==='true'){openPeriodMenu(b,{toggle:true});return;}
       if(!touch&&b.getAttribute('aria-pressed')==='true'){closePeriodMenu();return;}
       selectOrdinaryPeriod(b.dataset.periodChoice).catch(fail);
     };
@@ -3681,7 +3684,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./src/fq-navigation.js','./src/fq-parallel.js','./src/fq-parallel-ui.js','./src/fq-curriculum.js','./src/pdc-math-data.js','./data/curriculos/cg-2026.pdf','./data/curriculos/fisica-2026.pdf','./data/curriculos/fq1bach-2026.pdf','./data/curriculos/quimica-2026.pdf','./data/curriculos/fq-eso-2022.pdf','./data/curriculos/fq-eso-correccion.pdf','./data/curriculos/bio-2022.pdf','./data/curriculos/bio-2024.pdf','./data/curriculos/cg-2022.pdf','./data/curriculos/experimental-2022.pdf','./data/curriculos/fisica-2022.pdf','./data/curriculos/fq1bach-2022.pdf','./data/curriculos/matematicas-2022.pdf','./data/curriculos/matematicas-2024.pdf','./data/curriculos/pdc-2024.pdf','./data/curriculos/quimica-2022.pdf'];
-      const cache=await caches.open('appnotas-fq-static-v0134');
+      const cache=await caches.open('appnotas-fq-static-v0135');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
