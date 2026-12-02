@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e76151a15af0469d88a9fdb4a933e5d10bd34609
+          ref: f2f7e4b67de1c8edc6a4802d966e210017eeb5ef
       - run: |
           mkdir reference
           cp -r app scripts reference/
           git rev-parse HEAD > reference/commit.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: appnotas-reference-e76151a
+          name: appnotas-reference-f2f7e4b
           path: reference/
