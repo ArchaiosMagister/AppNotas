@@ -128,5 +128,76 @@ out=ROOT/'browser-results';out.mkdir(exist_ok=True)
 print('Literal review (not visual certification):',literal_report['totals'],'structuralErrors',len(structural_errors))
 if structural_errors:raise SystemExit('Curriculum structure or cited connection evidence failed')
 
+
+# R0.13.10 — Resolve explicit end-of-line hyphenation without erasing
+# punctuation, accents or ordinary internal spaces. Keep strict queue intact.
+def locate_source_slice(source,target):
+ source=unicodedata.normalize('NFKC',source)
+ chars=[];positions=[]
+ for i,c in enumerate(source):
+  for cc in c.casefold():
+   if cc.isalnum():chars.append(cc);positions.append(i)
+ needle=norm(target)
+ if not needle:return None
+ j=''.join(chars).find(needle)
+ if j<0:return None
+ first,last=positions[j],positions[j+len(needle)-1]+1
+ # Preserve adjacent final punctuation rather than normalizing it away.
+ while last<len(source) and source[last] in '.,;:!?)]”’':last+=1
+ return source[first:last]
+
+def resolve_line_wrap(source,target):
+ target=literal(target);decisions=[]
+ def join(m):
+  joined=m.group(1)+m.group(3);compound=m.group(1)+'-'+m.group(3)
+  if re.search(r'(?<!\w)'+re.escape(joined)+r'(?!\w)',target,flags=re.I):chosen=joined
+  elif re.search(r'(?<!\w)'+re.escape(compound)+r'(?!\w)',target,flags=re.I):chosen=compound
+  else:return m.group(0)
+  decisions.append({'source':m.group(0),'resolved':chosen})
+  return chosen
+ resolved=literal(re.sub(r'([^\W\d_]+)([-‐])\s*\n\s*([^\W\d_]+)',join,source))
+ return resolved==target and bool(decisions),decisions
+
+wrap_report={'method':'Source substring located using alphanumeric alignment, then compared with NFKC/whitespace and only explicit hyphen at physical line break. Target-guided choice of compound hyphen or word continuation; all other case, accents, punctuation and ordinary word boundaries retained. Evidence is not full visual review or proof of completeness.','visualCertified':False,'files':report['files'],'records':{},'unresolved':[]}
+wrap_cache={}
+for k,v in literal_report['records'].items():
+ queue=v['reviewQueue'];name=data[k]['fuente_pdf'].removeprefix('./')
+ rows=[]
+ if queue:
+  if name not in wrap_cache:
+   with fitz.open(P/name) as pdf:wrap_cache[name]=[pagetext(p,k in ENCODED) for p in pdf]
+  raw=wrap_cache[name];_,tables=cache[name]
+  for q in queue:
+   first,last=q['page']-1,q['endPage']-1
+   candidates=['\n'.join(raw[first:last+1])]
+   if q['kind']!='desc':
+    for tab in tables[first]:
+     candidates.extend(a for row in tab for a in row if a)
+     candidates.extend('\n'.join(row[j] or '' for row in tab if j<len(row)) for j in range(max(map(len,tab),default=0)))
+    if last>first and q['kind']=='cr' and tables[first] and tables[last]:
+     a=tables[first][-1][-1];b=tables[last][0][0]
+     if len(a)==len(b):candidates.extend(x+'\n'+y for x,y in zip(a,b) if x and y)
+   match=None
+   for candidate in candidates:
+    source=locate_source_slice(candidate,q['text'])
+    if source is None:continue
+    ok,decisions=resolve_line_wrap(source,q['text'])
+    if ok:
+     match={'source':source,'decisions':decisions};break
+   row={**q,'status':'line-wrap-confirmed' if match else 'unresolved'}
+   if match:row.update(match)
+   else:wrap_report['unresolved'].append({'dataset':k,**q})
+   rows.append(row)
+ wrap_report['records'][k]=rows
+strict_total=literal_report['totals']['matched']
+queue_total=literal_report['totals']['reviewQueue']
+resolved_count=sum(r['status']=='line-wrap-confirmed' for rows in wrap_report['records'].values() for r in rows)
+wrap_report['totals']={'strictMatches':strict_total,'originalQueue':queue_total,'lineWrapMatches':resolved_count,'remaining':len(wrap_report['unresolved']),'textualMatchesAfterLineWrap':strict_total+resolved_count}
+assert resolved_count+len(wrap_report['unresolved'])==queue_total
+(out/'curriculum-linewrap-review.json').write_text(json.dumps(wrap_report,ensure_ascii=False,indent=2)+'\n')
+print('Line-wrap review (not visual certification):',wrap_report['totals'])
+# Never promote unresolved textual discrepancies to a release candidate.
+if wrap_report['unresolved']:raise SystemExit('Unresolved literal discrepancies; inspect the line-wrap review artifact')
+
 if args.annotate:
  for p,d in zip(paths,datasets):set_data(p,d)
