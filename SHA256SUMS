@@ -1,7 +1,7 @@
 af4107d7d536c962cd5a41c4040888a8e67ab470927f4f1b92f47999a2fd98f1  ./.github/workflows/fq-candidate.yml
 939361e0c73fdde57920605f18bc105a2b1d0b7a50d22ff9c71edba7dd6f6c68  ./LEEME.md
 eb2616b79693fc55f6fba1c60797f83b4ff69b4d72eb4d85f7f5eacac523e5f8  ./dist-fq/_headers
-80439166fdb1edce83ffaba9441611f5ea2ddbc201a2bb2c5dd17ecf9467daf9  ./dist-fq/app.js
+72ee5088ea097cc50b180c64dc51200056f664b3100c710eca2a29fb56709fdf  ./dist-fq/app.js
 d61580d6334061a0428470fdb461bc58d0566f90d1e00fd5b85de35dbf371b14  ./dist-fq/data/curriculos/bio-2022.pdf
 dac7d650f0f24b33416b4e511ca6dc399e3efb29df57da575a88adb640c0fad3  ./dist-fq/data/curriculos/bio-2024.pdf
 8d3bd58bfb25fa4c289dc64129566569b91870949c0718983068ebf7702f7588  ./dist-fq/data/curriculos/cg-2022.pdf
@@ -23,7 +23,7 @@ b283139b2cf8f2e2f7083f6d3857147cb4e1f0b94599c91c601f7850ca1ea7b8  ./dist-fq/data
 151f12158fe7b2c9727addeb9ee2c6b46770d28427b44d31dcfafb5b16cfb4a3  ./dist-fq/icons/icon-512.png
 53a581a0a8a7e7b1179968e87620c7dc8843c358a508c778e20e71a3075883a9  ./dist-fq/icons/icon-maskable-512.png
 a073d352238ab50ce383e051eea4e1b38e0fa2e76d57419cbe038c891c362bd6  ./dist-fq/icons/icon.svg
-b69cdeb825a41bd6a31a3f939bf86907af6c2bd1c039dea9fb55365bb04159d2  ./dist-fq/index.html
+ef82dd73c4d896a16957d078af2276c8b6e8c55e693f2238f62b7a8053bf1378  ./dist-fq/index.html
 1de6619c4f2909fc47b34c01e801d463e3e23b5ab070ef560183ba1c54e46191  ./dist-fq/manifest.webmanifest
 89c47db7851f89caec72da4f215ebc21cf1e294aeef3b45d2583562d846ab035  ./dist-fq/package.json
 bcf1632d43a7fa492db0b0db04a5b9d3f3680cb7b80752a4c7621ab721439d26  ./dist-fq/src/attitude-template.js
@@ -72,7 +72,7 @@ c25f854ff547dc96a56808c3c129747321c96c55f6652247cd7376dd5eb80ae5  ./dist-fq/src/
 5f459a4b7986ffe849cb9ada1426531c26fe7094a55db6666f5ff0a5cabb036b  ./dist-fq/src/timetable-export.js
 e1a57ad2d0ae53f591ab1a87ad70ec8fb5f22e13d3b3af9db8ac04600b7eb41a  ./dist-fq/src/vault.js
 d979f4aafb6acc887cd0456745947e6e3dfc34f5477e8b3bb1831e188a34072f  ./dist-fq/styles.css
-4434f8dd5ac1e2b24657b656b05ac1ff4d277099371ea1457b7246acf0e79a35  ./dist-fq/sw.js
+eec7f44bc5dac539ccbb4fd6a492cd1793e77851a9e924971462e6c080d4628c  ./dist-fq/sw.js
 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4  ./dist-fq/vendor/LICENSE-JSZip.md
 acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  ./dist-fq/vendor/jszip.min.js
 17bef0cf02e5ad6222daaf942bb68736d4c04a88759531dc86f8209192b4ef0f  ./documentacion/ACEPTACION.md
@@ -86,7 +86,7 @@ a8c0e8fb570954e445e110cad760213f7698f5ef73d44736f822f5e1cec77e2c  ./documentacio
 1297bd87ad75b7aae5a6ca7e9bf798b6756d7399138846a95feb84618af74285  ./documentacion/browser-r10-report.json
 851785bc5fd0f631ef86af864467d58b215b113871fdbfa886c313f910fe0027  ./documentacion/browser-r12-report.json
 cd119448dab6a2150d5bfb209d327913937cdb78b3201c166a184dbdd2dfd422  ./documentacion/browser-r13-report.json
-aae2f7ea8a3d5ed94514f3d37810fa088a0255ffa50ec4d0f8c7154c9ead07d6  ./documentacion/browser-smoke.py
+55a8909abc2b8e413010f83fc909bb52f60abe82409334143b8f4a8f9774c328  ./documentacion/browser-smoke.py
 a4e6c05fb18386b48f1ec57e2192c443fb60e2b0570f54defb98c0185109728a  ./documentacion/extractores/audit-pages-r11.py
 ff2689e108e9476a789feece00f0d87fb9fea270a8c4bb1d90d0ad97b976d92f  ./documentacion/extractores/audit-prose-r08.py
 ed9d8bd0bec01bb80fb80d6e7afad68f330ad4b7e48b81bbb0ebed9f80287faa  ./documentacion/extractores/audit-r07.py
@@ -103,7 +103,7 @@ d3fe8affb9f0d92400fdb06646653ea757b9cba16b2c692ae24661594f037194  ./documentacio
 776a0fc0d4e1761b95d43f562fc13d066468c9745293f2cc7865397974b87af5  ./documentacion/parity-r10.mjs
 7118b36397528fdc3175a9e53d55c049d4ad1aa36032739dbb1f728aaf84393f  ./documentacion/parity-r11.mjs
 32f5c59703fcf38320044d60bec802f22183175e76bf34594ee96c00c8e12e95  ./documentacion/parity-r12.mjs
-8a7cea3e1122772c9e551ec14502d8e5d7e41462c501dffde755ac0aa472fc56  ./documentacion/parity-r13.mjs
+28dba7693b6039cc1270f97c9e7e7f6dce3e13abaaf92a15c092f676fe755dc0  ./documentacion/parity-r13.mjs
 1f8d4a2f9436085c16f2b801958daccb8a84cd3892ccf9bcedf92fc8cdd34e2f  ./documentacion/pruebas-heredadas/fq-adapted-audit-evaluations-stability.test.mjs
 02e4e48206017e9849ea4d0eb0880bd8ab54df785bc348e089459667620a4806  ./documentacion/pruebas-heredadas/fq-adapted-competency-origin-colors.test.mjs
 389904b99b6b21c0f46bd6282c5b8835336facf96bc19be6dac151d08bb27c88  ./documentacion/pruebas-heredadas/fq-adapted-dropbox-local.test.mjs
@@ -175,3 +175,4 @@ e6edc8c20b7b5d62fc0fe8882938a5d16e27dd246a9a98a29e08ec7cedc27e22  ./documentacio
 92aac280fcc53b3de9c9bdb865d48346cc714007d6873d1920bf889686c9bec6  ./documentacion/revision-agenda-r0137.md
 bef4e6953c5b41955e6f829f561a2dfcd5fa80ad08d737088ce550cee52f0625  ./documentacion/revision-accesibilidad-r0138.md
 2396d0cf93449b955c808a3d12438ed16cb55ffe4c4db338e10e2149caf7d4e3  ./documentacion/revision-agenda-r0139.md
+eaf8289e4d45da7e377ae67a2d25ffef8c3b5d3b156504d82ad550229fb071a7  ./documentacion/revision-depuracion-r01310.md

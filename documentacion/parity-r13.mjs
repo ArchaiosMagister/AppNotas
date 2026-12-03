@@ -158,3 +158,17 @@ test('un guardado fallido ofrece rescate desde la vista actual y no afirma que e
  assert.match(app,/disabled=!error\|\|!STATE.failedEnvelope/);
  assert.match(app,/Descarga el intento cifrado si está disponible antes de recargar/);
 });
+
+
+test('la interfaz científica no ofrece creación de bonificación clásica ni selectores normativos de Clásicas',()=>{
+ const app=fs.readFileSync(new URL('../dist-fq/app.js',import.meta.url),'utf8');
+ assert.ok(!app.includes('activity-greek-etymology'));
+ assert.ok(!app.includes('comp-curr-version'));
+ assert.ok(!app.includes('data-curr-version='));
+ assert.ok(app.includes('data-fq-pdc-component'));
+ assert.ok(app.includes('fq-curr-version'));
+ assert.match(app,/addAssessment\(d,\{name:actionName[^\n]*greekEtymologyBonusEnabled:false/);
+ // Historical evaluation remains supported, including the original display.
+ assert.ok(app.includes('greekEtymologyBonusApplied(STATE.doc,assessment,candidate)'));
+ assert.ok(app.includes('assessment.greekEtymologyBonusEnabled'));
+});
