@@ -67,5 +67,66 @@ report['totals']['fail']=sum(len(x['fail']) for x in report['records'].values())
 (ROOT/'documentacion/audit-pages-r11.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 print(report['totals'])
 if report['totals']['fail']:raise SystemExit('Page audit failed; no data written')
+
+# Supplementary review: conservative literal comparison and structural integrity.
+# Keep the existing normalized audit and its report unchanged.
+def literal(s):
+ return re.sub(r'\s+',' ',unicodedata.normalize('NFKC',s or '')).strip()
+
+literal_report={'method':'NFKC and whitespace only; case, punctuation, accents and word boundaries retained. Unmatched text is a review candidate, not a proven error. No automatic corrections.','records':{},'files':report['files'],'visualCertified':False}
+structural_errors=[]
+literal_cache={}
+for k,v in data.items():
+ name=v['fuente_pdf'].removeprefix('./')
+ pages,tables=cache[name]
+ if name not in literal_cache:
+  with fitz.open(P/name) as pdf:
+   literal_cache[name]=[literal(pagetext(p,k in ENCODED)) for p in pdf]
+ raw=literal_cache[name]
+ counts=collections.Counter();queue=[];evidence=[];seen=set()
+ ids={str(c['id']) for c in v['competencias']}
+ if len(ids)!=len(v['competencias']):structural_errors.append([k,'duplicate CE identifier'])
+ codes=[x['codigo'] for x in v['criterios'] if x.get('codigo')]
+ if len(codes)!=len(set(codes)):structural_errors.append([k,'duplicate explicit criterion code'])
+ rows=[('ce',x,'enunciado') for x in v['competencias']]+[('desc',x,'descripcion') for x in v['competencias']]+[('cr',x,'texto') for x in v['criterios']]+[('sb',x,'texto') for b in v['saberes'] for x in b.get('items',[])+[i for sub in b.get('subbloques',[]) for i in sub['items']]]
+ for kind,x,field in rows:
+  counts[kind]+=1
+  first=x['page'];last=x.get('descriptionEndPage',first) if kind=='desc' else x.get('endPage',first)
+  needle=literal(x[field])
+  key=(kind,str(x.get('competencia','')) if kind=='cr' else '',needle.casefold())
+  if not needle or (kind!='desc' and key in seen):structural_errors.append([k,kind,'empty or duplicate text',first])
+  seen.add(key)
+  if kind=='cr' and str(x.get('competencia')) not in ids:structural_errors.append([k,'orphan criterion',x.get('competencia')])
+  if not x.get('dogvPage'):structural_errors.append([k,kind,'missing DOGV page',first])
+  if not 1<=first<=last<=len(pages):
+   structural_errors.append([k,kind,'invalid pages',first,last]);continue
+  candidates=[literal(' '.join(raw[first-1:last]))]
+  if kind!='desc':
+   for tab in tables[first-1]:
+    candidates.extend(literal(a) for row in tab for a in row if a)
+    candidates.extend(literal(' '.join(row[j] or '' for row in tab if j<len(row))) for j in range(max(map(len,tab),default=0)))
+   if last>first and kind=='cr' and tables[first-1] and tables[last-1]:
+    a=tables[first-1][-1][-1];b=tables[last-1][0][0]
+    if len(a)==len(b):candidates.extend(literal(x+' '+y) for x,y in zip(a,b) if x and y)
+  if any(needle in t for t in candidates):counts['matched']+=1
+  else:queue.append({'kind':kind,'page':first,'endPage':last,'code':x.get('codigo',x.get('id')),'competence':x.get('competencia'),'text':x[field]})
+ for ce in v['competencias']:
+  for p in ce.get('connectionPages',[]):
+   if not isinstance(p,int) or not 1<=p<=len(pages):structural_errors.append([k,'connection page',ce['id'],p])
+  for ev in ce.get('connectionEvidence',[]):
+   first,last=ev['page'],ev['endPage']
+   matched=1<=first<=last<=len(pages) and norm(ev['texto']) in ''.join(p[0] for p in pages[first-1:last])
+   counts['connectionPassages']+=1;counts['connectionPassagesMatched']+=int(matched)
+   if not matched:structural_errors.append([k,'connection passage not found on cited pages',ce['id'],first,last])
+   evidence.append({'ce':ce['id'],'page':first,'endPage':last,'matched':matched,'claves':ev['claves']})
+ literal_report['records'][k]={'counts':dict(counts),'reviewQueue':queue,'connectionEvidence':evidence,'unnumberedCriteria':sum(not x.get('codigo') for x in v['criterios'])}
+literal_report['totals']=dict(sum((collections.Counter(x['counts']) for x in literal_report['records'].values()),collections.Counter()))
+literal_report['totals']['reviewQueue']=sum(len(x['reviewQueue']) for x in literal_report['records'].values())
+literal_report['structuralErrors']=structural_errors
+out=ROOT/'browser-results';out.mkdir(exist_ok=True)
+(out/'curriculum-literal-review.json').write_text(json.dumps(literal_report,ensure_ascii=False,indent=2)+'\n')
+print('Literal review (not visual certification):',literal_report['totals'],'structuralErrors',len(structural_errors))
+if structural_errors:raise SystemExit('Curriculum structure or cited connection evidence failed')
+
 if args.annotate:
  for p,d in zip(paths,datasets):set_data(p,d)

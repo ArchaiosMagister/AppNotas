@@ -75,7 +75,7 @@ d979f4aafb6acc887cd0456745947e6e3dfc34f5477e8b3bb1831e188a34072f  ./dist-fq/styl
 eec7f44bc5dac539ccbb4fd6a492cd1793e77851a9e924971462e6c080d4628c  ./dist-fq/sw.js
 566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4  ./dist-fq/vendor/LICENSE-JSZip.md
 acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  ./dist-fq/vendor/jszip.min.js
-17bef0cf02e5ad6222daaf942bb68736d4c04a88759531dc86f8209192b4ef0f  ./documentacion/ACEPTACION.md
+78a938e720fc1bb70d3c2a9e5c40ed7bee3a712e4a90853933ff4369b1a8191c  ./documentacion/ACEPTACION.md
 cfb798ca56de4a753f7c5a3221078d53d329555fa23c9e25d7f0ce9c80342ba2  ./documentacion/audit-pages-r11.json
 7c13515bd5a65568dc1c87875a7a7f2a50431929ea4ecd3fe6d91790fa8d1770  ./documentacion/audit-prose-r08.json
 75d74134ae23e1c182aa8b720720d907096c195bfc17ce155a152b21c3a03a2b  ./documentacion/audit-r07.json
@@ -87,7 +87,7 @@ a8c0e8fb570954e445e110cad760213f7698f5ef73d44736f822f5e1cec77e2c  ./documentacio
 851785bc5fd0f631ef86af864467d58b215b113871fdbfa886c313f910fe0027  ./documentacion/browser-r12-report.json
 cd119448dab6a2150d5bfb209d327913937cdb78b3201c166a184dbdd2dfd422  ./documentacion/browser-r13-report.json
 55a8909abc2b8e413010f83fc909bb52f60abe82409334143b8f4a8f9774c328  ./documentacion/browser-smoke.py
-a4e6c05fb18386b48f1ec57e2192c443fb60e2b0570f54defb98c0185109728a  ./documentacion/extractores/audit-pages-r11.py
+20a1101052f797e536dcef09ff74522aa6830578f5be3240e40bb76c0803cf92  ./documentacion/extractores/audit-pages-r11.py
 ff2689e108e9476a789feece00f0d87fb9fea270a8c4bb1d90d0ad97b976d92f  ./documentacion/extractores/audit-prose-r08.py
 ed9d8bd0bec01bb80fb80d6e7afad68f330ad4b7e48b81bbb0ebed9f80287faa  ./documentacion/extractores/audit-r07.py
 82fcf11b371242125e1805fea5e410b8a18c13374c89aaf94a2fd135dd948e83  ./documentacion/extractores/audit.py
@@ -176,3 +176,4 @@ e6edc8c20b7b5d62fc0fe8882938a5d16e27dd246a9a98a29e08ec7cedc27e22  ./documentacio
 bef4e6953c5b41955e6f829f561a2dfcd5fa80ad08d737088ce550cee52f0625  ./documentacion/revision-accesibilidad-r0138.md
 2396d0cf93449b955c808a3d12438ed16cb55ffe4c4db338e10e2149caf7d4e3  ./documentacion/revision-agenda-r0139.md
 eaf8289e4d45da7e377ae67a2d25ffef8c3b5d3b156504d82ad550229fb071a7  ./documentacion/revision-depuracion-r01310.md
+387ff988344b508732f9366af019ee316c1caa25670836469c96ae13d0db97a5  ./documentacion/revision-curricular-r01310.md
