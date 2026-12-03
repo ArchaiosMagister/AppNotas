@@ -133,8 +133,16 @@ def check(browser,engine,url,output,stop_server):
    expect(page.locator('#planner-create-menu')).to_have_attribute('open','')
    for option in page.locator('.planner-create-options > button').all():
     expect(option).to_be_visible()
-    option.scroll_into_view_if_needed()
-    assert option.evaluate('el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.left>=0&&r.right<=document.documentElement.clientWidth+1&&el.contains(hit)}'),(engine,width,option.inner_text())
+    # Center each control as a user would scroll the document, then test actual
+    # pointer actionability without executing its mutation. Keep the hit test.
+    option.evaluate("el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+    try:
+     option.click(trial=True,timeout=5000)
+    except Exception as error:
+     detail=option.evaluate("""el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {rect:r.toJSON(),hit:hit?.outerHTML.slice(0,350),viewport:[innerWidth,innerHeight],client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}}""")
+     raise AssertionError((engine,width,option.inner_text(),detail)) from error
+    detail=option.evaluate("""el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {ok:r.left>=0&&r.right<=document.documentElement.clientWidth+1&&el.contains(hit),rect:r.toJSON(),hit:hit?.outerHTML.slice(0,350),viewport:[innerWidth,innerHeight],client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}}""")
+    assert detail['ok'],(engine,width,option.inner_text(),detail)
    page.locator('#plan-add-event').press('Escape')
    expect(page.locator('#planner-create-menu')).not_to_have_attribute('open','')
   page.locator('#planner-create-menu > summary').click();page.locator('#plan-add-task').click()

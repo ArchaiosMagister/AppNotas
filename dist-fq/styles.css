@@ -4844,3 +4844,16 @@ html[data-theme="oled"]{
  .fq-label{color:var(--muted);opacity:1}
  .entry-caption{color:var(--muted)}
 }
+
+/* R0.13.9 — On compact screens the module navigation must not cover
+   the long, in-flow Agenda and evaluation action panels. */
+@media screen and (max-width:900px){
+ .shell:has(.planner-view) .tabs,.shell:has(.evaluation-workspace) .tabs{position:relative;top:auto}
+ .planner-view,.planner-view .planner-controls,.planner-view .planner-tools-minimal{min-width:0;max-width:100%}
+ .planner-view .planner-create-menu .planner-create-options{box-sizing:border-box;min-width:0;max-width:100%;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .planner-view .planner-create-options>.btn{box-sizing:border-box;max-width:100%;min-width:0;scroll-margin-block:12px}
+}
+@media screen and (max-width:380px){
+ .planner-view .planner-create-menu .planner-create-options{grid-template-columns:minmax(0,1fr)}
+ .planner-view .planner-date-controls{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:4px}
+}
