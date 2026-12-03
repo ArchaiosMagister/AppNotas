@@ -172,3 +172,14 @@ test('la interfaz científica no ofrece creación de bonificación clásica ni s
  assert.ok(app.includes('greekEtymologyBonusApplied(STATE.doc,assessment,candidate)'));
  assert.ok(app.includes('assessment.greekEtymologyBonusEnabled'));
 });
+
+
+test('Dropbox no presenta controles en el origen offline, tampoco en Ajustes',()=>{
+ const app=fs.readFileSync(new URL('../dist-fq/app.js',import.meta.url),'utf8');
+ assert.match(app,/function renderDropboxSettings\(\)\{\s*if\(!dropboxConfigured\(location.origin\)\)return '';/);
+ assert.match(app,/function openDropboxSettings\(\)\{if\(!dropboxConfigured\(location.origin\)\)return;/);
+ assert.match(app,/const lockedDropbox=dropboxConfigured\(location.origin\)\?/);
+ const config=fs.readFileSync(new URL('../dist-fq/src/dropbox-config.js',import.meta.url),'utf8');
+ assert.match(config,/DROPBOX_PRODUCTION_ENABLED=false/);
+ assert.match(config,/dropboxConfigured=\(\)=>false/);
+});

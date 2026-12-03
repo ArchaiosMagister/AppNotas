@@ -40,8 +40,10 @@ def check(browser,engine,url,output,stop_server):
   page.goto(url);expect(page.locator('#password')).to_be_visible();steps.append('pantalla inicial')
   assert 'Palatino' not in page.locator('.entry-brand h1').evaluate('(el)=>getComputedStyle(el).fontFamily')
   assert page.locator('.fq-emblem').count()==1
+  expect(page.locator('#dropbox-restore-locked,.unlock-dropbox')).to_have_count(0)
   page.locator('#password').fill(PASSWORD);page.locator('#confirm-password').fill(PASSWORD);page.locator('[data-create-mode="empty"]').click()
   expect(page.locator('.fq-stage')).to_have_count(6);steps.append('cuaderno vacío cifrado')
+  expect(page.locator('#dropbox-sync,.dropbox-sync-btn')).to_have_count(0)
   expect(page.locator('html')).to_have_attribute('data-course-skin','science')
   for theme in ['dark','oled','light']:
    page.locator('#theme-select').evaluate('(el,value)=>{el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}));}',theme)
@@ -178,6 +180,9 @@ def check(browser,engine,url,output,stop_server):
   # Download a real encrypted .cdoc through the settings UI, then open it in a fresh profile.
   if not page.locator('#close-notebook').is_visible():page.locator('.header-tools > summary').click()
   page.locator('.header-tools [data-tab="ajustes"]').click()
+  expect(page.locator('#dropbox-settings,#dropbox-link,#dropbox-upgrade,#dropbox-unlink,#dropbox-sync,.dropbox-sync-btn')).to_have_count(0)
+  expect(page.locator('#backup-download')).to_be_visible()
+  steps.append('Dropbox oculto en acceso, cabecera y Ajustes; copia local disponible')
   page.locator('#backup-previous-save').click();expect(page.locator('[data-download-previous]').first).to_be_visible();assert 1<=page.locator('[data-download-previous]').count()<=5
   with page.expect_download(timeout=20000) as downloaded:page.locator('[data-download-previous]').first.click()
   previous=output/f'{engine}-previous.cdoc';downloaded.value.save_as(str(previous))
