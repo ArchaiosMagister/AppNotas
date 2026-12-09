@@ -1,3 +1,4 @@
+import {assertClassrooms,forgetClassroomStudent} from './classroom.js';
 import {assertExtracurricular,extracurricularActivities} from './extracurricular.js';
 import {ATTITUDE_2BACH_CRITERIA} from './attitude-template.js';
 import {createPlanner,assertPlanner,weeklySlotCount,addAcademicYear} from './planner.js';
@@ -292,6 +293,7 @@ export function assertModel(doc) {
     if(y.subjectAccents!==undefined&&(!y.subjectAccents||typeof y.subjectAccents!=='object'||Array.isArray(y.subjectAccents)||Object.values(y.subjectAccents).some(c=>!/^#[0-9a-fA-F]{6}$/.test(c))))throw new Error('Colores de curso inválidos.');
   }
   assertExtracurricular(doc);
+  assertClassrooms(doc);
   if(!doc.groups.every(g=>(g.itacaRounding===undefined||ITACA_ROUNDING.includes(g.itacaRounding))))throw new Error('Regla general de Nota Ítaca inválida.');
   if(!doc.groups.every(g=>g.itacaAttitudeConditions===undefined||(
     g.itacaAttitudeConditions&&typeof g.itacaAttitudeConditions==='object'&&!Array.isArray(g.itacaAttitudeConditions)&&
@@ -1300,6 +1302,7 @@ export function removeStudent(doc,studentId){
   doc.individualCategoryRules=doc.individualCategoryRules.filter(o=>o.studentId!==studentId);
   const groupId=doc.students.find(s=>s.id===studentId).groupId;
   for(const activity of extracurricularActivities(doc))delete activity.answers[studentId];
+  forgetClassroomStudent(doc,studentId);
   doc.students=doc.students.filter(s=>s.id!==studentId);
   doc.students.filter(s=>s.groupId===groupId).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id)).forEach((s,i)=>{if(s.order!==i){s.order=i;s.updatedAt=now();}});
   doc.updatedAt=now();
