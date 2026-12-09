@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialNotebook,assertModel,removeStudent} from '../src/model.js';
-import {createClassroomLayout,addFurniture,assignSeat,toggleSeatLock,randomizeSeats,setClassroomAvatar,defaultAvatar,assertClassrooms,copyClassroomTemplate,resizeClassroom,duplicateFurniture,deleteClassroomLayout,setAvatarLock,setGroupAvatarSkin,avatarSvg,SKINS,renderClassroom,isClassroomProjection} from '../src/classroom.js';
+import {createClassroomLayout,addFurniture,assignSeat,toggleSeatLock,randomizeSeats,setClassroomAvatar,defaultAvatar,assertClassrooms,copyClassroomTemplate,resizeClassroom,duplicateFurniture,deleteClassroomLayout,setAvatarLock,setGroupAvatarSkin,avatarSvg,SKINS,renderClassroom,isClassroomProjection,classroomSeatGesture} from '../src/classroom.js';
 import {studentRubricDisclosure} from '../src/student-rubrics.js';
 test('Plano: distribución, intercambio, bloqueo y eliminación sin alterar notas',()=>{
  const doc=initialNotebook(),g=doc.groups[0],before=JSON.stringify(doc.grades);
@@ -64,4 +64,32 @@ test('Proyección aislada: nombres y plano, nunca controles de notas ni listado 
  assert.match(html,/room-projection/);assert.match(html,/Alumno 01/);assert.doesNotMatch(html,/room-roster|Abrir ficha|Editar asientos|grade-chip|Examen UD1|Alumno 02/);
  state.groupId='removed';assert.match(renderClassroom(doc,state),/Plano no disponible/);assert.doesNotMatch(renderClassroom(doc,state),/Alumno 01|Editar aula/);
  state.tab='cuaderno';assert(!isClassroomProjection(state));
+});
+
+test('Gestos de aula: asiento primero y alumno primero, desde los tres modos',()=>{
+ const doc=initialNotebook(),g=doc.groups[0],s=doc.students,l=createClassroomLayout(doc,g.id),desk=addFurniture(doc,g.id,'pareja');
+ for(const mode of ['view','seats','edit']){
+  const u={mode,student:null,item:null,seat:null,intent:null};
+  assert.equal(classroomSeatGesture(u,l,{kind:'seat',id:desk.id,k:0}),null);
+  assert.deepEqual(classroomSeatGesture(u,l,{kind:'pupil',sid:s[0].id}),{student:s[0].id,id:desk.id,k:0});
+  const v={mode,student:null,item:null,seat:null,intent:null};
+  assert.equal(classroomSeatGesture(v,l,{kind:'pupil',sid:s[1].id}),null);assert.equal(v.mode,'seats');
+  assert.deepEqual(classroomSeatGesture(v,l,{kind:'seat',id:desk.id,k:1}),{student:s[1].id,id:desk.id,k:1});
+ }
+ assignSeat(doc,g.id,desk.id,0,s[0].id);
+ const v={mode:'seats',student:null,item:null,seat:null,intent:null};
+ classroomSeatGesture(v,l,{kind:'seat',id:desk.id,k:0});
+ assert.deepEqual(classroomSeatGesture(v,l,{kind:'pupil',sid:s[1].id}),{student:s[1].id,id:desk.id,k:0});
+ const w={mode:'seats',student:null,item:null,seat:null,intent:null};
+ classroomSeatGesture(w,l,{kind:'seat',id:desk.id,k:0});
+ assert.deepEqual(classroomSeatGesture(w,l,{kind:'seat',id:desk.id,k:1}),{student:s[0].id,id:desk.id,k:1});
+ const read={mode:'view',student:null,item:null,seat:null,intent:null};
+ assert.deepEqual(classroomSeatGesture(read,l,{kind:'seat',id:desk.id,k:0}),{profile:s[0].id});
+});
+test('Una nueva distribución vacía abre el editor; el plano con alumnos sin sentar abre asignación',()=>{
+ const doc=initialNotebook(),g=doc.groups[0],state={doc,groupId:g.id,tab:'aula'};
+ createClassroomLayout(doc,g.id);renderClassroom(doc,state);assert.equal(state.classroomUI.mode,'edit');
+ const l=createClassroomLayout(doc,g.id,'Nueva');addFurniture(doc,g.id,'pareja');
+ const html=renderClassroom(doc,state);assert.equal(state.classroomUI.mode,'seats');assert.match(html,/en cualquier orden/);
+ assert.equal(state.classroomUI.layoutId,l.id);assert.match(html,/room-seat-hit/);
 });

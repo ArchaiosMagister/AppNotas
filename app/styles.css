@@ -4997,3 +4997,11 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .room-rule-repeat{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
 .room-rule-repeat input{width:auto}
 .room-allocation-preview .room-plan,.room-allocation-preview .room-seat,.room-allocation-preview .room-object{cursor:default}
+
+/* Seating gestures: every square is a full hit target, including its avatar and edges. */
+.room-seat>.room-seat-hit{fill:transparent!important;stroke:none!important;pointer-events:all}
+.room-seat-art,.room-seat-art *{pointer-events:none}
+.room-seat-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:40px;padding:7px 10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.room-roster .btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.room-seat.room-selected>rect:not(.room-seat-hit){stroke:var(--accent);stroke-width:4;fill:var(--accent-soft,var(--surface))}
+@media(max-width:850px){.room-workspace[data-room-workspace-mode=seats] .room-students{grid-row:1}.room-workspace[data-room-workspace-mode=seats] .room-roster{max-height:136px}}

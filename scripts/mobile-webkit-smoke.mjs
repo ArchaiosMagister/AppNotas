@@ -694,16 +694,37 @@ async function auditClassroom(engine,name){
   await page.locator('[data-academic-quick="aula"]').tap();
   page.once('dialog',d=>d.accept('Plano ficticio'));
   await page.locator('[data-room-action="new"]').tap();
-  await page.locator('[data-room-mode="edit"]').tap();
+  await page.locator('[data-room-mode="edit"][aria-pressed="true"]').waitFor();
   await page.locator('[data-room-furniture]').selectOption('pareja');
   await page.locator('[data-room-action="add"]').tap();
   const seat=page.locator('[data-room-seat="0"]');
+  const second=page.locator('[data-room-seat="1"]');
   await seat.waitFor();
   assert.equal(await page.locator('[data-room-seat]').count(),2);
-  await page.locator('[data-room-mode="seats"]').tap();
-  await page.locator('[data-room-student]').first().tap();
+  // From the furniture editor: seat first, then pupil. No hidden mode switch required.
   await seat.tap();
+  await page.locator('[data-room-student]').first().tap();
   await page.locator('[data-room-seat="0"][aria-label="Alumno 01"]').waitFor();
+  await page.locator('.room-seat-status').getByText(/Alumno 01 · asiento asignado/).waitFor();
+  // From the classroom view: pupil first, then seat.
+  await page.locator('[data-room-mode="view"]').tap();
+  await page.locator('[data-room-student]').nth(1).tap();
+  await second.tap();
+  await page.locator('[data-room-seat="1"][aria-label="Alumno 02"]').waitFor();
+  await page.locator('.room-seat-status').getByText(/Alumno 02 · asiento asignado/).waitFor();
+  // Seat first from the normal view, then a different pupil.
+  await page.locator('[data-room-mode="seats"]').tap();
+  await second.tap();
+  await page.locator('[data-room-action="clear"]').tap();
+  await page.locator('[data-room-seat="1"][aria-label="Libre"]').waitFor();
+  await page.locator('[data-room-mode="view"]').tap();
+  await second.tap();
+  await page.locator('.room-seat-status').getByText(/Asiento libre seleccionado/).waitFor();
+  await page.locator('[data-room-student]').nth(2).tap();
+  await page.locator('[data-room-seat="1"][aria-label="Alumno 03"]').waitFor();
+  await page.locator('.room-seat-status').getByText(/Alumno 03 · asiento asignado/).waitFor();
+  await page.locator('[data-room-action="clear"]').tap();
+  await page.locator('[data-room-seat="1"][aria-label="Libre"]').waitFor();
   await page.locator('[data-room-student]').first().tap();
   await page.locator('.room-avatar-editor>summary').tap();
   await page.locator('[data-room-avatar] select[name="skin"]').selectOption('griego');
