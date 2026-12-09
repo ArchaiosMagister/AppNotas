@@ -11,7 +11,8 @@ export function studentRubricDisclosure(doc,studentId,assessment){
  const criteria=rubric.criteria.map(c=>{
   const rating=ratings.find(r=>r.criterionId===c.id);
   const level=c.levels?.find(l=>l.score===rating?.score);
-  return '<li><div><strong>'+escape(c.name)+'</strong><small>Peso '+escape(num(c.weight))+'</small>'+(level?'<p>'+escape(level.label)+(level.description?' · '+escape(level.description):'')+'</p>':'')+'</div><strong class="student-rubric-score">'+escape(num(rating?.score))+' / '+escape(num(c.maxScore))+'</strong></li>';
+  const levels=c.levels?.length?'<details class="student-rubric-levels"><summary>Todos los niveles</summary><ul>'+c.levels.map(l=>'<li'+(level===l?' class="student-rubric-level-selected"':'')+'><strong>'+escape(l.label)+' · '+escape(num(l.score))+'</strong>'+(level===l?' <small>Seleccionado</small>':'')+(l.description?'<p>'+escape(l.description)+'</p>':'')+'</li>').join('')+'</ul></details>':'';
+  return '<li><div><strong>'+escape(c.name)+'</strong><small>Peso '+escape(num(c.weight))+'</small>'+(level?'<p>'+escape(level.label)+(level.description?' · '+escape(level.description):'')+'</p>':'')+levels+'</div><strong class="student-rubric-score">'+escape(num(rating?.score))+' / '+escape(num(c.maxScore))+'</strong></li>';
  }).join('');
- return '<details class="student-rubric-disclosure"><summary>Ver rúbrica · '+escape(rubric.name)+'</summary>'+(!ratings.length?'<p class="hint">Sin puntuaciones de criterios disponibles.</p>':'')+'<ul class="student-rubric-criteria">'+criteria+'</ul></details>';
+ return '<details class="student-rubric-disclosure"><summary>Ver rúbrica · '+escape(rubric.name)+(assessment.recoveryOf?' · '+escape(assessment.name):'')+'</summary>'+(!ratings.length?'<p class="hint">Sin puntuaciones de criterios disponibles.</p>':'')+'<ul class="student-rubric-criteria">'+criteria+'</ul></details>';
 }
