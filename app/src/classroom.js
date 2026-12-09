@@ -1,0 +1,225 @@
+// Plano de aula: datos opcionales del cuaderno cifrado, nunca notas.
+export const SKINS=Object.freeze({
+ romano:'Romano',griego:'Griego',egipcio:'Egipcio',espartano:'Espartano',medieval:'Medieval',
+ vikingo:'Vikingo',renacentista:'Renacentista',futurista:'Futurista',contemporaneo:'Contemporáneo',neutro:'Neutro'
+});
+export const FURNITURE=Object.freeze({
+ individual:['Pupitre individual',112,100,1],pareja:['Pareja',224,100,2],
+ trio:['Trío',336,100,3],grupo:['Grupo de cuatro',224,200,4],
+ puerta:['Puerta',96,32,0],ventana:['Ventana',128,32,0],
+ pizarra:['Pizarra',224,32,0],mesa:['Mesa docente',160,72,0]
+});
+const HAIR=['corto','largo','rizado','recogido','trenzado','sin pelo'];
+const CLOTHES=['neutra','masculina','femenina'];
+const ACCESSORIES=['propio','ninguno','laurel','diadema','casco','gafas'];
+const TONES=['#f0d7bd','#d2af8c','#bb8b63','#936344','#69432f'];
+const HAIR_COLORS=['#292725','#594537','#a78045','#b36139','#b7b7b7'];
+const BACKGROUNDS=['#e8e9eb','#ddebdc','#dce9f5','#f2e7d2','#e8dff0','#f1dcda'];
+const WIDTH=960, HEIGHT=720, STEP=16;
+const owns=(o,k)=>Object.hasOwn(o,k);
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const uid=()=>globalThis.crypto.randomUUID();
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+const layoutFor=g=>g.classroom?.layouts.find(l=>l.id===g.classroom.activeId);
+const groupFor=(doc,id)=>{const g=doc.groups.find(g=>g.id===id);check(g,'Grupo inexistente.');return g;};
+export function defaultAvatar(subject){
+ return {skin:/^Lat[ií]n/i.test(subject??'')?'romano':/^Griego/i.test(subject??'')?'griego':'neutro',hair:'corto',clothing:'neutra',accessory:'propio',tone:TONES[1],hairColor:HAIR_COLORS[1],background:BACKGROUNDS[0]};
+}
+export function assertAvatar(a){
+ check(a&&owns(SKINS,a.skin)&&HAIR.includes(a.hair)&&CLOTHES.includes(a.clothing)&&ACCESSORIES.includes(a.accessory)&&TONES.includes(a.tone)&&HAIR_COLORS.includes(a.hairColor)&&BACKGROUNDS.includes(a.background),'Avatar de aula inválido.');
+}
+const size=i=>{const [,w,h]=FURNITURE[i.type];return i.rotation%180?[h,w]:[w,h];};
+const inRoom=i=>{const [w,h]=size(i);return i.x>=0&&i.y>=0&&i.x+w<=WIDTH&&i.y+h<=HEIGHT;};
+const overlaps=(a,b)=>{const [aw,ah]=size(a),[bw,bh]=size(b);return a.x<b.x+bw&&a.x+aw>b.x&&a.y<b.y+bh&&a.y+ah>b.y;};
+export function assertClassrooms(doc){
+ for(const s of doc.students)if(s.classroomAvatar!==undefined)assertAvatar(s.classroomAvatar);
+ for(const g of doc.groups){
+  if(g.classroom===undefined)continue;
+  const c=g.classroom;
+  check(c&&Array.isArray(c.layouts)&&c.layouts.length>=1&&c.layouts.length<=25&&new Set(c.layouts.map(l=>l.id)).size===c.layouts.length&&c.layouts.some(l=>l.id===c.activeId),'Distribuciones de aula inválidas.');
+  const members=new Set(doc.students.filter(s=>s.groupId===g.id).map(s=>s.id));
+  for(const l of c.layouts){
+   check(typeof l.id==='string'&&l.id&&typeof l.name==='string'&&l.name.trim()===l.name&&l.name.length>0&&l.name.length<=60&&Array.isArray(l.items)&&l.items.length<=100,'Plano de aula inválido.');
+   const seen=new Set(),ids=new Set();
+   for(const i of l.items){
+    check(i&&typeof i.id==='string'&&i.id&&!ids.has(i.id)&&owns(FURNITURE,i.type)&&Number.isInteger(i.x)&&Number.isInteger(i.y)&&[0,90,180,270].includes(i.rotation)&&inRoom(i),'Elemento de aula inválido.');
+    ids.add(i.id);
+    const n=FURNITURE[i.type][3];
+    check(Array.isArray(i.occupants)&&Array.isArray(i.locks)&&i.occupants.length===n&&i.locks.length===n&&i.locks.every(b=>typeof b==='boolean'),'Asientos inválidos.');
+    i.occupants.forEach((s,k)=>{check(s===null&&!i.locks[k]||members.has(s)&&!seen.has(s),'Alumno duplicado o ajeno al grupo.');if(s!==null)seen.add(s);});
+   }
+   for(let a=0;a<l.items.length;a++)for(let b=a+1;b<l.items.length;b++)check(!overlaps(l.items[a],l.items[b]),'El mobiliario no puede solaparse.');
+  }
+ }
+}
+export function createClassroomLayout(doc,groupId,name='Habitual',copy=false){
+ const g=groupFor(doc,groupId),label=String(name).trim();
+ check(label.length>0&&label.length<=60,'Nombre de distribución inválido.');
+ const old=layoutFor(g);
+ const l={id:uid(),name:label,items:copy&&old?structuredClone(old.items):[]};
+ if(!g.classroom)g.classroom={activeId:l.id,layouts:[l]};
+ else {check(g.classroom.layouts.length<25,'Máximo de 25 distribuciones.');g.classroom.layouts.push(l);g.classroom.activeId=l.id;}
+ return l;
+}
+export function chooseClassroomLayout(doc,gid,id){
+ const g=groupFor(doc,gid);check(g.classroom?.layouts.some(l=>l.id===id),'Distribución inexistente.');g.classroom.activeId=id;
+}
+function currentLayout(doc,gid){const l=layoutFor(groupFor(doc,gid));check(l,'Crea una distribución primero.');return l;}
+export function addFurniture(doc,gid,type){
+ check(owns(FURNITURE,type),'Mobiliario desconocido.');
+ const l=currentLayout(doc,gid),n=FURNITURE[type][3];
+ check(l.items.length<100,'Máximo de 100 elementos.');
+ const i={id:uid(),type,x:0,y:0,rotation:0,occupants:Array(n).fill(null),locks:Array(n).fill(false)};
+ for(let y=STEP;y<HEIGHT;y+=STEP)for(let x=STEP;x<WIDTH;x+=STEP){
+  i.x=x;i.y=y;
+  if(inRoom(i)&&!l.items.some(o=>overlaps(o,i))){l.items.push(i);return i;}
+ }
+ throw Error('No hay espacio libre para ese elemento.');
+}
+export function moveFurniture(doc,gid,id,x,y,rotate=false){
+ const l=currentLayout(doc,gid),i=l.items.find(o=>o.id===id);check(i,'Elemento inexistente.');
+ const next={...i,x:Math.round(x/STEP)*STEP,y:Math.round(y/STEP)*STEP,rotation:rotate?(i.rotation+90)%360:i.rotation};
+ check(inRoom(next)&&!l.items.some(o=>o.id!==id&&overlaps(o,next)),'No cabe en esa posición.');
+ Object.assign(i,next);
+}
+export function removeFurniture(doc,gid,id){
+ const l=currentLayout(doc,gid),i=l.items.find(o=>o.id===id);
+ check(i&&!i.locks.some(Boolean),'Desbloquea sus asientos antes de eliminar el elemento.');
+ l.items=l.items.filter(o=>o.id!==id);
+}
+export function forgetClassroomStudent(doc,id){
+ for(const g of doc.groups)for(const l of g.classroom?.layouts??[])for(const i of l.items)i.occupants.forEach((s,k)=>{if(s===id){i.occupants[k]=null;i.locks[k]=false;}});
+}
+function getSeat(l,id,index){
+ const i=l.items.find(o=>o.id===id);
+ check(i&&Number.isInteger(index)&&index>=0&&index<i.occupants.length,'Asiento inexistente.');
+ return i;
+}
+export function assignSeat(doc,gid,id,index,studentId){
+ const l=currentLayout(doc,gid),target=getSeat(l,id,index),old=target.occupants[index];
+ check(!target.locks[index],'Asiento bloqueado.');
+ check(studentId===null||doc.students.some(s=>s.id===studentId&&s.groupId===gid),'Alumno ajeno al grupo.');
+ if(old===studentId)return;
+ if(studentId!==null)for(const i of l.items){
+  const k=i.occupants.indexOf(studentId);
+  if(k>=0){check(!i.locks[k],'El alumno tiene un asiento bloqueado.');i.occupants[k]=old;target.occupants[index]=studentId;return;}
+ }
+ target.occupants[index]=studentId;
+}
+export function toggleSeatLock(doc,gid,id,index){
+ const i=getSeat(currentLayout(doc,gid),id,index);check(i.occupants[index]!==null,'Solo se puede bloquear un asiento ocupado.');i.locks[index]=!i.locks[index];
+}
+export function randomizeSeats(doc,gid,random=Math.random){
+ const l=currentLayout(doc,gid),fixed=new Set();
+ for(const i of l.items)i.occupants.forEach((s,k)=>{if(i.locks[k])fixed.add(s);});
+ const pool=doc.students.filter(s=>s.groupId===gid&&!fixed.has(s.id)).map(s=>s.id);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ let n=0;
+ for(const i of l.items)i.occupants.forEach((s,k)=>{if(!i.locks[k])i.occupants[k]=pool[n++]??null;});
+}
+export function setClassroomAvatar(doc,gid,studentId,avatar){
+ assertAvatar(avatar);
+ const s=doc.students.find(s=>s.id===studentId&&s.groupId===gid);
+ check(s,'Alumno inexistente.');s.classroomAvatar={...avatar};
+}
+const COLORS={romano:'#69854f',griego:'#577fa6',egipcio:'#c99b45',espartano:'#ad4e3e',medieval:'#81668f',vikingo:'#796958',renacentista:'#824b55',futurista:'#6c94b2',contemporaneo:'#6c7781',neutro:'#8e969c'};
+export function avatarSvg(avatar){
+ const a=avatar;assertAvatar(a);
+ const c=COLORS[a.skin],h=a.hairColor,t=a.tone;
+ const back=a.hair==='largo'||a.hair==='trenzado'?'<path d="M20 30Q15 6 36 7Q57 6 52 30L55 52H17Z" fill="'+h+'"/>':a.hair==='recogido'?'<circle cx="49" cy="12" r="8" fill="'+h+'"/>':'';
+ const hair=a.hair==='sin pelo'?'':a.hair==='rizado'?[-10,-5,0,5,10].map(d=>'<circle cx="'+(36+d)+'" cy="'+(15+Math.abs(d)*.24)+'" r="5.6" fill="'+h+'"/>').join(''):'<path d="M23 27Q18 7 36 8Q54 7 49 27Q41 17 35 18Q29 23 23 27" fill="'+h+'"/>';
+ const braids=a.hair==='trenzado'?[23,49].map(x=>[30,35,40,45].map(y=>'<ellipse cx="'+x+'" cy="'+y+'" rx="3" ry="3.6" fill="'+h+'"/>').join('')).join(''):'';
+ const clothing=a.clothing==='femenina'?'<path d="M13 51L28 43L36 54L44 43L59 51L62 66H10Z" fill="'+c+'"/>':a.clothing==='masculina'?'<path d="M17 49L29 43L53 66H40Z" fill="'+c+'"/>':'<path d="M23 47L36 54L49 47L56 66H16Z" fill="'+c+'"/>';
+ const historic={egipcio:'<path d="M18 18Q36 3 54 18L59 41H48L49 24H23L24 41H13Z" fill="#c99b45" stroke="#386c92" stroke-width="2"/><path d="M19 48Q36 64 53 48" fill="none" stroke="#386c92" stroke-width="5"/>',medieval:'<path d="M17 27Q12 10 36 3Q60 10 55 27L50 40L46 19Q36 11 26 19L22 40Z" fill="#81668f"/>',vikingo:'<path d="M12 52L24 43L36 50L48 43L60 52L51 58L36 54L21 58Z" fill="#796958"/>',renacentista:'<ellipse cx="36" cy="12" rx="19" ry="7" fill="#824b55"/><path d="M45 10Q58 0 55 2L47 14Z" fill="#d4bd85"/>',futurista:'<rect x="18" y="5" width="36" height="38" rx="14" fill="#cddbe6" stroke="#6c94b2" stroke-width="2"/><rect x="23" y="12" width="26" height="24" rx="9" fill="#517a98"/>',griego:'<circle cx="19" cy="48" r="2.8" fill="#bb9d50"/><path d="M15 50L47 66H55L25 44Z" fill="#577fa6"/>',romano:'<path d="M16 50L45 66H55L27 44Z" fill="#69854f"/>',espartano:'<path d="M10 55L24 44L36 66H8Z" fill="#ad4e3e"/>',contemporaneo:'',neutro:''};
+ const extra=a.accessory==='propio'?({romano:'laurel',griego:'diadema',espartano:'casco'}[a.skin]??'ninguno'):a.accessory;
+ const accessory=extra==='laurel'?[-1,1].map(s=>[0,1,2].map(j=>'<ellipse cx="'+(36+s*(15-j*4))+'" cy="'+(23-j*5)+'" rx="2.5" ry="4.3" transform="rotate('+(s*(35+j*8))+' '+(36+s*(15-j*4))+' '+(23-j*5)+')" fill="#68894c"/>').join('')).join(''):extra==='diadema'?'<path d="M22 22Q36 12 50 22" fill="none" stroke="#b19a61" stroke-width="2.5"/>':extra==='casco'?'<path d="M18 25V16Q18 3 36 3Q54 3 54 16V25L45 22L40 39H32L27 22Z" fill="#b28b4d" stroke="#87642d"/><path d="M28 5Q28 -2 41 0L45 7Z" fill="#ad4e3e"/>':extra==='gafas'?'<g stroke="#424242" stroke-width="1.5" fill="none"><rect x="23" y="25" width="10" height="7" rx="2"/><rect x="39" y="25" width="10" height="7" rx="2"/><path d="M33 28H39"/></g>':'';
+ return '<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="'+a.background+'"/>'+back+'<path d="M8 66Q9 48 28 43H44Q63 48 64 66Z" fill="#e1dac6"/>'+clothing+'<rect x="31" y="35" width="10" height="11" rx="3" fill="'+t+'"/><ellipse cx="36" cy="27" rx="13" ry="16" fill="'+t+'"/>'+hair+braids+historic[a.skin]+accessory+'</svg>';
+}
+const options=(values,current)=>values.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===current?' selected':'')+'>'+esc(v)+'</option>').join('');
+const button=(action,label,more='')=>'<button type="button" class="btn small" data-room-action="'+action+'" '+more+'>'+esc(label)+'</button>';
+function uiState(state){
+ if(!state.classroomUI||state.classroomUI.book!==state.doc.id||state.classroomUI.group!==state.groupId)state.classroomUI={book:state.doc.id,group:state.groupId,mode:'view',student:null,item:null,seat:null,display:'avatars'};
+ return state.classroomUI;
+}
+function planMarkup(g,l,students,u){
+ const byId=new Map(students.map(s=>[s.id,s]));
+ const items=l.items.map(i=>{
+  const [label,w,h,n]=FURNITURE[i.type],transform='translate('+i.x+' '+i.y+') '+({0:'',90:'translate('+h+' 0) rotate(90)',180:'translate('+w+' '+h+') rotate(180)',270:'translate(0 '+w+') rotate(270)'}[i.rotation]);
+  const attrs=' data-room-item="'+esc(i.id)+'" tabindex="0" role="button" aria-label="'+esc(label)+'"';
+  const selected=u.mode==='edit'&&u.item===i.id?' room-selected':'';
+  if(!n)return '<g transform="'+transform+'"'+attrs+' class="room-object'+selected+'"><rect width="'+w+'" height="'+h+'" rx="6"/><text x="'+w/2+'" y="'+(h/2+5)+'" text-anchor="middle">'+esc(label)+'</text></g>';
+  const seats=i.occupants.map((sid,k)=>{
+   const s=byId.get(sid),x=k% (i.type==='grupo'?2:n)*112,y=i.type==='grupo'?Math.floor(k/2)*100:0;
+   const name=s?.name??'Libre',short=name.length>17?name.slice(0,16)+'…':name;
+   const a=s?.classroomAvatar??defaultAvatar(g.subject);
+   const inner=u.display==='names'||!s?'': '<g transform="translate(30 3) scale(.72)">'+avatarSvg(u.display==='neutral'?defaultAvatar(''):a)+'</g>';
+   return '<g transform="translate('+x+' '+y+')" data-room-item="'+esc(i.id)+'" data-room-seat="'+k+'" tabindex="0" role="button" aria-label="'+esc(name+(i.locks[k]?' · bloqueado':''))+'" class="room-seat'+(u.item===i.id&&u.seat===k?' room-selected':'')+'"><title>'+esc(name)+'</title><rect x="2" y="2" width="108" height="96" rx="8"/>'+inner+'<text x="56" y="'+(inner?76:50)+'" text-anchor="middle">'+esc(short)+'</text>'+(i.locks[k]?'<text x="56" y="90" text-anchor="middle">🔒</text>':'')+'</g>';
+  }).join('');
+  return '<g transform="'+transform+'" data-room-item="'+esc(i.id)+'" class="room-desk'+selected+'">'+seats+'</g>';
+ }).join('');
+ return '<div class="room-scroll"><svg data-room-plan class="room-plan" viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg" aria-label="Plano del aula"><defs><pattern id="room-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="room-grid-line" fill="none"/></pattern></defs><rect width="960" height="720" class="room-floor"/><rect width="960" height="720" fill="url(#room-grid)"/>'+items+'</svg></div>';
+}
+export function renderClassroom(doc,state){
+ const g=groupFor(doc,state.groupId),u=uiState(state),l=layoutFor(g),students=doc.students.filter(s=>s.groupId===g.id);
+ if(!l)return '<section class="panel panel-pad"><h2>Plano del aula</h2><p class="hint">Crea la primera distribución de este grupo.</p>'+button('new','Crear distribución')+'</section>';
+ const seated=new Set(l.items.flatMap(i=>i.occupants).filter(Boolean));
+ const student=students.find(s=>s.id===u.student),item=l.items.find(i=>i.id===u.item);
+ const a=student?.classroomAvatar??defaultAvatar(g.subject);
+ const controls='<div class="room-toolbar"><label>Distribución <select data-room-layout>'+options(g.classroom.layouts.map(l=>[l.id,l.name]),l.id)+'</select></label>'+button('new','Nueva')+button('copy','Duplicar')+'<label>Mostrar <select data-room-display>'+options([['avatars','Avatares'],['neutral','Neutros'],['names','Solo nombres']],u.display)+'</select></label></div>';
+ const modes='<div class="room-toolbar" role="group" aria-label="Modo del aula">'+[['view','Vista de aula'],['seats','Editar asientos'],['edit','Editar aula']].map(([k,v])=>button('mode',v,'data-room-mode="'+k+'" aria-pressed="'+(u.mode===k)+'"')).join('')+'</div>';
+ const tools=u.mode==='edit'?'<div class="room-toolbar"><label>Mobiliario <select data-room-furniture>'+options(Object.entries(FURNITURE).map(([k,v])=>[k,v[0]]),'pareja')+'</select></label>'+button('add','Añadir')+button('rotate','Girar',item?'':'disabled')+button('remove','Eliminar',item?'':'disabled')+'<small>Selecciona un objeto y toca un punto libre para moverlo; también puedes arrastrarlo.</small></div>':u.mode==='seats'?'<div class="room-toolbar">'+button('random','Distribuir al azar')+button('clear','Liberar asiento',item&&u.seat!==null?'':'disabled')+button('lock','Bloquear / desbloquear',item&&u.seat!==null?'':'disabled')+'<small>Selecciona un alumno y toca su asiento.</small></div>':'';
+ const directory='<aside class="room-students"><h3>Alumnos · '+seated.size+'/'+students.length+'</h3><div class="room-roster">'+students.map(s=>'<button type="button" class="btn small" data-room-student="'+esc(s.id)+'" aria-pressed="'+(s.id===u.student)+'" draggable="'+(u.mode==='seats')+'">'+esc(s.name)+(seated.has(s.id)?' ✓':'')+'</button>').join('')+'</div>'+(!student?'': '<details class="room-avatar-editor"><summary>Personalizar avatar</summary><div class="room-avatar-preview">'+avatarSvg(a)+'</div><form data-room-avatar><label>Estilo <select name="skin">'+options(Object.entries(SKINS),a.skin)+'</select></label><label>Vestimenta <select name="clothing">'+options(CLOTHES.map(v=>[v,v]),a.clothing)+'</select></label><label>Peinado <select name="hair">'+options(HAIR.map(v=>[v,v]),a.hair)+'</select></label><label>Complemento <select name="accessory">'+options(ACCESSORIES.map(v=>[v,v]),a.accessory)+'</select></label><label>Tono de piel <select name="tone">'+options(TONES.map((v,i)=>[v,'Tono '+(i+1)]),a.tone)+'</select></label><label>Color de pelo <select name="hairColor">'+options(HAIR_COLORS.map((v,i)=>[v,['Negro','Castaño','Rubio','Pelirrojo','Gris'][i]]),a.hairColor)+'</select></label><label>Fondo <select name="background">'+options(BACKGROUNDS.map((v,i)=>[v,['Gris','Verde','Azul','Arena','Violeta','Rosa'][i]]),a.background)+'</select></label><button type="submit" class="btn primary small">Guardar avatar</button></form></details>'+button('profile','Abrir ficha'))+'</aside>';
+ return '<section class="panel panel-pad classroom"><h2>Plano del aula</h2>'+controls+modes+tools+'<div class="room-workspace">'+planMarkup(g,l,students,u)+directory+'</div></section>';
+}
+export function bindClassroom({root,state,commit,render,fail,openStudent}){
+ const scope=root.querySelector('.classroom')??root.querySelector('#tab-content'),u=uiState(state),gid=state.groupId;
+ const mutate=(action,label)=>commit(action,label).catch(fail);
+ const read=()=>layoutFor(groupFor(state.doc,gid));
+ const point=(svg,event)=>{const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
+ function selectItem(id,k){u.item=id;u.seat=k;render();}
+ function place(student,id,k){u.student=null;u.item=id;u.seat=k;mutate(d=>assignSeat(d,gid,id,k,student),'Asignar asiento');}
+ function activate(target,event){
+  const itemEl=target.closest('[data-room-item]'),svg=target.closest('[data-room-plan]');
+  if(!svg)return;
+  if(itemEl){const id=itemEl.dataset.roomItem,k=itemEl.hasAttribute('data-room-seat')?Number(itemEl.dataset.roomSeat):null;
+   if(u.mode==='edit'){selectItem(id,k);return;}
+   if(k===null)return;
+   if(u.mode==='seats'&&u.student){place(u.student,id,k);return;}
+   const i=read().items.find(i=>i.id===id),s=i.occupants[k];
+   if(u.mode==='view'&&s){openStudent(s);return;}
+   selectItem(id,k);return;
+  }
+  if(u.mode==='edit'&&u.item){const p=point(svg,event);mutate(d=>moveFurniture(d,gid,u.item,p.x,p.y),'Mover mobiliario');}
+ }
+ scope.addEventListener('click',e=>{
+  const s=e.target.closest('[data-room-student]');if(s){u.student=u.student===s.dataset.roomStudent?null:s.dataset.roomStudent;render();return;}
+  const b=e.target.closest('[data-room-action]');
+  if(b){const a=b.dataset.roomAction;
+   if(a==='mode'){u.mode=b.dataset.roomMode;u.item=null;u.seat=null;u.student=null;render();}
+   else if(a==='new'||a==='copy'){const name=window.prompt('Nombre de la distribución',a==='copy'?'Copia':'Habitual');if(name?.trim()){u.item=null;u.seat=null;mutate(d=>createClassroomLayout(d,gid,name,a==='copy'),'Crear distribución de aula');}}
+   else if(a==='add')mutate(d=>addFurniture(d,gid,scope.querySelector('[data-room-furniture]').value),'Añadir mobiliario');
+   else if(a==='rotate'&&u.item){const i=read().items.find(i=>i.id===u.item);if(i)mutate(d=>moveFurniture(d,gid,i.id,i.x,i.y,true),'Girar mobiliario');}
+   else if(a==='remove'&&u.item){const id=u.item;if(window.confirm('¿Eliminar este elemento? Sus alumnos quedarán sin asiento.')){u.item=null;u.seat=null;mutate(d=>removeFurniture(d,gid,id),'Eliminar mobiliario');}}
+   else if(a==='random'&&window.confirm('¿Redistribuir los asientos no bloqueados?'))mutate(d=>randomizeSeats(d,gid),'Distribuir alumnos');
+   else if(a==='clear'&&u.item&&u.seat!==null)mutate(d=>assignSeat(d,gid,u.item,u.seat,null),'Liberar asiento');
+   else if(a==='lock'&&u.item&&u.seat!==null)mutate(d=>toggleSeatLock(d,gid,u.item,u.seat),'Bloquear asiento');
+   else if(a==='profile'&&u.student)openStudent(u.student);
+   return;
+  }
+  if(!dragged)activate(e.target,e);dragged=false;
+ });
+ scope.addEventListener('change',e=>{
+  if(e.target.matches('[data-room-layout]')){const id=e.target.value;u.item=null;u.seat=null;mutate(d=>chooseClassroomLayout(d,gid,id),'Elegir distribución');}
+  else if(e.target.matches('[data-room-display]')){u.display=e.target.value;render();}
+ });
+ scope.addEventListener('submit',e=>{if(!e.target.matches('[data-room-avatar]'))return;e.preventDefault();const avatar=Object.fromEntries(new FormData(e.target)),sid=u.student;mutate(d=>setClassroomAvatar(d,gid,sid,avatar),'Personalizar avatar');});
+ scope.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-room-item]')){e.preventDefault();activate(e.target,e);}});
+ let drag=null,dragged=false;
+ const svg=scope.querySelector('[data-room-plan]');
+ svg?.addEventListener('pointerdown',e=>{if(u.mode!=='edit'||e.button!==0)return;const el=e.target.closest('[data-room-item]');if(!el)return;const i=read().items.find(i=>i.id===el.dataset.roomItem);if(!i)return;const p=point(svg,e);drag={id:i.id,startX:p.x,startY:p.y,x:i.x,y:i.y,pointer:e.pointerId};dragged=false;});
+ svg?.addEventListener('pointerup',e=>{if(!drag||drag.pointer!==e.pointerId)return;const d=drag,p=point(svg,e);drag=null;if(Math.hypot(p.x-d.startX,p.y-d.startY)<12)return;dragged=true;u.item=d.id;u.seat=null;mutate(doc=>moveFurniture(doc,gid,d.id,d.x+p.x-d.startX,d.y+p.y-d.startY),'Mover mobiliario');});
+ svg?.addEventListener('pointercancel',()=>{drag=null;dragged=false;});
+ scope.addEventListener('dragstart',e=>{const s=e.target.closest('[data-room-student]');if(u.mode==='seats'&&s)e.dataTransfer.setData('text/plain',s.dataset.roomStudent);});
+ scope.addEventListener('dragover',e=>{if(u.mode==='seats'&&e.target.closest('[data-room-seat]'))e.preventDefault();});
+ scope.addEventListener('drop',e=>{const seat=e.target.closest('[data-room-seat]');if(u.mode!=='seats'||!seat)return;e.preventDefault();const sid=e.dataTransfer.getData('text/plain');if(state.doc.students.some(s=>s.id===sid&&s.groupId===gid))place(sid,seat.dataset.roomItem,Number(seat.dataset.roomSeat));});
+}
