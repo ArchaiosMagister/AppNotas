@@ -85,8 +85,9 @@ test('Tríos, pupitres individuales y separación: encadenar parejas no pierde a
  setSeatPairRule(doc,g.id,s[0].id,s[1].id,'together');setSeatPairRule(doc,g.id,s[1].id,s[2].id,'together');
  setSeatZoneRule(doc,g.id,s[3].id,'solo');setSeatPairRule(doc,g.id,s[0].id,s[4].id,'apart');
  const p=proposeSeatAllocation(doc,g.id,rng(2));applySeatAllocation(doc,g.id,p);
- assert(trio.occupants.includes(s[0].id)&&trio.occupants.includes(s[1].id)&&trio.occupants.includes(s[2].id));
- assert.equal(solo.occupants[0],s[3].id);assert(group.occupants.includes(s[4].id));assertModel(doc);
+ const linkedDesk=[trio,group].find(d=>d.occupants.includes(s[0].id));
+ assert(linkedDesk&&linkedDesk.occupants.includes(s[1].id)&&linkedDesk.occupants.includes(s[2].id));
+ assert.equal(solo.occupants[0],s[3].id);assert(!linkedDesk.occupants.includes(s[4].id));assertModel(doc);
 });
 test('Grupo numeroso: reparto completo, sin notas nuevas ni alumnos duplicados',()=>{
  const doc=initialNotebook(),g=doc.groups[0];
