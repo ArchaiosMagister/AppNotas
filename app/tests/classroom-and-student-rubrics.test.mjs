@@ -61,5 +61,6 @@ test('Proyección aislada: nombres y plano, nunca controles de notas ni listado 
  state.classroomUI.projecting=true;assert(isClassroomProjection(state));
  const html=renderClassroom(doc,state);
  assert.match(html,/room-projection/);assert.match(html,/Alumno 01/);assert.doesNotMatch(html,/room-roster|Abrir ficha|Editar asientos|grade-chip|Examen UD1|Alumno 02/);
+ state.groupId='removed';assert.match(renderClassroom(doc,state),/Plano no disponible/);assert.doesNotMatch(renderClassroom(doc,state),/Alumno 01|Editar aula/);
  state.tab='cuaderno';assert(!isClassroomProjection(state));
 });
