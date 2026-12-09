@@ -69,7 +69,7 @@ test('Cálculos y Competencias se encuentran juntos en la navegación secundaria
  assert(tools.includes("['curriculo'"));
  assert(tools.includes("['rubricas'"));
  const secondary=app.slice(end,app.indexOf('function renderPeriodButtons(){',end));
- for(const key of ['cuaderno','calculos','competencias','alumno'])
+ for(const key of ['cuaderno','calculos','competencias','alumno','aula'])
   assert(secondary.includes("['"+key+"'"),key);
  assert(!secondary.includes("['final'"),'Final se sitúa junto a los períodos');
  const notebook=app.slice(app.indexOf('function renderNotebook(){'),app.indexOf('const ITACA_OPTIONS='));
@@ -77,20 +77,20 @@ test('Cálculos y Competencias se encuentran juntos en la navegación secundaria
  assert(!notebook.includes('id="notebook-calculations"'));
  assert(!notebook.includes('id="notebook-competencies"'));
 });
-test('navegación directa entre las cinco vistas del cuaderno sin volver a la portada',async()=>{
+test('navegación directa entre las seis vistas del cuaderno sin volver a la portada',async()=>{
  const app=await read('app.js');
  const start=app.indexOf('const NOTEBOOK_WORKSPACE_TABS='),end=app.indexOf('function renderPeriodButtons(){',start);
  assert(start>0&&end>start);
  const quick=app.slice(start,end);
- for(const value of ['cuaderno','calculos','competencias','alumno'])
+ for(const value of ['cuaderno','calculos','competencias','alumno','aula'])
   assert(quick.includes("['"+value+"'"),value);
  assert(!quick.includes("['final'"),'La vista final se abre desde la barra de períodos');
  assert(app.includes('data-academic-quick="final"'),'El acceso a la evaluación final sigue disponible');
  assert(quick.includes('data-academic-quick="${key}"'));
  assert(quick.includes('aria-current="page"'));
- assert(app.includes("hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderAcademicQuickNav():''"));
+ assert(app.includes("hasGroup&&['cuaderno','calculos','competencias','final','alumno','aula'].includes(STATE.tab)?renderAcademicQuickNav():''"));
  assert(app.includes("document.querySelectorAll('[data-academic-quick]').forEach"));
- assert(app.includes("if(!['cuaderno','calculos','competencias','final','alumno'].includes(destination)||!STATE.groupId)return"));
+ assert(app.includes("if(!['cuaderno','calculos','competencias','final','alumno','aula'].includes(destination)||!STATE.groupId)return"));
  assert(!app.includes("$('#notebook-calculations')?.addEventListener("),'No duplicar los manejadores');
 });
 test('legibilidad en iPad, teléfono, temas oscuro y OLED',async()=>{
