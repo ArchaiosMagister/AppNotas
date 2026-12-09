@@ -1644,6 +1644,8 @@ function openPeriodMenu(anchor){
 }
 
 function render(){
+  const roomBefore=STATE.tab==='aula'&&!isClassroomProjection(STATE)&&root.querySelector('.room-workspace');
+  const roomScroll=roomBefore&&STATE.classroomUI?.book===STATE.doc?.id&&STATE.classroomUI?.group===STATE.groupId?{layout:STATE.classroomUI.layoutId,x:window.scrollX,y:window.scrollY,left:roomBefore.querySelector('.room-scroll')?.scrollLeft??0,top:roomBefore.querySelector('.room-roster')?.scrollTop??0}:null;
   closePeriodMenu();
   closeGradeInfo();
   if(!STATE.doc)return;
@@ -1764,6 +1766,11 @@ function render(){
   else if(STATE.tab==='competencias')bindCompetencies();
   else if(STATE.tab==='curriculo')bindCurriculum();
   else if(STATE.tab==='ajustes')bindSettings();
+  if(roomScroll&&STATE.tab==='aula'&&STATE.classroomUI?.layoutId===roomScroll.layout){
+    const plan=root.querySelector('.room-scroll'),roster=root.querySelector('.room-roster');
+    if(plan)plan.scrollLeft=roomScroll.left;if(roster)roster.scrollTop=roomScroll.top;
+    if(plan&&roster)window.scrollTo(roomScroll.x,roomScroll.y);
+  }
   paintGrades(root);
   paintCategoryColumns(root);
   paintNotebookZoom(root);
@@ -3567,7 +3574,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/student-rubrics.js','./src/classroom.js','./src/seat-allocation.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf'];
-      const cache=await caches.open('cuaderno-docente-static-v238-dev');
+      const cache=await caches.open('cuaderno-docente-static-v239-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
