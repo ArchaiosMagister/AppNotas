@@ -664,7 +664,143 @@ async function audit(engine,name){
   await context.close();
  }finally{await browser.close();}
 }
+
+/** Aula y rúbricas restauradas: sólo alumnado ficticio, datos cifrados reales en IndexedDB. */
+async function auditClassroom(engine,name){
+ const browser=await engine.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:820,height:1180},isMobile:true,hasTouch:true});
+ try{
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.goto(url);
+  await page.evaluate(async()=>{
+   const {initialNotebook,createRubric,addAssessment,setRubricGrade,assertModel}=await import('./src/model.js');
+   const {createVault}=await import('./src/vault.js');
+   const {openDb,writeEnvelope}=await import('./src/storage.js');
+   const doc=initialNotebook(),group=doc.groups[0],student=doc.students[0];
+   const rubric=createRubric(doc,'Rúbrica de prueba',[{name:'Claridad',maxScore:4,weight:1,levels:[{score:0,label:'Inicial',description:'En proceso'},{score:3,label:'Bien',description:'Explicación clara'},{score:4,label:'Excelente',description:'Explicación completa'}]}]);
+   const activity=addAssessment(doc,{name:'Exposición ficticia',groupId:group.id,periodId:doc.periods[0].id,categoryId:doc.categories.find(c=>c.name==='Trabajos').id,rubricId:rubric.id});
+   setRubricGrade(doc,student.id,activity.id,{[rubric.criteria[0].id]:3});
+   assertModel(doc);
+   const {envelope}=await createVault('Cuaderno ficticio 2026 para pruebas',doc);
+   const db=await openDb();await writeEnvelope(db,envelope,null);db.close();
+  });
+  async function unlock(){
+   await page.locator('#password').fill('Cuaderno ficticio 2026 para pruebas');
+   await page.getByRole('button',{name:'Desbloquear',exact:true}).click();
+   await page.locator('[data-academic-quick="aula"]').waitFor();
+  }
+  await page.reload();await unlock();
+  await page.locator('[data-academic-quick="aula"]').tap();
+  page.once('dialog',d=>d.accept('Plano ficticio'));
+  await page.locator('[data-room-action="new"]').tap();
+  await page.locator('[data-room-mode="edit"]').tap();
+  await page.locator('[data-room-furniture]').selectOption('pareja');
+  await page.locator('[data-room-action="add"]').tap();
+  const seat=page.locator('[data-room-seat="0"]');
+  await seat.waitFor();
+  assert.equal(await page.locator('[data-room-seat]').count(),2);
+  await page.locator('[data-room-mode="seats"]').tap();
+  await page.locator('[data-room-student]').first().tap();
+  await seat.tap();
+  await page.locator('[data-room-seat="0"][aria-label="Alumno 01"]').waitFor();
+  await page.locator('[data-room-student]').first().tap();
+  await page.locator('.room-avatar-editor>summary').tap();
+  await page.locator('[data-room-avatar] select[name="skin"]').selectOption('griego');
+  assert.match(await page.locator('.room-avatar-preview').innerHTML(),/#577fa6/);
+  await page.locator('[data-room-avatar] button[type="submit"]').tap();
+  await page.waitForFunction(()=>document.querySelector('[data-room-seat="0"]')?.innerHTML.includes('#577fa6'));
+  await page.screenshot({path:join(images,'classroom-'+name+'.png'),fullPage:true});
+  await page.locator('[data-room-action="project"]').tap();
+  await page.locator('.room-projection').waitFor();
+  assert.equal(await page.locator('.shell,.room-roster,.grade-chip').count(),0);
+  assert.match(await page.locator('.room-projection').innerText(),/Alumno 01/);
+  assert.doesNotMatch(await page.locator('.room-projection').innerText(),/Alumno 02|Exposición ficticia/);
+  await page.evaluate(()=>{window.print=()=>{window.printCalled=true;};});
+  await page.locator('[data-room-action="print"]').tap();
+  assert(await page.evaluate(()=>window.printCalled===true));
+  await page.locator('[data-room-action="exit-projection"]').tap();
+  await seat.tap();
+  await page.locator('#student-view-title').waitFor();
+  assert.equal(await page.locator('#student-view-title').textContent(),'Alumno 01');
+  async function checkRubric(){
+   const category=page.locator('[data-student-category]').filter({hasText:'Trabajos'});
+   await category.locator(':scope > summary').tap();
+   const rubric=page.locator('.student-rubric-disclosure');
+   await rubric.locator(':scope > summary').tap();
+   assert.match(await rubric.innerText(),/3 \/ 4/);
+   assert.match(await rubric.innerText(),/Explicación clara/);
+   await rubric.locator('.student-rubric-levels>summary').tap();
+   assert.match(await rubric.locator('.student-rubric-level-selected').innerText(),/Seleccionado/);
+   assert.match(await rubric.innerText(),/Explicación completa/);
+   assert.equal(await rubric.locator('input,button,select').count(),0);
+   await rubric.locator(':scope > summary').tap();
+   assert.equal(await rubric.getAttribute('open'),null);
+  }
+  await checkRubric();
+  await page.locator('#present-student').tap();
+  await page.locator('.student-presentation').waitFor();
+  assert.doesNotMatch(await page.locator('.student-presentation').innerText(),/Alumno 02/);
+  await checkRubric();
+  await page.locator('#exit-student-presentation').tap();
+  await page.reload();await unlock();
+  await page.locator('[data-academic-quick="aula"]').tap();
+  await page.locator('[data-room-seat="0"][aria-label="Alumno 01"]').waitFor();
+  assert.match(await seat.innerHTML(),/#577fa6/);
+  // Add enough seats, keep the first pupil fixed, and constrain the draw.
+  await page.locator('[data-room-mode="edit"]').tap();
+  for(let n=4;n<=8;n+=2){
+   await page.locator('[data-room-furniture]').selectOption('pareja');
+   await page.locator('[data-room-action="add"]').tap();
+   await page.waitForFunction(expected=>document.querySelectorAll('[data-room-seat]').length===expected,n);
+  }
+  await page.locator('[data-room-mode="seats"]').tap();
+  await page.locator('[data-room-seat][aria-label="Alumno 01"]').tap();
+  await page.locator('[data-room-action="lock"]').tap();
+  await page.locator('[data-room-seat][aria-label="Alumno 01 · bloqueado"]').waitFor();
+  await page.locator('.room-rules>summary').tap();
+  const ids=await page.locator('[data-room-student]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomStudent));
+  async function addRule(a,b,kind,count){
+   await page.locator('[data-room-pair-a]').selectOption(ids[a]);
+   await page.locator('[data-room-pair-b]').selectOption(ids[b]);
+   await page.locator('[data-room-pair-kind]').selectOption(kind);
+   await page.locator('[data-room-action="add-pair"]').tap();
+   await page.waitForFunction(n=>document.querySelectorAll('[data-room-action="remove-pair"]').length===n,count);
+  }
+  await addRule(0,1,'together',1);
+  await addRule(2,3,'apart',2);
+  await page.locator('[data-room-action="random"]').tap();
+  await page.locator('.room-allocation-preview').waitFor();
+  assert.equal(await page.locator('.room-allocation-preview [data-room-seat][aria-label^="Alumno"]').count(),8);
+  await page.locator('[data-room-action="cancel-allocation"]').tap();
+  assert.equal(await page.locator('[data-room-seat][aria-label^="Alumno"]').count(),1);
+  await page.locator('[data-room-action="random"]').tap();
+  await page.locator('[data-room-action="apply-allocation"]').tap();
+  await page.waitForFunction(()=>!document.querySelector('.room-allocation-preview')&&document.querySelectorAll('[data-room-seat][aria-label^="Alumno"]').length===8);
+  const assigned=await page.locator('.room-desk').evaluateAll(nodes=>nodes.map(n=>[...n.querySelectorAll('[data-room-seat]')].map(s=>s.getAttribute('aria-label'))));
+  assert.deepEqual(assigned[0],['Alumno 01 · bloqueado','Alumno 02']);
+  assert(!assigned.some(a=>a.includes('Alumno 03')&&a.includes('Alumno 04')));
+  // Copy the physical geometry into the independent library.
+  await page.locator('[data-room-mode="edit"]').tap();
+  await page.locator('.room-layout-tools>summary').tap();
+  page.once('dialog',d=>d.accept('Aula de prueba'));
+  await page.locator('[data-room-action="save-library"]').tap();
+  await page.locator('[data-room-library] option').filter({hasText:'Aula de prueba'}).waitFor({state:'attached'});
+  await page.locator('.room-layout-tools>summary').tap();
+  await page.locator('.room-template>summary').filter({hasText:'Aulas reutilizables'}).tap();
+  page.once('dialog',d=>d.accept('Copia de aula'));
+  await page.locator('[data-room-action="use-library"]').tap();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-room-seat]').length===8&&document.querySelectorAll('[data-room-seat][aria-label="Libre"]').length===8);
+  // Existing rules still belong to this group, not to the library.
+  await page.locator('[data-room-mode="seats"]').tap();
+  assert.equal(await page.locator('[data-room-action="remove-pair"]').count(),2);
+  assert.deepEqual(errors,[],name+' errores de aula o rúbrica');
+  console.log(name+' aula: táctil, avatar, proyección, rúbricas, persistencia cifrada correctos');
+ }finally{await context.close();await browser.close();}
+}
 try{
+ await auditClassroom(chromium,'chromium');
+ await auditClassroom(webkit,'webkit');
  await audit(chromium,'chromium');
  await audit(webkit,'webkit');
 }finally{

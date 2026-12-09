@@ -4917,3 +4917,83 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .student-final-period-row>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .student-final-period-row small{color:var(--muted);font-size:12px}
 .student-final-period-row>.grade-chip{flex-shrink:0}
+
+/* Plano de aula y rúbricas de consulta. Sin estilos en línea (CSP). */
+.room-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.room-toolbar label,.room-avatar-editor label{display:flex;gap:5px;align-items:center;font-size:12px}
+.room-toolbar .btn[aria-pressed=true],.room-roster .btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.room-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,230px);gap:14px;align-items:start}
+.room-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.room-plan{width:100%;min-width:560px;height:auto;display:block;touch-action:pan-x pan-y;color:var(--ink)}
+.room-floor{fill:var(--surface)}.room-grid-line{stroke:var(--line);stroke-width:1}
+.room-seat>rect,.room-object>rect{fill:var(--raised,var(--surface));stroke:var(--muted);stroke-width:1.5}
+.room-seat text,.room-object text{fill:var(--ink);font-size:12px;pointer-events:none}
+.room-seat,.room-object{cursor:pointer;outline:none}
+.room-seat:focus-visible>rect,.room-object:focus-visible>rect,.room-seat.room-selected>rect,.room-object.room-selected>rect,.room-desk.room-selected .room-seat>rect{stroke:var(--accent);stroke-width:3}
+.room-roster{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto}
+.room-roster .btn{text-align:left;justify-content:flex-start;max-width:100%;white-space:normal}
+.room-avatar-editor{margin:12px 0}.room-avatar-preview{display:flex;justify-content:center;padding:8px}
+.room-avatar-editor form{display:grid;gap:7px}.room-avatar-editor label{justify-content:space-between}.room-avatar-editor select{max-width:135px}
+.student-rubric-disclosure{margin-top:7px;color:var(--ink);font-size:13px}
+.student-rubric-disclosure summary{cursor:pointer;font-weight:650;color:var(--accent-text,var(--ink));padding:5px 0}
+.student-rubric-criteria{list-style:none;padding:0;margin:6px 0;border-top:1px solid var(--line)}
+.student-rubric-criteria>li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);white-space:normal}
+.student-rubric-criteria small{display:block;color:var(--muted)}.student-rubric-criteria p{margin:4px 0 0;overflow-wrap:anywhere}
+.student-rubric-score{white-space:nowrap;flex-shrink:0}
+@media(max-width:850px){.room-workspace{grid-template-columns:1fr}.room-roster{max-height:180px}.room-avatar-editor form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+
+.room-plan[data-room-edit=true] .room-seat,.room-plan[data-room-edit=true] .room-object{touch-action:none}
+.room-avatar-bulk{margin:12px 0}.room-avatar-bulk label{display:flex;align-items:center;gap:6px;margin:6px 0}.room-avatar-bulk .btn{margin:2px 3px 2px 0}
+.student-element:has(.student-rubric-disclosure[open]){align-items:start}
+
+/* Aula: segunda pasada. Conserva el lenguaje visual existente, también en OLED. */
+.shell .academic-quick-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:600px){.shell .academic-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.classroom{min-width:0}.classroom .room-toolbar .btn,.classroom .room-roster .btn{min-height:38px}
+.room-layout-tools,.room-template{margin:8px 0}.room-template label{display:flex;gap:6px;align-items:center;margin:8px 0}.room-template select{max-width:min(100%,360px)}
+.room-layout-tools input[type=number]{width:90px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:5px;color:var(--ink);background:var(--surface)}
+.room-avatar-actions{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.room-avatar-lock{margin-top:10px}.room-avatar-lock input{width:auto}.room-avatar-preview svg{width:88px;height:88px}
+.room-projection{padding:clamp(10px,2vw,24px);max-width:1600px;margin:auto}
+.room-projection-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.room-projection .room-plan{min-width:0;max-height:calc(100dvh - 100px);width:100%;margin:auto}
+.room-projection .room-seat,.room-projection .room-object{cursor:default}
+.student-rubric-levels{margin-top:5px}.student-rubric-levels ul{list-style:none;padding-left:9px}.student-rubric-levels li{border-left:2px solid var(--line);margin:6px 0;padding-left:7px}.student-rubric-levels li.student-rubric-level-selected{border-color:var(--accent)}
+@media print{
+ body:has(.room-projection){background:#fff!important;color:#111!important}
+ .room-projection{padding:0;max-width:none;--ink:#111;--surface:#fff;--raised:#fff;--line:#ddd;--muted:#777}
+ .room-projection .room-toolbar{display:none!important}.room-projection .room-scroll{overflow:visible;border:0}
+ .room-projection .room-plan{width:100%;max-height:170mm;min-width:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .room-projection .room-projection-header{break-after:avoid}
+}
+
+.room-zoom{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px}
+.room-zoom .btn{min-width:38px}
+.room-plan[data-room-zoom="75"]{width:75%;min-width:420px}
+.room-plan[data-room-zoom="125"]{width:125%;min-width:700px}
+.room-plan[data-room-zoom="150"]{width:150%;min-width:840px}
+.room-plan[data-room-zoom="175"]{width:175%;min-width:980px}
+.room-plan[data-room-zoom="200"]{width:200%;min-width:1120px}
+.room-seat .room-name{font-size:11px;font-weight:650}
+@media(max-width:600px){
+ .shell .academic-quick-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .shell .academic-quick-nav .btn{grid-column:span 2}
+ .shell .academic-quick-nav .btn:nth-last-child(-n+2){grid-column:span 3}
+}
+
+/* Reparto condicionado y biblioteca: sólo en la edición docente. */
+.room-rules{margin:8px 0 12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.room-rules>summary{cursor:pointer;font-weight:650}
+.room-rules-body{display:grid;gap:8px;margin-top:8px}
+.room-rules-body h3{margin:3px 0;font-size:13px}
+.room-rules-body small{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.room-rule-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.room-rule-controls label{display:grid;gap:3px;font-size:12px;flex:1 1 155px;min-width:0}
+.room-rule-controls select{width:100%;max-width:100%;min-height:36px}
+.room-rule-list{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.room-rule-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:5px 0;min-width:0}
+.room-rule-list li span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.room-rule-list li .btn{flex-shrink:0}
+.room-rule-repeat{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.room-rule-repeat input{width:auto}
+.room-allocation-preview .room-plan,.room-allocation-preview .room-seat,.room-allocation-preview .room-object{cursor:default}
