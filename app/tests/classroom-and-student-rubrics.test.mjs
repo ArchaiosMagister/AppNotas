@@ -1,26 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialNotebook,assertModel,addStudent,removeStudent} from '../src/model.js';
+import {initialNotebook,assertModel,removeStudent} from '../src/model.js';
 import {createClassroomLayout,addFurniture,assignSeat,toggleSeatLock,randomizeSeats,setClassroomAvatar,defaultAvatar,assertClassrooms} from '../src/classroom.js';
 import {studentRubricDisclosure} from '../src/student-rubrics.js';
 test('Plano: distribución, intercambio, bloqueo y eliminación sin alterar notas',()=>{
  const doc=initialNotebook(),g=doc.groups[0],before=JSON.stringify(doc.grades);
- // Use isolated synthetic members; never real pupil data.
- doc.students=doc.students.filter(s=>s.groupId!==g.id);
- doc.grades=[];doc.finalOverrides=[];doc.individualCategoryRules=[];
- const a={id:'a',groupId:g.id,name:'Prueba A'},b={id:'b',groupId:g.id,name:'Prueba B'};
- doc.students.push(a,b);
+ const [a,b]=doc.students;
  createClassroomLayout(doc,g.id);
  const desk=addFurniture(doc,g.id,'pareja');
  assignSeat(doc,g.id,desk.id,0,a.id);assignSeat(doc,g.id,desk.id,1,b.id);
  assignSeat(doc,g.id,desk.id,1,a.id);
- assert.deepEqual(desk.occupants,['b','a']);
+ assert.deepEqual(desk.occupants,[b.id,a.id]);
  toggleSeatLock(doc,g.id,desk.id,1);
  assert.throws(()=>assignSeat(doc,g.id,desk.id,0,a.id),/bloqueado/);
- randomizeSeats(doc,g.id,()=>0);assert.equal(desk.occupants[1],'a');
+ randomizeSeats(doc,g.id,()=>0);assert.equal(desk.occupants[1],a.id);
  setClassroomAvatar(doc,g.id,a.id,{...defaultAvatar('Latín I'),skin:'griego'});
- assertClassrooms(doc);assert.equal(a.classroomAvatar.skin,'griego');
- assert.deepEqual(doc.grades,[]);
+ assertClassrooms(doc);assertModel(doc);assert.equal(a.classroomAvatar.skin,'griego');
+ assert.equal(JSON.stringify(doc.grades),before);
+ removeStudent(doc,a.id);assert.equal(desk.occupants[1],null);assert.equal(desk.locks[1],false);assertModel(doc);
 });
 test('Rúbrica de consulta: criterios, nivel y descripción, sólo del alumno solicitado',()=>{
  const assessment={id:'a',rubricId:'r'},doc={rubrics:[{id:'r',name:'Oral',criteria:[{id:'c',name:'Claridad',weight:2,maxScore:4,levels:[{score:3,label:'Bien',description:'Se entiende'}]}]}],grades:[{studentId:'s',assessmentId:'a',rubricRatings:[{criterionId:'c',score:3}]},{studentId:'otro',assessmentId:'a',rubricRatings:[{criterionId:'c',score:1}]}]};
