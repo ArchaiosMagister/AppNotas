@@ -36,18 +36,18 @@ test('las acciones principales del cuaderno son dos, con resto de opciones acces
  assert(notebook.includes('class="notebook-grade-options"'));
  assert(notebook.includes('class="notebook-more-actions"'));
 });
-test('las cinco vistas del cuaderno tienen acceso directo y pueden volver a Notas',()=>{
+test('las seis vistas del cuaderno tienen acceso directo y pueden volver a Notas',()=>{
  const app=read('app.js');
  const nav=app.slice(app.indexOf('const NOTEBOOK_WORKSPACE_TABS='),app.indexOf('function renderPeriodButtons(){'));
- for(const path of ['cuaderno','calculos','competencias','alumno'])
+ for(const path of ['cuaderno','calculos','competencias','alumno','aula'])
   assert(nav.includes("['"+path+"'"),path);
  assert(!nav.includes("['final'"),'La evaluación final se mueve a los períodos');
  assert(app.includes('data-academic-quick="final"'),'Se conserva acceso directo a la evaluación final');
  assert(nav.includes('data-academic-quick="${key}"'));
  assert(nav.includes('aria-current="page"'));
- assert(app.includes("hasGroup&&['cuaderno','calculos','competencias','final','alumno'].includes(STATE.tab)?renderAcademicQuickNav():''"));
+ assert(app.includes("hasGroup&&['cuaderno','calculos','competencias','final','alumno','aula'].includes(STATE.tab)?renderAcademicQuickNav():''"));
  assert(app.includes("document.querySelectorAll('[data-academic-quick]').forEach"));
- assert(app.includes("if(!['cuaderno','calculos','competencias','final','alumno'].includes(destination)||!STATE.groupId)return"));
+ assert(app.includes("if(!['cuaderno','calculos','competencias','final','alumno','aula'].includes(destination)||!STATE.groupId)return"));
 });
 test('los botones son accesibles en iPad, móvil, oscuro y OLED',()=>{
   const css=read('styles.css');
