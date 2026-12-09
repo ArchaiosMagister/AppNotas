@@ -4980,3 +4980,20 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
  .shell .academic-quick-nav .btn{grid-column:span 2}
  .shell .academic-quick-nav .btn:nth-last-child(-n+2){grid-column:span 3}
 }
+
+/* Reparto condicionado y biblioteca: sólo en la edición docente. */
+.room-rules{margin:8px 0 12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.room-rules>summary{cursor:pointer;font-weight:650}
+.room-rules-body{display:grid;gap:8px;margin-top:8px}
+.room-rules-body h3{margin:3px 0;font-size:13px}
+.room-rules-body small{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.room-rule-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.room-rule-controls label{display:grid;gap:3px;font-size:12px;flex:1 1 155px;min-width:0}
+.room-rule-controls select{width:100%;max-width:100%;min-height:36px}
+.room-rule-list{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.room-rule-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:5px 0;min-width:0}
+.room-rule-list li span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.room-rule-list li .btn{flex-shrink:0}
+.room-rule-repeat{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.room-rule-repeat input{width:auto}
+.room-allocation-preview .room-plan,.room-allocation-preview .room-seat,.room-allocation-preview .room-object{cursor:default}

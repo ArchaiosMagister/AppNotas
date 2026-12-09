@@ -1,3 +1,4 @@
+import {SEAT_ZONES,seatRules,assertSeatRules,setSeatPairRule,removeSeatPairRule,setSeatZoneRule,setAvoidRepeat,forgetSeatRuleStudent,seatAllocationFingerprint,proposeSeatAllocation,applySeatAllocation} from './seat-allocation.js';
 // Plano de aula: datos opcionales del cuaderno cifrado, nunca notas.
 export const SKINS=Object.freeze({
  romano:'Romano',griego:'Griego',egipcio:'Egipcio',espartano:'Espartano',medieval:'Medieval',
@@ -36,8 +37,18 @@ const size=i=>{const [,w,h]=FURNITURE[i.type];return i.rotation%180?[h,w]:[w,h];
 const inRoom=(i,l)=>{const [w,h]=size(i),[width,height]=dimensions(l);return i.x>=0&&i.y>=0&&i.x+w<=width&&i.y+h<=height;};
 const overlaps=(a,b)=>{const [aw,ah]=size(a),[bw,bh]=size(b);return a.x<b.x+bw&&a.x+aw>b.x&&a.y<b.y+bh&&a.y+ah>b.y;};
 export function assertClassrooms(doc){
+ if(doc.classroomTemplates!==undefined){
+  const templates=doc.classroomTemplates;
+  check(Array.isArray(templates)&&templates.length<=100&&new Set(templates.map(t=>t?.id)).size===templates.length,'Biblioteca de aulas inválida.');
+  for(const t of templates){
+   check(t&&Object.keys(t).length===5&&typeof t.id==='string'&&t.id&&typeof t.name==='string'&&t.name.trim()===t.name&&t.name.length>0&&t.name.length<=60&&validDimensions(t.width,t.height)&&Array.isArray(t.items)&&t.items.length<=100,'Plantilla de aula inválida.');
+   for(const i of t.items)check(i&&Object.keys(i).length===4&&owns(FURNITURE,i.type)&&Number.isInteger(i.x)&&Number.isInteger(i.y)&&[0,90,180,270].includes(i.rotation)&&inRoom(i,t),'Mobiliario de plantilla inválido.');
+   for(let a=0;a<t.items.length;a++)for(let b=a+1;b<t.items.length;b++)check(!overlaps(t.items[a],t.items[b]),'Mobiliario de plantilla solapado.');
+  }
+ }
  for(const s of doc.students){if(s.classroomAvatar!==undefined)assertAvatar(s.classroomAvatar);check(s.classroomAvatarLocked===undefined||typeof s.classroomAvatarLocked==='boolean','Bloqueo de avatar inválido.');}
  for(const g of doc.groups){
+  assertSeatRules(doc,g);
   if(g.classroom===undefined)continue;
   const c=g.classroom;
   check(c&&Array.isArray(c.layouts)&&c.layouts.length>=1&&c.layouts.length<=25&&new Set(c.layouts.map(l=>l?.id)).size===c.layouts.length&&c.layouts.some(l=>l?.id===c.activeId),'Distribuciones de aula inválidas.');
@@ -89,6 +100,25 @@ export function copyClassroomTemplate(doc,gid,sourceGroupId,sourceLayoutId,name)
  target.items=source.items.map(i=>({...i,id:uid(),occupants:i.occupants.map(()=>null),locks:i.locks.map(()=>false)}));
  return target;
 }
+/** Biblioteca común: instantáneas de geometría, sin alumnado ni reglas. */
+export function saveReusableClassroom(doc,gid,name){
+ const l=currentLayout(doc,gid),label=String(name).trim(),templates=doc.classroomTemplates??[];
+ check(label&&label.length<=60,'Nombre de aula inválido.');
+ check(templates.length<100,'Máximo de 100 aulas reutilizables.');
+ check(!templates.some(t=>t.name.toLocaleLowerCase('es')===label.toLocaleLowerCase('es')),'Ya existe un aula con ese nombre.');
+ const [width,height]=dimensions(l),template={id:uid(),name:label,width,height,items:l.items.map(({type,x,y,rotation})=>({type,x,y,rotation}))};
+ (doc.classroomTemplates??=[]).push(template);return template;
+}
+export function useReusableClassroom(doc,gid,id,name){
+ const t=doc.classroomTemplates?.find(t=>t.id===id);check(t,'Aula reutilizable inexistente.');
+ const l=createClassroomLayout(doc,gid,name);
+ l.width=t.width;l.height=t.height;l.items=t.items.map(i=>({...i,id:uid(),occupants:Array(FURNITURE[i.type][3]).fill(null),locks:Array(FURNITURE[i.type][3]).fill(false)}));
+ return l;
+}
+export function deleteReusableClassroom(doc,id){
+ check(doc.classroomTemplates?.some(t=>t.id===id),'Aula reutilizable inexistente.');
+ doc.classroomTemplates=doc.classroomTemplates.filter(t=>t.id!==id);
+}
 export function resizeClassroom(doc,gid,w,h){
  const l=currentLayout(doc,gid),width=Number(w),height=Number(h);check(validDimensions(width,height),'Dimensiones fuera del intervalo o de la cuadrícula.');
  check(l.items.every(i=>inRoom(i,{width,height})),'El mobiliario no cabe en las nuevas dimensiones.');
@@ -124,6 +154,7 @@ export function removeFurniture(doc,gid,id){
  l.items=l.items.filter(o=>o.id!==id);
 }
 export function forgetClassroomStudent(doc,id){
+ forgetSeatRuleStudent(doc,id);
  for(const g of doc.groups)for(const l of g.classroom?.layouts??[])for(const i of l.items)i.occupants.forEach((s,k)=>{if(s===id){i.occupants[k]=null;i.locks[k]=false;}});
 }
 function getSeat(l,id,index){
@@ -146,12 +177,8 @@ export function toggleSeatLock(doc,gid,id,index){
  const i=getSeat(currentLayout(doc,gid),id,index);check(i.occupants[index]!==null,'Solo se puede bloquear un asiento ocupado.');i.locks[index]=!i.locks[index];
 }
 export function randomizeSeats(doc,gid,random=Math.random){
- const l=currentLayout(doc,gid),fixed=new Set();
- for(const i of l.items)i.occupants.forEach((s,k)=>{if(i.locks[k])fixed.add(s);});
- const pool=doc.students.filter(s=>s.groupId===gid&&!fixed.has(s.id)).map(s=>s.id);
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
- let n=0;
- for(const i of l.items)i.occupants.forEach((s,k)=>{if(!i.locks[k])i.occupants[k]=pool[n++]??null;});
+ const proposal=proposeSeatAllocation(doc,gid,random);
+ applySeatAllocation(doc,gid,proposal);return proposal;
 }
 export function avatarForStudent(doc,g,s){
  const linked=s?.personId?doc.students.find(other=>other.personId===s.personId&&other.classroomAvatar):null;
@@ -199,10 +226,17 @@ export function avatarSvg(avatar){
 const options=(values,current)=>values.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===current?' selected':'')+'>'+esc(v)+'</option>').join('');
 const button=(action,label,more='')=>'<button type="button" class="btn small" data-room-action="'+action+'" '+more+'>'+esc(label)+'</button>';
 function uiState(state){
- if(!state.classroomUI||state.classroomUI.book!==state.doc.id||state.classroomUI.group!==state.groupId)state.classroomUI={book:state.doc.id,group:state.groupId,mode:'view',student:null,item:null,seat:null,display:'avatars',projecting:false,avatarOpen:false,zoom:100};
+ if(!state.classroomUI||state.classroomUI.book!==state.doc.id||state.classroomUI.group!==state.groupId)state.classroomUI={book:state.doc.id,group:state.groupId,mode:'view',student:null,item:null,seat:null,display:'avatars',projecting:false,avatarOpen:false,zoom:100,rulesOpen:false,seatProposal:null};
  return state.classroomUI;
 }
 export function isClassroomProjection(state){return state.tab==='aula'&&state.classroomUI?.projecting===true;}
+function rulesMarkup(g,students,u){
+ const rules=seatRules(g),names=new Map(students.map(s=>[s.id,s.name])),pupils=[['','Seleccionar alumno'],...students.map(s=>[s.id,s.name])];
+ const count=rules.pairs.length+rules.zones.length+(rules.avoidRepeat?1:0);
+ const pairs=rules.pairs.map(p=>'<li><span><strong>'+esc(names.get(p.a))+' · '+esc(names.get(p.b))+'</strong><small>'+(p.kind==='together'?'Juntos':'Separados')+'</small></span>'+button('remove-pair','Quitar','data-room-pair="'+esc(JSON.stringify([p.a,p.b]))+'" aria-label="Quitar regla de '+esc(names.get(p.a))+' y '+esc(names.get(p.b))+'"')+'</li>').join('');
+ const zones=rules.zones.map(z=>'<li><span><strong>'+esc(names.get(z.studentId))+'</strong><small>'+esc(SEAT_ZONES[z.zone])+'</small></span>'+button('remove-zone','Quitar','data-room-zone-student="'+esc(z.studentId)+'"')+'</li>').join('');
+ return '<details class="room-rules"'+(u.rulesOpen?' open':'')+'><summary>Reglas del reparto'+(count?' · '+count:'')+'</summary><div class="room-rules-body"><h3>Parejas y grupos</h3><div class="room-rule-controls"><label>Alumno 1<select data-room-pair-a>'+options(pupils,'')+'</select></label><label>Alumno 2<select data-room-pair-b>'+options(pupils,'')+'</select></label><label>Regla<select data-room-pair-kind>'+options([['together','Deben ir juntos'],['apart','No pueden ir juntos']],'apart')+'</select></label>'+button('add-pair','Añadir regla',students.length<2?'disabled':'')+'</div><small>Juntos: mismo pupitre, pareja, trío o grupo de cuatro. Separados: mobiliario distinto. Las uniones encadenadas forman un grupo.</small>'+(pairs?'<ul class="room-rule-list">'+pairs+'</ul>':'')+'<h3>Ubicación</h3><div class="room-rule-controls"><label>Alumno<select data-room-zone-student>'+options(pupils,'')+'</select></label><label>Zona<select data-room-zone>'+options(Object.entries(SEAT_ZONES),'front')+'</select></label>'+button('set-zone','Añadir / cambiar',students.length?'':'disabled')+'</div><small>Primer o último tercio de pupitres según la distancia a la pizarra; sin pizarra, respecto al borde superior.</small>'+(zones?'<ul class="room-rule-list">'+zones+'</ul>':'')+'<label class="room-rule-repeat"><input type="checkbox" data-room-avoid-repeat'+(rules.avoidRepeat?' checked':'')+'/> Intentar no repetir compañeros del reparto actual</label><small>Asientos fijos, parejas y ubicación son reglas obligatorias. Evitar repeticiones es una preferencia.</small></div></details>';
+}
 function seatLabel(name){
  const words=String(name).trim().split(/\s+/),lines=[''];
  for(const word of words){const k=lines.length-1;if(!lines[k])lines[k]=word;else if((lines[k]+' '+word).length<=16)lines[k]+=' '+word;else if(lines.length<2)lines.push(word);else{lines[k]+=' '+word;break;}}
@@ -237,16 +271,29 @@ export function renderClassroom(doc,state){
  check(g,'Grupo inexistente.');
  const u=uiState(state),l=layoutFor(g),students=doc.students.filter(s=>s.groupId===g.id);
  const templates=doc.groups.flatMap(group=>(group.classroom?.layouts??[]).map(layout=>[JSON.stringify([group.id,layout.id]),group.subject+' · '+group.name+' · '+layout.name]));
- const templateControl=templates.length?'<details class="room-template"><summary>Reutilizar otro plano</summary><label>Plantilla <select data-room-template>'+options(templates,'')+'</select></label>'+button('template','Copiar mobiliario')+'</details>':'';
+ const existingTemplateControl=templates.length?'<details class="room-template"><summary>Reutilizar otro plano</summary><label>Plantilla <select data-room-template>'+options(templates,'')+'</select></label>'+button('template','Copiar mobiliario')+'</details>':'';
+ const library=doc.classroomTemplates??[];
+ const reusable=library.length?'<details class="room-template"><summary>Aulas reutilizables · '+library.length+'</summary><div class="room-toolbar"><label>Aula <select data-room-library>'+options(library.map(t=>[t.id,t.name]),'')+'</select></label>'+button('use-library','Usar aula')+button('delete-library','Eliminar de biblioteca')+'</div></details>':'';
+ const templateControl=reusable+existingTemplateControl;
+ if(!l)u.seatProposal=null;
  if(!l)return '<section class="panel panel-pad classroom"><h2>Plano del aula</h2><p class="hint">Crea la primera distribución de este grupo.</p>'+button('new','Crear distribución')+templateControl+'</section>';
  if(u.projecting)return '<main class="room-projection classroom"><header class="room-projection-header"><div><h2>'+esc(g.name)+'</h2><small>'+esc(l.name)+'</small></div><div class="room-toolbar">'+button('print','Imprimir / PDF')+button('exit-projection','Salir de proyección')+'</div></header>'+planMarkup(doc,g,l,students,u)+'</main>';
+ if(u.seatProposal){
+  if(u.seatProposal.fingerprint!==seatAllocationFingerprint(doc,g.id))u.seatProposal=null;
+  else{
+   const proposed=new Map(u.seatProposal.assignments.map(a=>[a.id,a.occupants]));
+   const preview={...l,items:l.items.map(i=>({...i,occupants:proposed.get(i.id)??i.occupants}))};
+   const repeat=u.seatProposal.avoidRepeat?'<small>'+u.seatProposal.repeatCount+' combinaciones de compañeros repetidas (preferencia no obligatoria).</small>':'';
+   return '<section class="panel panel-pad classroom room-allocation-preview"><h2>Propuesta de reparto</h2><div class="room-toolbar">'+button('apply-allocation','Aplicar reparto')+button('new-allocation','Otro reparto')+button('cancel-allocation','Cancelar')+'</div><p class="hint">No se ha guardado ningún cambio. Se cumplen todas las reglas obligatorias.</p>'+repeat+planMarkup(doc,g,preview,students,{...u,mode:'view',item:null,seat:null})+'</section>';
+  }
+ }
  const seated=new Set(l.items.flatMap(i=>i.occupants).filter(Boolean));
  const student=students.find(s=>s.id===u.student),item=l.items.find(i=>i.id===u.item);
  const a=avatarForStudent(doc,g,student);
  const [width,height]=dimensions(l);
  const controls='<div class="room-toolbar"><label>Distribución <select data-room-layout>'+options(g.classroom.layouts.map(l=>[l.id,l.name]),l.id)+'</select></label>'+button('new','Nueva')+button('copy','Duplicar')+button('project','Proyectar / imprimir')+'<label>Mostrar <select data-room-display>'+options([['avatars','Avatares'],['neutral','Neutros'],['names','Solo nombres']],u.display)+'</select></label><div class="room-zoom" role="group" aria-label="Zoom del plano">'+button('zoom-out','−','aria-label="Reducir zoom" '+((u.zoom??100)<=75?'disabled':''))+'<span>'+ (u.zoom??100)+' %</span>'+button('zoom-in','+','aria-label="Aumentar zoom" '+((u.zoom??100)>=200?'disabled':''))+'</div></div>';
  const modes='<div class="room-toolbar" role="group" aria-label="Modo del aula">'+[['view','Vista de aula'],['seats','Editar asientos'],['edit','Editar aula']].map(([k,v])=>button('mode',v,'data-room-mode="'+k+'" aria-pressed="'+(u.mode===k)+'"')).join('')+'</div>';
- const tools=u.mode==='edit'?'<div class="room-toolbar"><label>Mobiliario <select data-room-furniture>'+options(Object.entries(FURNITURE).map(([k,v])=>[k,v[0]]),'pareja')+'</select></label>'+button('add','Añadir')+button('rotate','Girar',item?'':'disabled')+button('duplicate-item','Duplicar',item?'':'disabled')+button('remove','Eliminar',item?'':'disabled')+'<small>Selecciona un objeto y toca un punto libre para moverlo; también puedes arrastrarlo.</small></div><details class="room-layout-tools"><summary>Opciones del plano</summary><div class="room-toolbar"><label>Ancho <input type="number" data-room-width min="480" max="1920" step="16" value="'+width+'"/></label><label>Alto <input type="number" data-room-height min="480" max="1440" step="16" value="'+height+'"/></label>'+button('resize','Ajustar')+button('rename','Renombrar')+button('delete-layout','Eliminar distribución')+'</div>'+templateControl+'</details>':u.mode==='seats'?'<div class="room-toolbar">'+button('random','Distribuir al azar')+button('clear','Liberar asiento',item&&u.seat!==null?'':'disabled')+button('lock','Bloquear / desbloquear',item&&u.seat!==null?'':'disabled')+'<small>Selecciona un alumno y toca su asiento.</small></div>':'';
+ const tools=u.mode==='edit'?'<div class="room-toolbar"><label>Mobiliario <select data-room-furniture>'+options(Object.entries(FURNITURE).map(([k,v])=>[k,v[0]]),'pareja')+'</select></label>'+button('add','Añadir')+button('rotate','Girar',item?'':'disabled')+button('duplicate-item','Duplicar',item?'':'disabled')+button('remove','Eliminar',item?'':'disabled')+'<small>Selecciona un objeto y toca un punto libre para moverlo; también puedes arrastrarlo.</small></div><details class="room-layout-tools"><summary>Opciones del plano</summary><div class="room-toolbar"><label>Ancho <input type="number" data-room-width min="480" max="1920" step="16" value="'+width+'"/></label><label>Alto <input type="number" data-room-height min="480" max="1440" step="16" value="'+height+'"/></label>'+button('resize','Ajustar')+button('rename','Renombrar')+button('save-library','Guardar aula reutilizable')+button('delete-layout','Eliminar distribución')+'</div>'+templateControl+'</details>':u.mode==='seats'?'<div class="room-toolbar">'+button('random','Distribuir al azar',students.length?'':'disabled')+button('clear','Liberar asiento',item&&u.seat!==null?'':'disabled')+button('lock',item&&u.seat!==null&&item.locks[u.seat]?'Quitar asiento fijo':'Fijar asiento',item&&u.seat!==null&&item.occupants[u.seat]?'':'disabled')+'<small>Selecciona un alumno y toca su asiento.</small></div>'+rulesMarkup(g,students,u):'';
  const directory='<aside class="room-students"><h3>Alumnos · '+seated.size+'/'+students.length+'</h3><div class="room-roster">'+students.map(s=>'<button type="button" class="btn small" data-room-student="'+esc(s.id)+'" aria-pressed="'+(s.id===u.student)+'" draggable="'+(u.mode==='seats')+'">'+esc(s.name)+(seated.has(s.id)?' ✓':'')+'</button>').join('')+'</div><details class="room-avatar-bulk"><summary>Estilo del grupo</summary><label>Estilo <select data-room-bulk-skin>'+options(Object.entries(SKINS),defaultAvatar(g.subject).skin)+'</select></label>'+button('bulk-skin','Aplicar estilo')+button('random-skins','Estilos al azar')+'</details>'+(!student?'': '<details class="room-avatar-editor"'+(u.avatarOpen?' open':'')+'><summary>Personalizar avatar</summary><div class="room-avatar-preview">'+avatarSvg(a)+'</div><form data-room-avatar><label>Estilo <select name="skin">'+options(Object.entries(SKINS),a.skin)+'</select></label><label>Vestimenta <select name="clothing">'+options(CLOTHES.map(v=>[v,v]),a.clothing)+'</select></label><label>Peinado <select name="hair">'+options(HAIR.map(v=>[v,v]),a.hair)+'</select></label><label>Complemento <select name="accessory">'+options(ACCESSORIES.map(v=>[v,v]),a.accessory)+'</select></label><label>Tono de piel <select name="tone">'+options(TONES.map((v,i)=>[v,'Tono '+(i+1)]),a.tone)+'</select></label><label>Color de pelo <select name="hairColor">'+options(HAIR_COLORS.map((v,i)=>[v,['Negro','Castaño','Rubio','Pelirrojo','Gris'][i]]),a.hairColor)+'</select></label><label>Fondo <select name="background">'+options(BACKGROUNDS.map((v,i)=>[v,['Gris','Verde','Azul','Arena','Violeta','Rosa'][i]]),a.background)+'</select></label><label>Color de ropa <select name="garment">'+options(GARMENTS.map((v,i)=>[v,['Del estilo','Verde','Azul','Rojo','Violeta','Dorado','Gris','Marfil'][i]]),a.garment??'auto')+'</select></label><div class="room-avatar-actions">'+button('random-avatar','Otro avatar')+'<button type="submit" class="btn primary small">Guardar avatar</button></div></form><label class="room-avatar-lock"><input type="checkbox" data-room-avatar-lock'+(isAvatarLocked(doc,student)?' checked':'')+'/> Proteger de cambios masivos</label>'+(student.personId?'<small>Avatar compartido con las fichas vinculadas de este alumno.</small>':'')+'</details>'+button('profile','Abrir ficha'))+'</aside>';
  return '<section class="panel panel-pad classroom"><h2>Plano del aula</h2>'+controls+modes+tools+'<div class="room-workspace">'+planMarkup(doc,g,l,students,u)+directory+'</div></section>';
 }
@@ -260,6 +307,21 @@ export function bindClassroom({root,state,commit,render,fail,openStudent,onProje
   return;
  }
  const mutate=(action,label)=>commit(action,label).catch(fail);
+ function generateAllocation(){
+  try{const proposal=proposeSeatAllocation(state.doc,gid);u.seatProposal=proposal;render();}
+  catch(err){fail(err);}
+ }
+ if(u.seatProposal){
+  scope.querySelector('[data-room-action="new-allocation"]')?.addEventListener('click',generateAllocation);
+  scope.querySelector('[data-room-action="cancel-allocation"]')?.addEventListener('click',()=>{u.seatProposal=null;render();});
+  scope.querySelector('[data-room-action="apply-allocation"]')?.addEventListener('click',()=>{
+   const p=u.seatProposal;u.seatProposal=null;const book=state.doc.id;
+   const refresh=()=>{if(state.doc?.id===book&&state.groupId===gid&&state.tab==='aula')render();};
+   commit(d=>applySeatAllocation(d,gid,p),'Aplicar reparto condicionado').then(refresh).catch(err=>{refresh();fail(err);});
+  });
+  scope.querySelectorAll('[data-room-plan] [tabindex]').forEach(el=>{el.removeAttribute('tabindex');el.removeAttribute('role');});
+  return;
+ }
  const read=()=>layoutFor(groupFor(state.doc,gid));
  const point=(svg,event)=>{const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
  function selectItem(id,k){u.item=id;u.seat=k;render();}
@@ -287,6 +349,9 @@ export function bindClassroom({root,state,commit,render,fail,openStudent,onProje
    else if(a==='add'){const type=scope.querySelector('[data-room-furniture]').value;mutate(d=>addFurniture(d,gid,type),'Añadir mobiliario');}
    else if(a==='project'){u.projecting=true;u.mode='view';u.student=null;u.item=null;u.seat=null;onProject?.();render();window.scrollTo(0,0);}
    else if(a==='zoom-out'||a==='zoom-in'){u.zoom=Math.max(75,Math.min(200,(u.zoom??100)+(a==='zoom-in'?25:-25)));render();}
+   else if(a==='save-library'){const name=window.prompt('Nombre del aula reutilizable',read().name);if(name?.trim())mutate(d=>saveReusableClassroom(d,gid,name),'Guardar aula reutilizable sin alumnos');}
+   else if(a==='use-library'){const id=scope.querySelector('[data-room-library]').value,t=state.doc.classroomTemplates?.find(t=>t.id===id);if(!t)return;const name=window.prompt('Nombre de la distribución',t.name);if(name?.trim()){u.item=null;u.seat=null;u.student=null;mutate(d=>useReusableClassroom(d,gid,id,name),'Usar aula reutilizable');}}
+   else if(a==='delete-library'){const id=scope.querySelector('[data-room-library]').value;if(window.confirm('¿Eliminar el aula de la biblioteca? Los planos ya creados se conservan.'))mutate(d=>deleteReusableClassroom(d,id),'Eliminar aula reutilizable');}
    else if(a==='template'){const [group,layout]=JSON.parse(scope.querySelector('[data-room-template]').value);const name=window.prompt('Nombre del nuevo plano','Aula reutilizada');if(name?.trim()){u.item=null;u.seat=null;mutate(d=>copyClassroomTemplate(d,gid,group,layout,name),'Reutilizar plano sin alumnos');}}
    else if(a==='resize'){const w=scope.querySelector('[data-room-width]').value,h=scope.querySelector('[data-room-height]').value;mutate(d=>resizeClassroom(d,gid,w,h),'Cambiar dimensiones del aula');}
    else if(a==='rename'){const name=window.prompt('Nombre de la distribución',read().name);if(name?.trim())mutate(d=>renameClassroomLayout(d,gid,name),'Renombrar distribución');}
@@ -294,7 +359,15 @@ export function bindClassroom({root,state,commit,render,fail,openStudent,onProje
    else if(a==='duplicate-item'&&u.item){const id=u.item;mutate(d=>duplicateFurniture(d,gid,id),'Duplicar mobiliario');}
    else if(a==='rotate'&&u.item){const i=read().items.find(i=>i.id===u.item);if(i)mutate(d=>moveFurniture(d,gid,i.id,i.x,i.y,true),'Girar mobiliario');}
    else if(a==='remove'&&u.item){const id=u.item;if(window.confirm('¿Eliminar este elemento? Sus alumnos quedarán sin asiento.')){u.item=null;u.seat=null;mutate(d=>removeFurniture(d,gid,id),'Eliminar mobiliario');}}
-   else if(a==='random'&&window.confirm('¿Redistribuir los asientos no bloqueados?'))mutate(d=>randomizeSeats(d,gid),'Distribuir alumnos');
+   else if(a==='random')generateAllocation();
+   else if(a==='add-pair'){
+    const first=scope.querySelector('[data-room-pair-a]').value,second=scope.querySelector('[data-room-pair-b]').value,kind=scope.querySelector('[data-room-pair-kind]').value;
+    if(!first||!second||first===second){fail(Error('Selecciona dos alumnos distintos.'));return;}
+    u.rulesOpen=true;mutate(d=>setSeatPairRule(d,gid,first,second,kind),'Añadir regla de reparto');
+   }
+   else if(a==='remove-pair'){const [first,second]=JSON.parse(b.dataset.roomPair);u.rulesOpen=true;mutate(d=>removeSeatPairRule(d,gid,first,second),'Quitar regla de reparto');}
+   else if(a==='set-zone'){const sid=scope.querySelector('select[data-room-zone-student]').value,zone=scope.querySelector('[data-room-zone]').value;if(!sid){fail(Error('Selecciona un alumno.'));return;}u.rulesOpen=true;mutate(d=>setSeatZoneRule(d,gid,sid,zone),'Asignar zona de reparto');}
+   else if(a==='remove-zone'){const sid=b.dataset.roomZoneStudent;u.rulesOpen=true;mutate(d=>setSeatZoneRule(d,gid,sid,''),'Quitar zona de reparto');}
    else if(a==='clear'&&u.item&&u.seat!==null){const id=u.item,k=u.seat;mutate(d=>assignSeat(d,gid,id,k,null),'Liberar asiento');}
    else if(a==='lock'&&u.item&&u.seat!==null){const id=u.item,k=u.seat;mutate(d=>toggleSeatLock(d,gid,id,k),'Bloquear asiento');}
    else if(a==='bulk-skin'&&window.confirm('¿Aplicar este estilo a todos los alumnos del grupo?')){const skin=scope.querySelector('[data-room-bulk-skin]').value;mutate(d=>setGroupAvatarSkin(d,gid,skin),'Estilo de avatares del grupo');}
@@ -306,9 +379,10 @@ export function bindClassroom({root,state,commit,render,fail,openStudent,onProje
   if(!dragged)activate(e.target,e);dragged=false;
  });
  function updatePreview(form){const preview=scope.querySelector('.room-avatar-preview');if(preview)preview.innerHTML=avatarSvg(Object.fromEntries(new FormData(form)));}
- scope.addEventListener('toggle',e=>{if(e.target.matches?.('.room-avatar-editor'))u.avatarOpen=e.target.open;},true);
+ scope.addEventListener('toggle',e=>{if(e.target.matches?.('.room-avatar-editor'))u.avatarOpen=e.target.open;else if(e.target.matches?.('.room-rules'))u.rulesOpen=e.target.open;},true);
  scope.addEventListener('change',e=>{
   if(e.target.matches('[data-room-layout]')){const id=e.target.value;u.item=null;u.seat=null;mutate(d=>chooseClassroomLayout(d,gid,id),'Elegir distribución');}
+  else if(e.target.matches('[data-room-avoid-repeat]')){const value=e.target.checked;u.rulesOpen=true;mutate(d=>setAvoidRepeat(d,gid,value),'Preferencia de compañeros nuevos');}
   else if(e.target.matches('[data-room-display]')){u.display=e.target.value;render();}
   else if(e.target.matches('[data-room-avatar-lock]')&&u.student){const sid=u.student,locked=e.target.checked;mutate(d=>setAvatarLock(d,gid,sid,locked),'Proteger avatar');}
   else if(e.target.closest('[data-room-avatar]'))updatePreview(e.target.closest('[data-room-avatar]'));

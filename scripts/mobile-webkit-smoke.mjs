@@ -747,6 +747,53 @@ async function auditClassroom(engine,name){
   await page.locator('[data-academic-quick="aula"]').tap();
   await page.locator('[data-room-seat="0"][aria-label="Alumno 01"]').waitFor();
   assert.match(await seat.innerHTML(),/#577fa6/);
+  // Add enough seats, keep the first pupil fixed, and constrain the draw.
+  await page.locator('[data-room-mode="edit"]').tap();
+  for(let n=4;n<=8;n+=2){
+   await page.locator('[data-room-furniture]').selectOption('pareja');
+   await page.locator('[data-room-action="add"]').tap();
+   await page.waitForFunction(expected=>document.querySelectorAll('[data-room-seat]').length===expected,n);
+  }
+  await page.locator('[data-room-mode="seats"]').tap();
+  await page.locator('[data-room-seat][aria-label="Alumno 01"]').tap();
+  await page.locator('[data-room-action="lock"]').tap();
+  await page.locator('[data-room-seat][aria-label="Alumno 01 · bloqueado"]').waitFor();
+  await page.locator('.room-rules>summary').tap();
+  const ids=await page.locator('[data-room-student]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomStudent));
+  async function addRule(a,b,kind,count){
+   await page.locator('[data-room-pair-a]').selectOption(ids[a]);
+   await page.locator('[data-room-pair-b]').selectOption(ids[b]);
+   await page.locator('[data-room-pair-kind]').selectOption(kind);
+   await page.locator('[data-room-action="add-pair"]').tap();
+   await page.waitForFunction(n=>document.querySelectorAll('[data-room-action="remove-pair"]').length===n,count);
+  }
+  await addRule(0,1,'together',1);
+  await addRule(2,3,'apart',2);
+  await page.locator('[data-room-action="random"]').tap();
+  await page.locator('.room-allocation-preview').waitFor();
+  assert.equal(await page.locator('.room-allocation-preview [data-room-seat][aria-label^="Alumno"]').count(),8);
+  await page.locator('[data-room-action="cancel-allocation"]').tap();
+  assert.equal(await page.locator('[data-room-seat][aria-label^="Alumno"]').count(),1);
+  await page.locator('[data-room-action="random"]').tap();
+  await page.locator('[data-room-action="apply-allocation"]').tap();
+  await page.waitForFunction(()=>!document.querySelector('.room-allocation-preview')&&document.querySelectorAll('[data-room-seat][aria-label^="Alumno"]').length===8);
+  const assigned=await page.locator('.room-desk').evaluateAll(nodes=>nodes.map(n=>[...n.querySelectorAll('[data-room-seat]')].map(s=>s.getAttribute('aria-label'))));
+  assert.deepEqual(assigned[0],['Alumno 01 · bloqueado','Alumno 02']);
+  assert(!assigned.some(a=>a.includes('Alumno 03')&&a.includes('Alumno 04')));
+  // Copy the physical geometry into the independent library.
+  await page.locator('[data-room-mode="edit"]').tap();
+  await page.locator('.room-layout-tools>summary').tap();
+  page.once('dialog',d=>d.accept('Aula de prueba'));
+  await page.locator('[data-room-action="save-library"]').tap();
+  await page.locator('[data-room-library] option').filter({hasText:'Aula de prueba'}).waitFor({state:'attached'});
+  await page.locator('.room-layout-tools>summary').tap();
+  await page.locator('.room-template>summary').filter({hasText:'Aulas reutilizables'}).tap();
+  page.once('dialog',d=>d.accept('Copia de aula'));
+  await page.locator('[data-room-action="use-library"]').tap();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-room-seat]').length===8&&document.querySelectorAll('[data-room-seat][aria-label="Libre"]').length===8);
+  // Existing rules still belong to this group, not to the library.
+  await page.locator('[data-room-mode="seats"]').tap();
+  assert.equal(await page.locator('[data-room-action="remove-pair"]').count(),2);
   assert.deepEqual(errors,[],name+' errores de aula o rúbrica');
   console.log(name+' aula: táctil, avatar, proyección, rúbricas, persistencia cifrada correctos');
  }finally{await context.close();await browser.close();}

@@ -13,6 +13,7 @@ test('Plano: distribución, intercambio, bloqueo y eliminación sin alterar nota
  assert.deepEqual(desk.occupants,[b.id,a.id]);
  toggleSeatLock(doc,g.id,desk.id,1);
  assert.throws(()=>assignSeat(doc,g.id,desk.id,0,a.id),/bloqueado/);
+ for(let j=0;j<3;j++)addFurniture(doc,g.id,'pareja');
  randomizeSeats(doc,g.id,()=>0);assert.equal(desk.occupants[1],a.id);
  setClassroomAvatar(doc,g.id,a.id,{...defaultAvatar('Latín I'),skin:'griego'});
  assertClassrooms(doc);assertModel(doc);assert.equal(a.classroomAvatar.skin,'griego');
