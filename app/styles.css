@@ -4966,3 +4966,17 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
  .room-projection .room-plan{width:100%;max-height:170mm;min-width:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .room-projection .room-projection-header{break-after:avoid}
 }
+
+.room-zoom{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px}
+.room-zoom .btn{min-width:38px}
+.room-plan[data-room-zoom="75"]{width:75%;min-width:420px}
+.room-plan[data-room-zoom="125"]{width:125%;min-width:700px}
+.room-plan[data-room-zoom="150"]{width:150%;min-width:840px}
+.room-plan[data-room-zoom="175"]{width:175%;min-width:980px}
+.room-plan[data-room-zoom="200"]{width:200%;min-width:1120px}
+.room-seat .room-name{font-size:11px;font-weight:650}
+@media(max-width:600px){
+ .shell .academic-quick-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .shell .academic-quick-nav .btn{grid-column:span 2}
+ .shell .academic-quick-nav .btn:nth-last-child(-n+2){grid-column:span 3}
+}
