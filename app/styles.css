@@ -4926,10 +4926,10 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .room-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:8px}
 .room-plan{width:100%;min-width:560px;height:auto;display:block;touch-action:pan-x pan-y;color:var(--ink)}
 .room-floor{fill:var(--surface)}.room-grid-line{stroke:var(--line);stroke-width:1}
-.room-seat rect,.room-object rect{fill:var(--raised,var(--surface));stroke:var(--muted);stroke-width:1.5}
+.room-seat>rect,.room-object>rect{fill:var(--raised,var(--surface));stroke:var(--muted);stroke-width:1.5}
 .room-seat text,.room-object text{fill:var(--ink);font-size:12px;pointer-events:none}
 .room-seat,.room-object{cursor:pointer;outline:none}
-.room-seat:focus-visible rect,.room-object:focus-visible rect,.room-selected rect{stroke:var(--accent);stroke-width:3}
+.room-seat:focus-visible>rect,.room-object:focus-visible>rect,.room-seat.room-selected>rect,.room-object.room-selected>rect,.room-desk.room-selected .room-seat>rect{stroke:var(--accent);stroke-width:3}
 .room-roster{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto}
 .room-roster .btn{text-align:left;justify-content:flex-start;max-width:100%;white-space:normal}
 .room-avatar-editor{margin:12px 0}.room-avatar-preview{display:flex;justify-content:center;padding:8px}
@@ -4941,3 +4941,7 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .student-rubric-criteria small{display:block;color:var(--muted)}.student-rubric-criteria p{margin:4px 0 0;overflow-wrap:anywhere}
 .student-rubric-score{white-space:nowrap;flex-shrink:0}
 @media(max-width:850px){.room-workspace{grid-template-columns:1fr}.room-roster{max-height:180px}.room-avatar-editor form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+
+.room-plan[data-room-edit=true] .room-seat,.room-plan[data-room-edit=true] .room-object{touch-action:none}
+.room-avatar-bulk{margin:12px 0}.room-avatar-bulk label{display:flex;align-items:center;gap:6px;margin:6px 0}.room-avatar-bulk .btn{margin:2px 3px 2px 0}
+.student-element:has(.student-rubric-disclosure[open]){align-items:start}
