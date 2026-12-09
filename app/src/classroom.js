@@ -117,10 +117,25 @@ export function randomizeSeats(doc,gid,random=Math.random){
  let n=0;
  for(const i of l.items)i.occupants.forEach((s,k)=>{if(!i.locks[k])i.occupants[k]=pool[n++]??null;});
 }
+export function avatarForStudent(doc,g,s){
+ const linked=s?.personId?doc.students.find(other=>other.personId===s.personId&&other.classroomAvatar):null;
+ return s?.classroomAvatar??linked?.classroomAvatar??defaultAvatar(g.subject);
+}
+export function setGroupAvatarSkin(doc,gid,skin){
+ check(owns(SKINS,skin),'Estilo desconocido.');
+ const group=groupFor(doc,gid);
+ for(const s of doc.students.filter(s=>s.groupId===gid))setClassroomAvatar(doc,gid,s.id,{...avatarForStudent(doc,group,s),skin});
+}
+export function randomizeGroupAvatars(doc,gid,random=Math.random){
+ const skins=Object.keys(SKINS).filter(s=>s!=='neutro');
+ const group=groupFor(doc,gid);
+ for(const s of doc.students.filter(s=>s.groupId===gid))setClassroomAvatar(doc,gid,s.id,{...avatarForStudent(doc,group,s),skin:skins[Math.floor(random()*skins.length)],accessory:'propio'});
+}
 export function setClassroomAvatar(doc,gid,studentId,avatar){
  assertAvatar(avatar);
  const s=doc.students.find(s=>s.id===studentId&&s.groupId===gid);
- check(s,'Alumno inexistente.');s.classroomAvatar={...avatar};
+ check(s,'Alumno inexistente.');
+ for(const other of doc.students)if(other.id===s.id||(s.personId&&other.personId===s.personId))other.classroomAvatar={...avatar};
 }
 const COLORS={romano:'#69854f',griego:'#577fa6',egipcio:'#c99b45',espartano:'#ad4e3e',medieval:'#81668f',vikingo:'#796958',renacentista:'#824b55',futurista:'#6c94b2',contemporaneo:'#6c7781',neutro:'#8e969c'};
 export function avatarSvg(avatar){
@@ -141,7 +156,7 @@ function uiState(state){
  if(!state.classroomUI||state.classroomUI.book!==state.doc.id||state.classroomUI.group!==state.groupId)state.classroomUI={book:state.doc.id,group:state.groupId,mode:'view',student:null,item:null,seat:null,display:'avatars'};
  return state.classroomUI;
 }
-function planMarkup(g,l,students,u){
+function planMarkup(doc,g,l,students,u){
  const byId=new Map(students.map(s=>[s.id,s]));
  const items=l.items.map(i=>{
   const [label,w,h,n]=FURNITURE[i.type],transform='translate('+i.x+' '+i.y+') '+({0:'',90:'translate('+h+' 0) rotate(90)',180:'translate('+w+' '+h+') rotate(180)',270:'translate(0 '+w+') rotate(270)'}[i.rotation]);
@@ -151,25 +166,25 @@ function planMarkup(g,l,students,u){
   const seats=i.occupants.map((sid,k)=>{
    const s=byId.get(sid),x=k% (i.type==='grupo'?2:n)*112,y=i.type==='grupo'?Math.floor(k/2)*100:0;
    const name=s?.name??'Libre',short=name.length>17?name.slice(0,16)+'…':name;
-   const a=s?.classroomAvatar??defaultAvatar(g.subject);
+   const a=avatarForStudent(doc,g,s);
    const inner=u.display==='names'||!s?'': '<g transform="translate(30 3) scale(.72)">'+avatarSvg(u.display==='neutral'?defaultAvatar(''):a)+'</g>';
    return '<g transform="translate('+x+' '+y+')" data-room-item="'+esc(i.id)+'" data-room-seat="'+k+'" tabindex="0" role="button" aria-label="'+esc(name+(i.locks[k]?' · bloqueado':''))+'" class="room-seat'+(u.item===i.id&&u.seat===k?' room-selected':'')+'"><title>'+esc(name)+'</title><rect x="2" y="2" width="108" height="96" rx="8"/>'+inner+'<text x="56" y="'+(inner?76:50)+'" text-anchor="middle">'+esc(short)+'</text>'+(i.locks[k]?'<text x="56" y="90" text-anchor="middle">🔒</text>':'')+'</g>';
   }).join('');
   return '<g transform="'+transform+'" data-room-item="'+esc(i.id)+'" class="room-desk'+selected+'">'+seats+'</g>';
  }).join('');
- return '<div class="room-scroll"><svg data-room-plan class="room-plan" viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg" aria-label="Plano del aula"><defs><pattern id="room-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="room-grid-line" fill="none"/></pattern></defs><rect width="960" height="720" class="room-floor"/><rect width="960" height="720" fill="url(#room-grid)"/>'+items+'</svg></div>';
+ return '<div class="room-scroll"><svg data-room-plan class="room-plan" data-room-edit="'+(u.mode==='edit')+'" viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg" aria-label="Plano del aula"><defs><pattern id="room-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="room-grid-line" fill="none"/></pattern></defs><rect width="960" height="720" class="room-floor"/><rect width="960" height="720" fill="url(#room-grid)"/>'+items+'</svg></div>';
 }
 export function renderClassroom(doc,state){
  const g=groupFor(doc,state.groupId),u=uiState(state),l=layoutFor(g),students=doc.students.filter(s=>s.groupId===g.id);
  if(!l)return '<section class="panel panel-pad"><h2>Plano del aula</h2><p class="hint">Crea la primera distribución de este grupo.</p>'+button('new','Crear distribución')+'</section>';
  const seated=new Set(l.items.flatMap(i=>i.occupants).filter(Boolean));
  const student=students.find(s=>s.id===u.student),item=l.items.find(i=>i.id===u.item);
- const a=student?.classroomAvatar??defaultAvatar(g.subject);
+ const a=avatarForStudent(doc,g,student);
  const controls='<div class="room-toolbar"><label>Distribución <select data-room-layout>'+options(g.classroom.layouts.map(l=>[l.id,l.name]),l.id)+'</select></label>'+button('new','Nueva')+button('copy','Duplicar')+'<label>Mostrar <select data-room-display>'+options([['avatars','Avatares'],['neutral','Neutros'],['names','Solo nombres']],u.display)+'</select></label></div>';
  const modes='<div class="room-toolbar" role="group" aria-label="Modo del aula">'+[['view','Vista de aula'],['seats','Editar asientos'],['edit','Editar aula']].map(([k,v])=>button('mode',v,'data-room-mode="'+k+'" aria-pressed="'+(u.mode===k)+'"')).join('')+'</div>';
  const tools=u.mode==='edit'?'<div class="room-toolbar"><label>Mobiliario <select data-room-furniture>'+options(Object.entries(FURNITURE).map(([k,v])=>[k,v[0]]),'pareja')+'</select></label>'+button('add','Añadir')+button('rotate','Girar',item?'':'disabled')+button('remove','Eliminar',item?'':'disabled')+'<small>Selecciona un objeto y toca un punto libre para moverlo; también puedes arrastrarlo.</small></div>':u.mode==='seats'?'<div class="room-toolbar">'+button('random','Distribuir al azar')+button('clear','Liberar asiento',item&&u.seat!==null?'':'disabled')+button('lock','Bloquear / desbloquear',item&&u.seat!==null?'':'disabled')+'<small>Selecciona un alumno y toca su asiento.</small></div>':'';
- const directory='<aside class="room-students"><h3>Alumnos · '+seated.size+'/'+students.length+'</h3><div class="room-roster">'+students.map(s=>'<button type="button" class="btn small" data-room-student="'+esc(s.id)+'" aria-pressed="'+(s.id===u.student)+'" draggable="'+(u.mode==='seats')+'">'+esc(s.name)+(seated.has(s.id)?' ✓':'')+'</button>').join('')+'</div>'+(!student?'': '<details class="room-avatar-editor"><summary>Personalizar avatar</summary><div class="room-avatar-preview">'+avatarSvg(a)+'</div><form data-room-avatar><label>Estilo <select name="skin">'+options(Object.entries(SKINS),a.skin)+'</select></label><label>Vestimenta <select name="clothing">'+options(CLOTHES.map(v=>[v,v]),a.clothing)+'</select></label><label>Peinado <select name="hair">'+options(HAIR.map(v=>[v,v]),a.hair)+'</select></label><label>Complemento <select name="accessory">'+options(ACCESSORIES.map(v=>[v,v]),a.accessory)+'</select></label><label>Tono de piel <select name="tone">'+options(TONES.map((v,i)=>[v,'Tono '+(i+1)]),a.tone)+'</select></label><label>Color de pelo <select name="hairColor">'+options(HAIR_COLORS.map((v,i)=>[v,['Negro','Castaño','Rubio','Pelirrojo','Gris'][i]]),a.hairColor)+'</select></label><label>Fondo <select name="background">'+options(BACKGROUNDS.map((v,i)=>[v,['Gris','Verde','Azul','Arena','Violeta','Rosa'][i]]),a.background)+'</select></label><button type="submit" class="btn primary small">Guardar avatar</button></form></details>'+button('profile','Abrir ficha'))+'</aside>';
- return '<section class="panel panel-pad classroom"><h2>Plano del aula</h2>'+controls+modes+tools+'<div class="room-workspace">'+planMarkup(g,l,students,u)+directory+'</div></section>';
+ const directory='<aside class="room-students"><h3>Alumnos · '+seated.size+'/'+students.length+'</h3><div class="room-roster">'+students.map(s=>'<button type="button" class="btn small" data-room-student="'+esc(s.id)+'" aria-pressed="'+(s.id===u.student)+'" draggable="'+(u.mode==='seats')+'">'+esc(s.name)+(seated.has(s.id)?' ✓':'')+'</button>').join('')+'</div><details class="room-avatar-bulk"><summary>Estilo del grupo</summary><label>Estilo <select data-room-bulk-skin>'+options(Object.entries(SKINS),defaultAvatar(g.subject).skin)+'</select></label>'+button('bulk-skin','Aplicar estilo')+button('random-skins','Estilos al azar')+'</details>'+(!student?'': '<details class="room-avatar-editor"><summary>Personalizar avatar</summary><div class="room-avatar-preview">'+avatarSvg(a)+'</div><form data-room-avatar><label>Estilo <select name="skin">'+options(Object.entries(SKINS),a.skin)+'</select></label><label>Vestimenta <select name="clothing">'+options(CLOTHES.map(v=>[v,v]),a.clothing)+'</select></label><label>Peinado <select name="hair">'+options(HAIR.map(v=>[v,v]),a.hair)+'</select></label><label>Complemento <select name="accessory">'+options(ACCESSORIES.map(v=>[v,v]),a.accessory)+'</select></label><label>Tono de piel <select name="tone">'+options(TONES.map((v,i)=>[v,'Tono '+(i+1)]),a.tone)+'</select></label><label>Color de pelo <select name="hairColor">'+options(HAIR_COLORS.map((v,i)=>[v,['Negro','Castaño','Rubio','Pelirrojo','Gris'][i]]),a.hairColor)+'</select></label><label>Fondo <select name="background">'+options(BACKGROUNDS.map((v,i)=>[v,['Gris','Verde','Azul','Arena','Violeta','Rosa'][i]]),a.background)+'</select></label><button type="submit" class="btn primary small">Guardar avatar</button></form></details>'+button('profile','Abrir ficha'))+'</aside>';
+ return '<section class="panel panel-pad classroom"><h2>Plano del aula</h2>'+controls+modes+tools+'<div class="room-workspace">'+planMarkup(doc,g,l,students,u)+directory+'</div></section>';
 }
 export function bindClassroom({root,state,commit,render,fail,openStudent}){
  const scope=root.querySelector('.classroom')??root.querySelector('#tab-content'),u=uiState(state),gid=state.groupId;
@@ -197,12 +212,14 @@ export function bindClassroom({root,state,commit,render,fail,openStudent}){
   if(b){const a=b.dataset.roomAction;
    if(a==='mode'){u.mode=b.dataset.roomMode;u.item=null;u.seat=null;u.student=null;render();}
    else if(a==='new'||a==='copy'){const name=window.prompt('Nombre de la distribución',a==='copy'?'Copia':'Habitual');if(name?.trim()){u.item=null;u.seat=null;mutate(d=>createClassroomLayout(d,gid,name,a==='copy'),'Crear distribución de aula');}}
-   else if(a==='add')mutate(d=>addFurniture(d,gid,scope.querySelector('[data-room-furniture]').value),'Añadir mobiliario');
+   else if(a==='add'){const type=scope.querySelector('[data-room-furniture]').value;mutate(d=>addFurniture(d,gid,type),'Añadir mobiliario');}
    else if(a==='rotate'&&u.item){const i=read().items.find(i=>i.id===u.item);if(i)mutate(d=>moveFurniture(d,gid,i.id,i.x,i.y,true),'Girar mobiliario');}
    else if(a==='remove'&&u.item){const id=u.item;if(window.confirm('¿Eliminar este elemento? Sus alumnos quedarán sin asiento.')){u.item=null;u.seat=null;mutate(d=>removeFurniture(d,gid,id),'Eliminar mobiliario');}}
    else if(a==='random'&&window.confirm('¿Redistribuir los asientos no bloqueados?'))mutate(d=>randomizeSeats(d,gid),'Distribuir alumnos');
-   else if(a==='clear'&&u.item&&u.seat!==null)mutate(d=>assignSeat(d,gid,u.item,u.seat,null),'Liberar asiento');
-   else if(a==='lock'&&u.item&&u.seat!==null)mutate(d=>toggleSeatLock(d,gid,u.item,u.seat),'Bloquear asiento');
+   else if(a==='clear'&&u.item&&u.seat!==null){const id=u.item,k=u.seat;mutate(d=>assignSeat(d,gid,id,k,null),'Liberar asiento');}
+   else if(a==='lock'&&u.item&&u.seat!==null){const id=u.item,k=u.seat;mutate(d=>toggleSeatLock(d,gid,id,k),'Bloquear asiento');}
+   else if(a==='bulk-skin'&&window.confirm('¿Aplicar este estilo a todos los alumnos del grupo?')){const skin=scope.querySelector('[data-room-bulk-skin]').value;mutate(d=>setGroupAvatarSkin(d,gid,skin),'Estilo de avatares del grupo');}
+   else if(a==='random-skins'&&window.confirm('¿Cambiar al azar los estilos de los avatares del grupo?'))mutate(d=>randomizeGroupAvatars(d,gid),'Estilos aleatorios');
    else if(a==='profile'&&u.student)openStudent(u.student);
    return;
   }
@@ -216,7 +233,7 @@ export function bindClassroom({root,state,commit,render,fail,openStudent}){
  scope.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-room-item]')){e.preventDefault();activate(e.target,e);}});
  let drag=null,dragged=false;
  const svg=scope.querySelector('[data-room-plan]');
- svg?.addEventListener('pointerdown',e=>{if(u.mode!=='edit'||e.button!==0)return;const el=e.target.closest('[data-room-item]');if(!el)return;const i=read().items.find(i=>i.id===el.dataset.roomItem);if(!i)return;const p=point(svg,e);drag={id:i.id,startX:p.x,startY:p.y,x:i.x,y:i.y,pointer:e.pointerId};dragged=false;});
+ svg?.addEventListener('pointerdown',e=>{if(u.mode!=='edit'||e.button!==0)return;const el=e.target.closest('[data-room-item]');if(!el)return;const i=read().items.find(i=>i.id===el.dataset.roomItem);if(!i)return;const p=point(svg,e);drag={id:i.id,startX:p.x,startY:p.y,x:i.x,y:i.y,pointer:e.pointerId};dragged=false;el.setPointerCapture?.(e.pointerId);});
  svg?.addEventListener('pointerup',e=>{if(!drag||drag.pointer!==e.pointerId)return;const d=drag,p=point(svg,e);drag=null;if(Math.hypot(p.x-d.startX,p.y-d.startY)<12)return;dragged=true;u.item=d.id;u.seat=null;mutate(doc=>moveFurniture(doc,gid,d.id,d.x+p.x-d.startX,d.y+p.y-d.startY),'Mover mobiliario');});
  svg?.addEventListener('pointercancel',()=>{drag=null;dragged=false;});
  scope.addEventListener('dragstart',e=>{const s=e.target.closest('[data-room-student]');if(u.mode==='seats'&&s)e.dataTransfer.setData('text/plain',s.dataset.roomStudent);});
