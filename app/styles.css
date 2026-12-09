@@ -4917,3 +4917,27 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .student-final-period-row>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .student-final-period-row small{color:var(--muted);font-size:12px}
 .student-final-period-row>.grade-chip{flex-shrink:0}
+
+/* Plano de aula y rúbricas de consulta. Sin estilos en línea (CSP). */
+.room-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.room-toolbar label,.room-avatar-editor label{display:flex;gap:5px;align-items:center;font-size:12px}
+.room-toolbar .btn[aria-pressed=true],.room-roster .btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.room-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,230px);gap:14px;align-items:start}
+.room-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.room-plan{width:100%;min-width:560px;height:auto;display:block;touch-action:pan-x pan-y;color:var(--ink)}
+.room-floor{fill:var(--surface)}.room-grid-line{stroke:var(--line);stroke-width:1}
+.room-seat rect,.room-object rect{fill:var(--raised,var(--surface));stroke:var(--muted);stroke-width:1.5}
+.room-seat text,.room-object text{fill:var(--ink);font-size:12px;pointer-events:none}
+.room-seat,.room-object{cursor:pointer;outline:none}
+.room-seat:focus-visible rect,.room-object:focus-visible rect,.room-selected rect{stroke:var(--accent);stroke-width:3}
+.room-roster{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto}
+.room-roster .btn{text-align:left;justify-content:flex-start;max-width:100%;white-space:normal}
+.room-avatar-editor{margin:12px 0}.room-avatar-preview{display:flex;justify-content:center;padding:8px}
+.room-avatar-editor form{display:grid;gap:7px}.room-avatar-editor label{justify-content:space-between}.room-avatar-editor select{max-width:135px}
+.student-rubric-disclosure{margin-top:7px;color:var(--ink);font-size:13px}
+.student-rubric-disclosure summary{cursor:pointer;font-weight:650;color:var(--accent-text,var(--ink));padding:5px 0}
+.student-rubric-criteria{list-style:none;padding:0;margin:6px 0;border-top:1px solid var(--line)}
+.student-rubric-criteria li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);white-space:normal}
+.student-rubric-criteria small{display:block;color:var(--muted)}.student-rubric-criteria p{margin:4px 0 0;overflow-wrap:anywhere}
+.student-rubric-score{white-space:nowrap;flex-shrink:0}
+@media(max-width:850px){.room-workspace{grid-template-columns:1fr}.room-roster{max-height:180px}.room-avatar-editor form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
