@@ -350,7 +350,7 @@ export function mountAppNotasGlass(doc=document){
     if(modal?.open&&!modalWasOpen)animate(modal,'popover');
     modalWasOpen=!!modal?.open;
     suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector('.header-tools[open],dialog[open]');
-    if(suspended){removeSurfaces();root.dataset.appnotasOptics='fallback';return;}
+    if(suspended){removeSurfaces();root.dataset.appnotasOptics=motion.matches?'fallback':'suspended';return;}
     const candidates=safeSurfaces(shell),next=new Set(candidates.map(x=>x.host));
     if(lastTheme!==theme()){removeSurfaces();lastTheme=theme();}
     for(const [host,item] of [...records])if(!next.has(host)||candidates.find(x=>x.host===host)?.kind!==host.dataset.appnotasGlassOptic)release(host);

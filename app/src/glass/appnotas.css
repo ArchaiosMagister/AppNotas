@@ -98,7 +98,7 @@
    border-color:var(--an-glass-rim);border-radius:12px;
    box-shadow:inset 0 1px 2px var(--an-glass-depth),0 1px 0 var(--an-glass-highlight);
  }
- html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input,textarea,select):focus-visible{
+ html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input,textarea,select):not(.note-input,.rubric-rating-input,.grade-table *,.comp-table *,.rubric-rating-row *):focus-visible{
    outline:2px solid var(--accent,#526f97);outline-offset:2px;
  }
  html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--accent,#526f97)}
