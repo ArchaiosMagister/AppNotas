@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -30,4 +30,44 @@ test('recursos ópticos locales exactos y precacheados; CSP sin relajación',asy
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'/);
   assert.doesNotMatch(html,/unsafe-inline|unsafe-eval/);
+});
+
+import {stepSpring,SPRINGS} from '../src/glass/engine.js';
+test('la textura privada solo pinta geometría y colores, nunca lee la raíz del DOM',()=>{
+  const forbidden=new Proxy({}, {get(){throw Error('No se puede leer DOM privado')}});
+  const operations=[];
+  const ctx={createLinearGradient(...args){operations.push(args);return {addColorStop(...stop){operations.push(stop)}}},save(){},restore(){},fillRect(...args){operations.push(args)}};
+  const paint=privateSnapshot(()=> 'light'),box={left:10,top:15,width:120,height:40};
+  paint.drawDom(ctx,forbidden,{origin:box});paint.drawAround(ctx,forbidden,box,12);
+  assert.ok(operations.some(x=>x.join(',')==='0,0,120,40'));
+  assert.ok(operations.some(x=>x.join(',')==='-12,-12,144,64'));
+  assert.equal(operations.length,12);
+  assert.deepEqual([MAX_OPTICS,MAX_MOTIONS,MAX_LENSES],[6,8,4]);
+});
+test('animaciones acotadas con los resortes fijados y contorno en coordenadas locales',()=>{
+  for(const kind of ['card','static','popover','toast']){
+    const frames=springFrames(stepSpring,SPRINGS.press,kind);
+    assert.ok(frames.every(frame=>frame.opacity>=.86&&frame.opacity<=1&&!JSON.stringify(frame).includes('NaN')));
+    assert.equal(frames.at(-1).opacity,1);
+    assert.equal(kind==='static'?frames[0].transform:frames.at(-1).transform,kind==='static'?undefined:'none');
+  }
+  assert.match(slideCurve(stepSpring,SPRINGS.slide),/^linear\(0\.00000,/);
+  assert.deepEqual(selectionBox({left:20,top:30},{left:60,top:50,width:90,height:44},{clientLeft:1,scrollLeft:2}),{x:41,y:20,w:90,h:44});
+  assert.equal(selectionBox({left:20,top:30},{left:60,top:50,width:0,height:44}),null);
+});
+test('la nueva capa no reintroduce captura del DOM, red ni blur de contenido privado',async()=>{
+  const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+  assert.match(adapter,/mountGlassSurface\(host,kind,gpu,api,snapshot,/);
+  assert.doesNotMatch(adapter,/import .*dom-snapshot|fetch\(|localStorage\.setItem\((?!STYLE_KEY)|\.innerHTML\s*=/);
+  assert.doesNotMatch(css,/backdrop-filter\s*:\s*(?!none)[a-z]/);
+});
+
+test('los efectos no alteran las acciones sensibles y el interruptor conserva un solo pomo',async()=>{
+  const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+  assert.match(adapter,/shell\.querySelector\('#extracurricular-add'\)/);
+  assert.match(adapter,/action:kind==='action'/);
+  assert.match(adapter,/MAX_FINISHES=24/);
+  assert.doesNotMatch(css,/revert-layer/);
+  assert.match(css,/planner-summer-switch input\[role="switch"\]::before/);
+  assert.doesNotMatch(adapter,/startViewTransition|sweepPage|preventDefault\(|stopImmediatePropagation\(/);
 });

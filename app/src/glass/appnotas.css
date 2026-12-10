@@ -1,28 +1,169 @@
-@import './styles.css';
-/* Only the two selected navigation buttons can be glass hosts. No backdrop
-   sampling of marks or names, even in the CSS fallback. */
+/* AppNotas visual layer: real local shader on bounded command surfaces;
+   opaque material elsewhere. No new backdrop-filter or private DOM capture.
+   Existing form semantics, grade fills, layout, projection and print win. */
 .appnotas-style-picker{margin-top:6px}
-html[data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-glass-active]{
-  --glass-radius:12px;
-  --glass-selected:var(--accent-soft,#dbe7f8);
-  --glass-face:var(--accent-soft,#dbe7f8);
-  --glass-rim:var(--accent,#526f97);
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-  border-radius:12px;
-  color:var(--ink);
-  outline:1px solid var(--accent);
-  outline-offset:-2px;
+@media screen{
+ html[data-appnotas-style="glass"]{
+   --an-glass-rim:color-mix(in srgb,var(--accent,#526f97) 28%,var(--line,#d6e0ef));
+   --an-glass-highlight:rgb(255 255 255 / .65);
+   --an-glass-depth:rgb(28 43 66 / .12);
+   --an-glass-sheen:rgb(255 255 255 / .17);
+   --an-glass-shadow:0 6px 22px var(--an-glass-depth),0 1px 4px var(--an-glass-depth);
+ }
+ html[data-appnotas-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
+   --an-glass-rim:color-mix(in srgb,var(--accent,#526f97) 32%,var(--line,#394357));
+   --an-glass-highlight:rgb(255 255 255 / .17);
+   --an-glass-depth:rgb(0 0 0 / .28);
+   --an-glass-sheen:rgb(255 255 255 / .08);
+ }
+ /* Panel/card and navigation materials. Grade table cells and their
+    semantic colors remain untouched; no transparency over student data. */
+ html[data-appnotas-style="glass"] .shell :is(.topbar,.tabs,.toolbar,.panel,.curr-card,.curr-filters,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.room-toolbar,.room-allocation-preview,.header-tools-panel,.group-actions-panel,.planner-create-menu),
+ html[data-appnotas-style="glass"] #modal[open]{
+   border-color:var(--an-glass-rim);
+   /* Historical course skins have more specific shadow declarations. The
+      explicit glass style wins only for these outer decorative surfaces. */
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),inset 0 -1px 0 var(--an-glass-sheen),var(--an-glass-shadow)!important;
+ }
+ html[data-appnotas-style="glass"] .shell :is(.panel-pad,.curr-card,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.header-tools-panel,.group-actions-panel){
+   border-radius:18px;
+ }
+ html[data-appnotas-style="glass"] .shell :is(.panel-header,.planner-controls,.planner-intro,.header-tools-panel,.group-actions-panel,.planner-create-menu),
+ html[data-appnotas-style="glass"] #modal[open]{
+   background-color:var(--surface,#fff);
+   background-image:linear-gradient(155deg,var(--an-glass-sheen),transparent 40%,color-mix(in srgb,var(--accent,#526f97) 5%,transparent))!important;
+ }
+ /* Native button/action, menu, segmented selection, badge and disclosure.
+    Never change grade controls, destructive/security actions or hit areas. */
+ html[data-appnotas-style="glass"] .shell :is(.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planner-view-btn,.eval-workspace-tab,.course-choice,.group-choice,details>summary):not(.warn,.danger,#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],.grade-table *,.comp-table *,.room-scroll *,.room-roster *,.rubric-rating-row *),
+ html[data-appnotas-style="glass"] #modal[open] :is(.btn,details>summary):not(.warn,.danger,#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],.grade-table *,.comp-table *,.room-scroll *,.room-roster *,.rubric-rating-row *){
+   border-radius:14px;
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 2px 8px var(--an-glass-depth);
+ }
+ html[data-appnotas-style="glass"] .shell :is(.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planner-view-btn,.eval-workspace-tab,.group-choice):not(.primary,.course-choice):not(.warn,.danger,#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],.grade-table *,.comp-table *,.room-scroll *,.room-roster *,.rubric-rating-row *){
+   border-radius:999px;
+ }
+ html[data-appnotas-style="glass"] .shell [data-appnotas-finish]:not([data-appnotas-action],[data-schola-optics-ready]){
+   background-image:linear-gradient(155deg,var(--an-glass-sheen),transparent 40%,color-mix(in srgb,var(--accent,#526f97) 4%,transparent) 85%,var(--an-glass-sheen));
+ }
+ /* An optional real action droplet on the existing open-form button.
+    The opaque accent backing ensures its native ink remains legible. */
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]{
+   position:relative;isolation:isolate;border-radius:999px;
+   padding-inline-end:calc(var(--appnotas-action-gap) + 12px);
+   background:transparent!important;border-color:transparent!important;
+   box-shadow:none!important;
+ }
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::before,
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::after{
+   content:"";position:absolute;z-index:-2;pointer-events:none;top:0;bottom:0;
+   background:var(--accent);border-radius:999px;
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 2px 8px var(--an-glass-depth);
+ }
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::before{
+   left:0;right:var(--appnotas-action-gap);
+ }
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::after{
+   right:0;aspect-ratio:1;
+ }
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action][data-update-state="busy"]::before{right:0}
+ html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action][data-update-state="busy"]::after{opacity:0}
+ html[data-appnotas-style="glass"] .shell :is(.security-pill,#save-status,.demo-tag,.session-progress-badge,.planner-weekly-counter){
+   border-radius:999px;
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 2px 6px var(--an-glass-depth);
+ }
+ html[data-appnotas-style="glass"] .shell :is(.history-actions,.planner-view-tabs,.eval-workspace-tabs,.academic-quick-nav,.planner-date-controls,.nav-primary,.nav-academic-links,.planner-export-actions){
+   --an-glass-group-rim:var(--an-glass-rim);
+ }
+ html[data-appnotas-style="glass"] .shell [data-appnotas-lens-static]{position:relative}
+ html[data-appnotas-style="glass"] .shell [data-appnotas-lens]::after{
+   content:"";position:absolute;inset:auto;left:0;top:0;z-index:2;
+   pointer-events:none;box-sizing:border-box;
+   width:var(--appnotas-lens-w);height:var(--appnotas-lens-h);
+   border-radius:999px;border:1px solid var(--an-glass-highlight);
+   box-shadow:0 0 0 1px var(--an-glass-rim),inset 0 1px 0 var(--an-glass-highlight),0 3px 8px var(--an-glass-depth);
+   transform:translate3d(var(--appnotas-lens-x),var(--appnotas-lens-y),0);
+   transform-origin:top left;
+ }
+ /* Original engine's canvases are behind labels and never receive events.
+    Keep the native background even after WebGL draws, for legibility. */
+ html[data-appnotas-style="glass"] [data-appnotas-glass-optic][data-schola-optics-host]{isolation:isolate}
+ html[data-appnotas-style="glass"] [data-appnotas-glass-optic][data-schola-position-static]{position:relative}
+ html[data-appnotas-style="glass"] [data-appnotas-glass-optic]>[data-schola-optics-canvas]{
+   position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
+   max-width:calc(100% + 28px);max-height:calc(100% + 48px);
+ }
+ /* Inputs, search, selects and date pickers retain the browser's real
+    editor/popover, including native keyboard, constraints and VoiceOver. */
+ html[data-appnotas-style="glass"] .shell :is(select,input[type="search"],input[type="date"],input[type="time"],.text-field,textarea):not(.note-input,.rubric-rating-input,.grade-colored),
+ html[data-appnotas-style="glass"] #modal[open] :is(select,input[type="search"],input[type="date"],input[type="time"],.text-field,textarea):not(.note-input,.rubric-rating-input,.grade-colored){
+   border-color:var(--an-glass-rim);border-radius:12px;
+   box-shadow:inset 0 1px 2px var(--an-glass-depth),0 1px 0 var(--an-glass-highlight);
+ }
+ html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input,textarea,select):not(.note-input,.rubric-rating-input,.grade-table *,.comp-table *,.rubric-rating-row *):focus-visible{
+   outline:2px solid var(--accent,#526f97);outline-offset:2px;
+ }
+ html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--accent,#526f97)}
+ /* Switch only where the app already declares an actual switch.
+    Its value, label, focus and change event are still native. */
+ html[data-appnotas-style="glass"] .shell .planner-summer-switch input[type="checkbox"][role="switch"]{
+   /* Extend the existing single ::before knob; no duplicate switch thumb. */
+   box-shadow:inset 0 2px 5px var(--an-glass-depth),0 1px 0 var(--an-glass-highlight);
+ }
+ html[data-appnotas-style="glass"] .shell .planner-summer-switch input[type="checkbox"][role="switch"]::before{
+   background:radial-gradient(circle at 30% 24%,white 0%,#f3f8fe 38%,#cad9ec 84%,#b5cbe4 100%);
+   box-shadow:inset 0 1px 1px white,0 1px 4px #0005;
+ }
+ html[data-appnotas-style="glass"] .shell input[type="checkbox"][role="switch"]:disabled{opacity:.55;cursor:not-allowed}
+ html[data-appnotas-style="glass"] #modal[open]{border:1px solid var(--an-glass-rim);border-radius:22px}
+ /* Keep the pre-existing modal scrim opaque: no added backdrop sampling. */
+ html[data-appnotas-style="glass"] #modal::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(12 23 33 / .70)}
+ html[data-appnotas-style="glass"] #toast:not(.hidden){
+   border:1px solid var(--an-glass-rim);border-radius:18px;
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 9px 28px var(--an-glass-depth);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-appnotas-style="glass"] .shell :is(.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planner-view-btn,.eval-workspace-tab,.course-choice,.group-choice,details>summary):not(.warn,.danger,#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],[data-schola-optics-host],.grade-table *,.comp-table *,.room-scroll *,.room-roster *,.rubric-rating-row *),
+   html[data-appnotas-style="glass"] #modal[open] :is(.btn,details>summary):not(.warn,.danger,.rubric-rating-row *){
+     transition:scale .22s cubic-bezier(.2,.8,.2,1.3),box-shadow .24s cubic-bezier(.2,.8,.2,1);
+   }
+   html[data-appnotas-style="glass"] .shell :is(.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planner-view-btn,.eval-workspace-tab,.course-choice,.group-choice,details>summary):not(.warn,.danger,:disabled,#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],[data-schola-optics-host],.grade-table *,.comp-table *,.room-scroll *,.room-roster *,.rubric-rating-row *):active,
+   html[data-appnotas-style="glass"] #modal[open] :is(.btn,details>summary):not(.warn,.danger,:disabled,.rubric-rating-row *):active{scale:.98}
+   html[data-appnotas-style="glass"] .shell [data-appnotas-gleam]:not([data-schola-optics-ready],[data-appnotas-action]){
+     background-image:radial-gradient(ellipse at var(--appnotas-gleam-x,50%) var(--appnotas-gleam-y,25%),var(--an-glass-sheen),transparent 75%);
+     box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 5px 16px var(--an-glass-depth);
+   }
+   html[data-appnotas-style="glass"] .shell [data-appnotas-lens-moving]::after{
+     animation:appnotas-liquid-slide 450ms var(--appnotas-lens-curve,cubic-bezier(.2,.8,.2,1)) both;
+   }
+   @keyframes appnotas-liquid-slide{
+     from{transform:translate3d(calc(var(--appnotas-lens-x) + var(--appnotas-lens-dx)),calc(var(--appnotas-lens-y) + var(--appnotas-lens-dy)),0) scale(var(--appnotas-lens-sx),var(--appnotas-lens-sy))}
+     to{transform:translate3d(var(--appnotas-lens-x),var(--appnotas-lens-y),0) scale(1)}
+   }
+   html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]::before{
+     transition:transform .34s cubic-bezier(.2,.8,.2,1.18),scale .18s ease,box-shadow .22s ease;
+   }
+   html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]:active::before{scale:1.16;box-shadow:inset 0 1px 1px white,0 0 8px #fff8}
+   html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::before{
+     transition:right .32s cubic-bezier(.2,.8,.2,1.1);
+   }
+   html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::after{
+     transition:opacity .22s ease;
+   }
+   html[data-appnotas-style="glass"] .brand-copy[data-appnotas-local-sweep]{position:relative;overflow:hidden}
+   html[data-appnotas-style="glass"] .brand-copy[data-appnotas-local-sweep]::after{
+     content:"";position:absolute;inset:0;pointer-events:none;
+     background:linear-gradient(105deg,transparent 28%,var(--an-glass-sheen) 48%,transparent 69%);
+     background-size:270% 100%;animation:appnotas-local-sweep 720ms ease-out both;
+   }
+   @keyframes appnotas-local-sweep{from{background-position:100% 0}to{background-position:0 0}}
+ }
+ @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-schola-optics-canvas]{display:none!important}
+   [data-appnotas-lens-moving]::after,[data-appnotas-local-sweep]::after{animation:none!important}
+ }
+ @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-appnotas-lens]::after{display:none!important}
+ }
 }
-html[data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-optics-ready="surface"]{
-  background:transparent!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-}
-html[data-theme="oled"][data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-glass-active]{
-  --glass-face:#141414;--glass-selected:#262626;color:#fff;
-}
-html[data-appnotas-style="glass"] .shell [data-schola-glass-active]:focus-visible{
-  outline:2px solid currentColor;outline-offset:1px;
-}
-@media print{[data-schola-optics-canvas]{display:none!important}}
+@media print{[data-schola-optics-canvas],[data-appnotas-lens]::after{display:none!important}}

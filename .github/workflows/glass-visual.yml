@@ -1,0 +1,56 @@
+name: AppNotas · óptica y animaciones
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/src/glass/**'
+      - 'app/index.html'
+      - 'app/sw.js'
+      - 'app/styles.css'
+      - 'app/app.js'
+      - 'scripts/appnotas-glass.browser.mjs'
+      - '.github/workflows/glass-visual.yml'
+permissions:
+  contents: read
+concurrency:
+  group: appnotas-glass-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: appnotas-npm-ubuntu24-node22-playwright-1.56.1
+      - name: Preparar API local de Playwright
+        run: npm install --no-save --package-lock=false --no-audit --no-fund --prefer-offline --fetch-retries=1 --fetch-timeout=20000 playwright@1.56.1
+      - name: Motor óptico, seguridad del fondo, resortes y respaldo
+        run: node --test app/tests/glass-appearance.test.mjs
+      - name: Cuaderno ficticio · Chromium y WebKit
+        timeout-minutes: 5
+        run: node scripts/appnotas-glass.browser.mjs
+      - name: Conservar capturas del cuaderno ficticio
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: appnotas-cristal-capturas
+          path: glass-screenshots/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
@@ -17,9 +17,10 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/';
+await mkdir('glass-screenshots',{recursive:true});
 try{
   for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
-    const browser=await type.launch({headless:true});
+    const browser=await type.launch({headless:true,...(name==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
     try{
       const ctx=await browser.newContext({viewport:{width:834,height:1194},hasTouch:true,deviceScaleFactor:1});
       const page=await ctx.newPage(),errors=[];
@@ -33,33 +34,108 @@ try{
       assert.equal(await root.getAttribute('data-appnotas-style-choice'),'classic');
       await settings.click();
       await page.locator('#appnotas-style').selectOption('glass');
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='glass');
       assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
+      assert.match(await page.locator('.header-tools-panel').evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
       await settings.click();
-      await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
+      await page.waitForFunction(()=>!document.querySelector('.header-tools').open&&document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
       const verify=async()=>{
+        await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
         const result=await page.evaluate(()=>{
           const hosts=[...document.querySelectorAll('[data-schola-glass-active]')];
-          return {count:hosts.length,safe:hosts.every(x=>x.matches('.nav-primary>button.tab[aria-current="page"],.academic-quick-nav>button[data-academic-quick][aria-current="page"]')),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2};
+          return {count:hosts.length,safe:hosts.every(x=>x.hasAttribute('data-appnotas-glass-optic')&&x.matches('button')&&!x.closest('table,.room-roster,.room-scroll,#modal,.header-tools-panel')&&!x.matches('#lock,#dropbox-sync,#undo-change,#redo-change')),lenses:document.querySelectorAll('[data-appnotas-lens]').length,motions:document.querySelectorAll('[data-appnotas-motion]').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2};
         });
-        assert(result.count>=1&&result.count<=2&&result.safe&&!result.overflow,name+' '+JSON.stringify(result));
+        assert(result.count>=1&&result.count<=6&&result.safe&&result.lenses<=4&&result.motions<=8&&!result.overflow,name+' '+JSON.stringify(result));
       };
       await verify();
+      assert.match(await page.locator('.toolbar').first().evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
+      if(name==='chromium'){
+        await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='webgl');
+        await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{if(c.width<2||c.height<2)return false;const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>12)return true;return false;}));
+      }
+      await page.screenshot({path:'glass-screenshots/'+name+'-ipad-cuaderno.png',animations:'disabled'});
       await page.setViewportSize({width:390,height:844});await verify();
       // Real navigation regenerates the shell. Existing click handlers still win.
       await page.locator('.nav-primary [data-tab="planificador"]').click();
       await page.waitForFunction(()=>document.querySelector('.nav-primary [data-tab="planificador"]')?.getAttribute('aria-current')==='page');
       await page.waitForFunction(()=>document.querySelector('.nav-primary [data-tab="planificador"][data-schola-glass-active]'));
       await verify();
-      await page.evaluate(()=>document.querySelector('#modal').showModal());
-      await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas],[data-schola-glass-active]'));
+      await page.setViewportSize({width:834,height:1194});
+      const week=page.locator('[data-plan-mode="week"]'),month=page.locator('[data-plan-mode="month"]');
+      await week.click();
+      await page.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
+      await month.click();
+      await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
+      await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
+      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
+      assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
+      await page.locator('[data-plan-mode="schedule"]').click();
+      const summer=page.locator('#plan-summer-toggle');
+      await summer.waitFor();
+      const oldSummer=await summer.isChecked();
+      await summer.click();
+      assert.equal(await summer.isChecked(),!oldSummer);
+      assert.equal(await summer.getAttribute('role'),'switch');
+      await page.screenshot({path:'glass-screenshots/'+name+'-ipad-interruptor.png',animations:'disabled'});
+      await page.locator('#plan-prev').click();
+      await page.setViewportSize({width:1194,height:834});
+      await page.locator('.nav-primary [data-tab="extraescolares"]').click();
+      const add=page.locator('#extracurricular-add');
+      await add.waitFor();
+      await verify();
+      const canSplit=await add.evaluate(n=>{
+        const r=n.getBoundingClientRect();
+        return r.width>=r.height*2.7&&r.width+(n.hasAttribute('data-appnotas-action')?0:r.height*1.25)<=n.parentElement.clientWidth-4;
+      });
+      if(canSplit){
+        await page.waitForFunction(()=>document.querySelector('#extracurricular-add')?.hasAttribute('data-appnotas-action'));
+        assert.equal(await add.evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
+        assert.equal(await add.evaluate(n=>getComputedStyle(n,'::before').pointerEvents),'none');
+      }
+      await page.screenshot({path:'glass-screenshots/'+name+'-action.png',animations:'disabled'});
+      assert.equal(await add.isEnabled(),true);
+      await add.click();
+      await page.waitForFunction(()=>document.querySelector('#modal').open);
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='suspended'&&!document.querySelector('[data-schola-optics-canvas],[data-schola-glass-active]'));
+      assert.equal(await root.getAttribute('data-appnotas-style'),'glass');
+      assert.match(await page.locator('#modal').evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
       await page.evaluate(()=>document.querySelector('#modal').close());
       await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]'));
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas],[data-appnotas-motion]'));
+      assert.equal(await root.getAttribute('data-appnotas-style'),'glass');
       await settings.click();
+      await page.locator('#appnotas-style').selectOption('auto');
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
+      // Explicit failure of WebGL2; no reliance on a particular GPU driver.
+      const fallback=await browser.newContext({viewport:{width:834,height:1194},deviceScaleFactor:1});
+      await fallback.addInitScript(()=>{
+        const original=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};
+        try{localStorage.setItem('appnotas:appearance:glass-v1','glass');}catch{}
+      });
+      const plain=await fallback.newPage(),fallbackErrors=[];
+      plain.on('pageerror',error=>fallbackErrors.push(error.message));
+      await plain.goto(url);
+      await plain.locator('#password').fill('Prueba ficticia de compatibilidad sin WebGL 2026');
+      await plain.locator('#confirm-password').fill('Prueba ficticia de compatibilidad sin WebGL 2026');
+      await plain.locator('[data-create-mode="demo"]').click();
+      await plain.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&document.querySelector('[data-schola-glass-active]'));
+      assert.equal(await plain.locator('[data-schola-optics-canvas]').count(),0);
+      await plain.locator('.nav-primary [data-tab="planificador"]').click();
+      await plain.locator('[data-plan-mode="week"]').click();
+      await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true'&&document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
+      await plain.locator('[data-plan-mode="month"]').click();
+      await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
+      assert.ok(await plain.locator('[data-appnotas-finish]').count()<=24);
+      await plain.screenshot({path:'glass-screenshots/'+name+'-fallback.png',animations:'disabled'});
+      assert.deepEqual(fallbackErrors,[]);
+      await fallback.close();
     }finally{await browser.close();}
   }
 }finally{await new Promise(r=>server.close(r));}
