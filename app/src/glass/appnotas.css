@@ -80,7 +80,7 @@
    content:"";position:absolute;inset:auto;left:0;top:0;z-index:2;
    pointer-events:none;box-sizing:border-box;
    width:var(--appnotas-lens-w);height:var(--appnotas-lens-h);
-   border-radius:999px;border:1px solid var(--an-glass-highlight);
+   border-radius:var(--appnotas-lens-radius,999px);border:1px solid var(--an-glass-highlight);
    box-shadow:0 0 0 1px var(--an-glass-rim),inset 0 1px 0 var(--an-glass-highlight),0 3px 8px var(--an-glass-depth);
    transform:translate3d(var(--appnotas-lens-x),var(--appnotas-lens-y),0);
    transform-origin:top left;
@@ -104,6 +104,23 @@
    outline:2px solid var(--accent,#526f97);outline-offset:2px;
  }
  html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--accent,#526f97)}
+ /* Safari's native menulist can paint a light face while preserving
+    the inherited white label. Use a dark, explicitly contrasted face and
+    a CSS chevron, but retain the native select and its system popup. */
+ html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select{
+   -webkit-appearance:none;appearance:none;color-scheme:dark;
+   background-color:#293b4b!important;color:#fff!important;-webkit-text-fill-color:#fff;
+   background-image:linear-gradient(45deg,transparent 50%,#f2f7fc 50%),linear-gradient(135deg,#f2f7fc 50%,transparent 50%);
+   background-position:calc(100% - 15px) center,calc(100% - 11px) center;
+   background-size:4px 4px;background-repeat:no-repeat;padding-inline-end:25px;
+   border-color:#91a9bc;
+ }
+ html[data-theme="oled"][data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select{
+   background-color:#141414!important;
+ }
+ html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select option{
+   color:#fff;background:#293b4b;
+ }
  /* Switch only where the app already declares an actual switch.
     Its value, label, focus and change event are still native. */
  html[data-appnotas-style="glass"] .shell .planner-summer-switch input[type="checkbox"][role="switch"]{

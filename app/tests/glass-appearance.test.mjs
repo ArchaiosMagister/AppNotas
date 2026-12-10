@@ -42,7 +42,7 @@ test('la textura privada solo pinta geometría y colores, nunca lee la raíz del
   assert.ok(operations.some(x=>x.join(',')==='0,0,120,40'));
   assert.ok(operations.some(x=>x.join(',')==='-12,-12,144,64'));
   assert.equal(operations.length,12);
-  assert.deepEqual([MAX_OPTICS,MAX_MOTIONS,MAX_LENSES],[6,8,4]);
+  assert.deepEqual([MAX_OPTICS,MAX_MOTIONS,MAX_LENSES],[6,8,6]);
 });
 test('animaciones acotadas con los resortes fijados y contorno en coordenadas locales',()=>{
   for(const kind of ['card','static','popover','toast']){
@@ -70,4 +70,11 @@ test('los efectos no alteran las acciones sensibles y el interruptor conserva un
   assert.doesNotMatch(css,/revert-layer/);
   assert.match(css,/planner-summer-switch input\[role="switch"\]::before/);
   assert.doesNotMatch(adapter,/startViewTransition|sweepPage|preventDefault\(|stopImmediatePropagation\(/);
+});
+
+test('las lentes de contexto usan solo ordinales visuales; el selector de cabecera conserva contraste',async()=>{
+  const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+  assert.match(adapter,/String\(\[\.\.\.group\.querySelectorAll\(buttons\)\]\.indexOf\(selected\)\)/);
+  assert.match(adapter,/\['period','\.term-buttons','button\.term-button\[aria-pressed\]',null,true\]/);
+  assert.match(css,/#academic-course-select\{[\s\S]{0,400}background-color:#293b4b!important;color:#fff!important/);
 });
