@@ -1,0 +1,63 @@
+{
+  "source": "ArchaiosMagister/ValentiaEpigraphica",
+  "revision": "51009ed3925dff06cd377d514d2ac9b4f42c687b",
+  "files": [
+    {
+      "name": "engine.js",
+      "gitBlob": "2264b57509846cdc82ba6c4d0f65719466601191",
+      "sha256": "933897511b67db348c30a3f43d4f9b972ed76f31c86fc273198d7e97f5c18bee"
+    },
+    {
+      "name": "dom-snapshot.js",
+      "gitBlob": "66098f11fb84c312dd5a5f28932e86f99a261713",
+      "sha256": "4d39250508ff59c278e28d549cbf2b6325bcc84950bfb1a1aa3a25b5360691f7"
+    },
+    {
+      "name": "runtime.js",
+      "gitBlob": "502c1c6c5ef112286f1ecdcc85c1d22b1b80c714",
+      "sha256": "741a6a4a3315ecef75bc0c04f1acd1031a2c02b13f659028165ce632161ff6fb"
+    },
+    {
+      "name": "surface.js",
+      "gitBlob": "1806635f607c73525ac70dd47ee8b9adbc56c9dc",
+      "sha256": "f731c2c191737c772127d42cb3a3ad45977c1efd484a2c0abb2c9e821521071a"
+    },
+    {
+      "name": "styles.css",
+      "gitBlob": "08cc5dcfa87f661c193ad922e6e81879fb2e9294",
+      "sha256": "b2acdaec3ec328a0d93e53ea5ce74cca2c97822a750f5c47e67c6ae65c52fd11"
+    },
+    {
+      "name": "LICENSE.txt",
+      "gitBlob": "5ebf61bea63c5331eace3da26f68300aedfcf5bf",
+      "sha256": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669"
+    },
+    {
+      "name": "upstream.json",
+      "gitBlob": "6519dfdc29fecfdb15e084a5e904ff74d5e2c907",
+      "sha256": "9d618b205fb57f3668a174a64c89da2a073587dfb9b407b49fb618c6b12b12a7"
+    }
+  ],
+  "sources": [
+    {
+      "name": "engine.ts",
+      "gitBlob": "e0911f651fce0d6c1c388727db532fb1352c9777",
+      "sha256": "039cdf773335016243c7db7e60faf7038e555878bd8b6f34295e9a280acbd680"
+    },
+    {
+      "name": "dom-snapshot.ts",
+      "gitBlob": "c522baa20171f15d9ca5ce55a194ad94774182b0",
+      "sha256": "219d64087296dc4e6890f986cd5a6f4ec48d20418b4b4926392a3965ae5f7866"
+    },
+    {
+      "name": "LICENSE",
+      "gitBlob": "5ebf61bea63c5331eace3da26f68300aedfcf5bf",
+      "sha256": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669"
+    },
+    {
+      "name": "upstream.json",
+      "gitBlob": "6519dfdc29fecfdb15e084a5e904ff74d5e2c907",
+      "sha256": "9d618b205fb57f3668a174a64c89da2a073587dfb9b407b49fb618c6b12b12a7"
+    }
+  ]
+}

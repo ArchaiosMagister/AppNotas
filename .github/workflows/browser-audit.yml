@@ -93,6 +93,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && (needs.scope.outputs.suite == 'all' || needs.scope.outputs.suite == 'dropbox') }}
         timeout-minutes: 4
         run: node scripts/dropbox-sync.browser.mjs
+      - name: Cristal opcional · navegación y aislamiento de datos
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.scope.outputs.suite == 'all' }}
+        timeout-minutes: 3
+        run: node scripts/appnotas-glass.browser.mjs
       - name: Conservar capturas de alumnado ficticio
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

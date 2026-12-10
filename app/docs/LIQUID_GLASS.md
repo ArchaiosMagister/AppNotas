@@ -1,0 +1,7 @@
+# Cristal (candidata visual)
+
+Estilo de interfaz independiente de Claro, Oscuro y OLED, en Ajustes y copias → Apariencia. Clásico de fábrica. El selector guarda únicamente una preferencia visual local y no forma parte del cuaderno cifrado. Automático respeta las preferencias del sistema. Con reducción de transparencia, contraste reforzado o colores forzados se mantiene Clásico. Si WebGL no está disponible o se reduce el movimiento en modo Cristal se conserva el control CSS.
+
+La integración usa las fuentes MIT fijadas de Liquid Glass UI y los artefactos compilados y comprobados de Valentia Epigraphica (51009ed), distribuidos localmente. Solo el botón activo de la navegación principal y de las vistas del cuaderno son candidatos. Las raíces de captura son exclusivamente sus grupos de navegación estáticos. No se capturan calificaciones, nombres, tablas, alumnado, rúbricas, plano de aula, ni contenido de diálogos. Las superficies se desmontan al bloquear, proyectar, abrir un diálogo o abrir Ajustes y copias. No se añaden permisos, dependencias de red, cambios de CSP ni cambios en el modelo, cifrado, Dropbox o almacenamiento de cuadernos.
+
+El HTML histórico sin instalar queda en estilo clásico. No se incorpora Sweep, ni se cambian acciones sensibles como Bloquear, Deshacer, Dropbox o las celdas de calificación. La única modificación en app.js es la versión de caché, sincronizada con el service worker. Antes de publicar: CI completa, prueba Chromium/WebKit, verificación manual en iPad con datos ficticios.
