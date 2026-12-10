@@ -20,7 +20,7 @@ export function safeSurfaces(shell){
     ['.academic-quick-nav','button[data-academic-quick][aria-current="page"]']
   ]){
     const group=shell.querySelector(selector);
-    if(!group||group.querySelector('input,select,textarea,img,video,canvas,table,dialog,[contenteditable]'))continue;
+    if(!group||group.querySelector('input,select,textarea,img,video,canvas:not([data-schola-optics-canvas]),table,dialog,[contenteditable]'))continue;
     const buttons=group.querySelectorAll(buttonSelector);
     if(buttons.length===1&&buttons[0].parentElement===group){
       // A button is the optical host; its own fixed navigation group alone
@@ -60,10 +60,6 @@ export function mountAppNotasGlass(doc=document){
       }
       label.append(picker);
       panel.querySelector('#theme-select')?.closest('label')?.after(label);
-      picker.addEventListener('change',()=>{
-        if(MODES.has(picker.value)){choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}}
-        apply();
-      },{signal});
     }
     picker.value=choice;
   }
@@ -94,6 +90,12 @@ export function mountAppNotasGlass(doc=document){
   doc.addEventListener('toggle',event=>{if(event.target.matches?.('.header-tools,dialog'))schedule();},{signal,capture:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}apply();}},{signal});
+  doc.addEventListener('change',event=>{
+    const picker=event.target;
+    if(picker?.id!=='appnotas-style'||!app.contains(picker))return;
+    if(MODES.has(picker.value)){choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}}
+    apply();
+  },{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();observer.disconnect();removeSurfaces();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
 }
