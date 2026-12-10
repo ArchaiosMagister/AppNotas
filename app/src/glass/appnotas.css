@@ -1,0 +1,28 @@
+@import './styles.css';
+/* Only the two selected navigation buttons can be glass hosts. No backdrop
+   sampling of marks or names, even in the CSS fallback. */
+.appnotas-style-picker{margin-top:6px}
+html[data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-glass-active]{
+  --glass-radius:12px;
+  --glass-selected:var(--accent-soft,#dbe7f8);
+  --glass-face:var(--accent-soft,#dbe7f8);
+  --glass-rim:var(--accent,#526f97);
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-radius:12px;
+  color:var(--ink);
+  outline:1px solid var(--accent);
+  outline-offset:-2px;
+}
+html[data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-optics-ready="surface"]{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme="oled"][data-appnotas-style="glass"] .shell :is(.nav-primary>.tab,.academic-quick-nav>.btn)[data-schola-glass-active]{
+  --glass-face:#141414;--glass-selected:#262626;color:#fff;
+}
+html[data-appnotas-style="glass"] .shell [data-schola-glass-active]:focus-visible{
+  outline:2px solid currentColor;outline-offset:1px;
+}
+@media print{[data-schola-optics-canvas]{display:none!important}}
