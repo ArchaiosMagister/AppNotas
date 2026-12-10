@@ -8,7 +8,7 @@
    --an-glass-highlight:rgb(255 255 255 / .65);
    --an-glass-depth:rgb(28 43 66 / .12);
    --an-glass-sheen:rgb(255 255 255 / .17);
-   --an-glass-shadow:0 6px 22px var(--an-glass-depth);
+   --an-glass-shadow:0 6px 22px var(--an-glass-depth),0 1px 4px var(--an-glass-depth);
  }
  html[data-appnotas-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
    --an-glass-rim:color-mix(in srgb,var(--accent,#526f97) 32%,var(--line,#394357));
@@ -21,7 +21,9 @@
  html[data-appnotas-style="glass"] .shell :is(.topbar,.tabs,.toolbar,.panel,.curr-card,.curr-filters,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.room-toolbar,.room-allocation-preview,.header-tools-panel,.group-actions-panel,.planner-create-menu),
  html[data-appnotas-style="glass"] #modal[open]{
    border-color:var(--an-glass-rim);
-   box-shadow:inset 0 1px 0 var(--an-glass-highlight),var(--an-glass-shadow);
+   /* Historical course skins have more specific shadow declarations. The
+      explicit glass style wins only for these outer decorative surfaces. */
+   box-shadow:inset 0 1px 0 var(--an-glass-highlight),inset 0 -1px 0 var(--an-glass-sheen),var(--an-glass-shadow)!important;
  }
  html[data-appnotas-style="glass"] .shell :is(.panel-pad,.curr-card,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.header-tools-panel,.group-actions-panel){
    border-radius:18px;
@@ -29,7 +31,7 @@
  html[data-appnotas-style="glass"] .shell :is(.panel-header,.planner-controls,.planner-intro,.header-tools-panel,.group-actions-panel,.planner-create-menu),
  html[data-appnotas-style="glass"] #modal[open]{
    background-color:var(--surface,#fff);
-   background-image:linear-gradient(155deg,var(--an-glass-sheen),transparent 40%,color-mix(in srgb,var(--accent,#526f97) 5%,transparent));
+   background-image:linear-gradient(155deg,var(--an-glass-sheen),transparent 40%,color-mix(in srgb,var(--accent,#526f97) 5%,transparent))!important;
  }
  /* Native button/action, menu, segmented selection, badge and disclosure.
     Never change grade controls, destructive/security actions or hit areas. */
