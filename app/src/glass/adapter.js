@@ -6,6 +6,7 @@ import {mountGlassSurface} from './surface.js';
 export const STYLE_KEY='appnotas:appearance:glass-v1';
 export const MODES=new Set(['classic','glass','auto']);
 export const MAX_OPTICS=6,MAX_MOTIONS=8,MAX_LENSES=4;
+const MAX_FINISHES=24;
 const GROUPS=Object.freeze([
   ['primary','.nav-primary','button[data-tab]','tab'],
   ['academic','.academic-quick-nav','button[data-academic-quick]','academicQuick'],
@@ -20,6 +21,7 @@ const BUTTONS='.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planne
 const MOTION_CARDS='.work-area .headrow,.work-area .panel-header,.work-area .panel-pad,.work-area .curr-card,.work-area .setting-box,.work-area .planner-weekday,.work-area .eval-workspace-header';
 const INPUTS='input,select,textarea,button,a,summary,[contenteditable],table,[role="button"]';
 const GLEAM=['--appnotas-gleam-x','--appnotas-gleam-y'];
+const ACTION_VARS=['--glass-selected','--head-ink','--appnotas-action-gap'];
 const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-dx','--appnotas-lens-dy','--appnotas-lens-sx','--appnotas-lens-sy','--appnotas-lens-curve'];
 const ACCORDION={omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))};
 
@@ -65,7 +67,7 @@ function selection(group,selector){
 export function safeSurfaces(shell){
   if(!shell||shell.classList.contains('student-focus'))return [];
   const found=new Map(),add=(host,kind)=>{
-    if(!host||found.has(host)||host.matches(':disabled,[aria-disabled="true"],.primary,'+SENSITIVE)||host.querySelector('input,select,textarea,table,canvas:not([data-schola-optics-canvas])'))return;
+    if(!host||found.has(host)||host.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||kind!=='action'&&host.matches('.primary')||host.querySelector('input,select,textarea,table,canvas:not([data-schola-optics-canvas])'))return;
     const r=rect(host);
     if(r&&r.height<=100&&r.width<=440&&r.width*r.height<=35000)found.set(host,{host,kind});
   };
@@ -73,6 +75,13 @@ export function safeSurfaces(shell){
     const group=shell.querySelector(selector);
     if(group)add(selection(group,buttons),'navigation');
   }
+  // This action only opens the native activity form; never attach a
+  // separated droplet to a save, deletion, grade, lock or sync operation.
+  const action=shell.querySelector('#extracurricular-add'),a=rect(action);
+  if(a&&innerWidth>=600&&a.width>=a.height*2.7&&
+    a.width+(action.hasAttribute('data-appnotas-action')?0:a.height*1.25)<=action.parentElement.clientWidth-4&&
+    (action.hasAttribute('data-appnotas-action')||(['none','normal'].includes(getComputedStyle(action,'::before').content)&&
+    ['none','normal'].includes(getComputedStyle(action,'::after').content))))add(action,'action');
   for(const host of shell.querySelectorAll(STATIC_BUTTONS))add(host,'button');
   for(const host of shell.querySelectorAll('.nav-primary>button.tab,.planner-view-tabs>button.planner-view-btn'))add(host,'button');
   return [...found.values()].slice(0,MAX_OPTICS);
@@ -110,13 +119,14 @@ export function mountAppNotasGlass(doc=document){
   const snapshot=privateSnapshot(theme);
   let session=null,frame=0,disposed=false,active=false,suspended=false,engine=null,enginePromise=null,lastView='',lastTheme='',dateIntent=false,modalWasOpen=false;
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
-  const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet();
+  const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet(),finishes=new Set();
+  let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='';
   const allowedMotion=()=>active&&!motion.matches&&!doc.hidden;
   function vars(node,names){return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);}
   function restore(node,items){for(const [name,value,priority] of items){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}}
   function release(host){
     const item=records.get(host);if(!item)return;
-    item.stop();delete host.dataset.appnotasGlassOptic;restore(host,item.vars);records.delete(host);
+    item.action?.();item.stop();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;restore(host,item.vars);records.delete(host);
   }
   function removeSurfaces(){
     if(records.size){session?.setEnabled(false);for(const host of [...records.keys()])release(host);}
@@ -129,7 +139,8 @@ export function mountAppNotasGlass(doc=document){
   function animate(node,kind='card',spring=engine?.SPRINGS.press){
     if(!allowedMotion()||!engine||!node?.isConnected||!node.animate||motions.size>=MAX_MOTIONS||node.closest('[hidden],.hidden,[inert],.student-presentation,.room-projection'))return false;
     const focused=node.contains(doc.activeElement);
-    const safeKind=kind==='static'||focused||node.querySelector(INPUTS)?'static':kind;
+    const menu=kind==='popover'&&node.matches('.header-tools-panel,.group-actions-panel,.planner-create-menu');
+    const safeKind=kind==='static'||focused||!menu&&node.querySelector(INPUTS)?'static':kind;
     if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
     cancel(node);
     try{
@@ -161,7 +172,7 @@ export function mountAppNotasGlass(doc=document){
     if(gleam?.node!==node){
       removeGleam();
       // Do not overwrite an authored background image/gradient.
-      if(getComputedStyle(node).backgroundImage!=='none')return;
+      if(!finishes.has(node)&&getComputedStyle(node).backgroundImage!=='none')return;
       gleam={node,vars:vars(node,GLEAM)};
     }
     point={x:event.clientX,y:event.clientY};
@@ -172,6 +183,46 @@ export function mountAppNotasGlass(doc=document){
     if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&gleam.node.contains(event.relatedTarget))return;
     if(event.type==='pointerup'&&event.pointerType==='mouse')return;
     removeGleam();
+  }
+  function removeFinish(node){if(gleam?.node===node)removeGleam();delete node.dataset.appnotasFinish;finishes.delete(node);}
+  function clearFinishes(){for(const node of [...finishes])removeFinish(node);finishShell=null;finishTheme='';}
+  function refreshFinishes(shell){
+    // Visible controls only. Never traverse/paint a grade or a pupil's cell.
+    if(shell!==finishShell||theme()!==finishTheme)clearFinishes();
+    finishShell=shell;finishTheme=theme();
+    const keep=new Set();
+    for(const node of shell.querySelectorAll(BUTTONS)){
+      if(keep.size>=MAX_FINISHES)break;
+      if(node.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||!rect(node))continue;
+      if(!finishes.has(node)&&getComputedStyle(node).backgroundImage!=='none')continue;
+      keep.add(node);
+    }
+    for(const node of [...finishes])if(!keep.has(node))removeFinish(node);
+    for(const node of keep)if(!finishes.has(node)){node.dataset.appnotasFinish='';finishes.add(node);}
+    if(gleam&&!gleam.node.isConnected)removeGleam();
+  }
+  function stopSweep(){
+    if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=0;
+    if(sweep){delete sweep.dataset.appnotasLocalSweep;sweep=null;}
+  }
+  function localSweep(shell){
+    stopSweep();if(!allowedMotion())return;
+    // Local light band over static branding, not a screenshot/view-transition
+    // of the app. A theme change remains immediate and entirely native.
+    const brand=shell.querySelector('.brand-copy');
+    if(!brand||!rect(brand)||!['none','normal'].includes(getComputedStyle(brand,'::after').content))return;
+    sweep=brand;brand.dataset.appnotasLocalSweep='';
+    sweepTimer=setTimeout(stopSweep,760);
+  }
+  function bindAction(host){
+    const ac=new AbortController(),s=ac.signal,original=host.getAttribute('data-update-state');
+    const reset=()=>{if(original===null)host.removeAttribute('data-update-state');else host.setAttribute('data-update-state',original);};
+    const press=()=>{if(!host.disabled)host.dataset.updateState='busy';};
+    host.addEventListener('pointerdown',event=>{if(event.isPrimary&&event.button===0)press();},{signal:s,passive:true});
+    host.addEventListener('keydown',event=>{if(event.key===' '||event.key==='Enter')press();},{signal:s});
+    host.addEventListener('keyup',reset,{signal:s});
+    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,reset,{signal:s,passive:true});
+    return ()=>{ac.abort();reset();};
   }
   function removeLens(node){
     const item=lensRecords.get(node);if(!item)return;
@@ -197,19 +248,27 @@ export function mountAppNotasGlass(doc=document){
       // Identity here is a fixed navigation/view enum, never a pupil,
       // date, assessment, grade, course or group identifier.
       const id=selected.dataset[field]||'',before=priorBoxes.get(key);
-      const moving=allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
+      const item=lensRecords.get(group),moving=allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
+      const geometryChanged=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.75);
+      // Do not reset the from-position on the next scroll/click frame.
+      // Only a new selection, theme or geometry change updates the curve.
+      const needsUpdate=geometryChanged||item.id!==id||item.theme!==theme()||item.motion!==motion.matches;
       const values=[box.x+'px',box.y+'px',box.w+'px',box.h+'px',
         (moving?before.x-box.x:0)+'px',(moving?before.y-box.y:0)+'px',
         moving?String(before.w/box.w):'1',moving?String(before.h/box.h):'1'];
-      if(moving){delete group.dataset.appnotasLensMoving;void group.offsetWidth;}
-      for(let i=0;i<values.length;i++)group.style.setProperty(LENS_VARS[i],values[i]);
-      if(engine){
+      if(needsUpdate){
+        delete group.dataset.appnotasLensMoving;
+        if(moving)void group.offsetWidth;
+        for(let i=0;i<values.length;i++)group.style.setProperty(LENS_VARS[i],values[i]);
+        item.box=box;item.id=id;item.theme=theme();item.motion=motion.matches;
+        if(moving)group.dataset.appnotasLensMoving='';
+      }
+      if(engine&&!item.curve){
         const curve=slideCurve(engine.stepSpring,engine.SPRINGS.slide);
         if(CSS.supports('animation-timing-function',curve))group.style.setProperty(LENS_VARS[8],curve);
+        item.curve=true;
       }
       group.dataset.appnotasLens='';
-      if(moving)group.dataset.appnotasLensMoving='';
-      else if(before?.id!==id||motion.matches||lastTheme!==theme())delete group.dataset.appnotasLensMoving;
       boxes.set(key,{...box,id,theme:theme()});
     }
     for(const node of [...lensRecords.keys()])if(!next.has(node))removeLens(node);
@@ -248,6 +307,7 @@ export function mountAppNotasGlass(doc=document){
     lastView=key;
     if(!allowedMotion()||!engine||shell.classList.contains('student-focus')){dateIntent=false;return;}
     if(changed){
+      localSweep(shell);
       let count=0;
       for(const card of shell.querySelectorAll(MOTION_CARDS)){
         if(count>=4)break;
@@ -279,20 +339,21 @@ export function mountAppNotasGlass(doc=document){
     root.dataset.appnotasStyle=active?'glass':'classic';
     for(const node of [...motions.keys()])if(!node.isConnected)cancel(node);
     if(!active||doc.hidden){
-      removeSurfaces();cancelMotions();clearLenses();removeGleam();
-      lastView='';dateIntent=false;modalWasOpen=!!modal?.open;
+      removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
+      lastView='';visualTheme='';dateIntent=false;modalWasOpen=!!modal?.open;
       root.dataset.appnotasOptics='classic';return;
     }
     if(!motion.matches)void loadEngine();
-    if(motion.matches){cancelMotions();removeGleam();}
-    applyLenses(shell);animateView(shell);updateToast();
+    if(motion.matches){cancelMotions();removeGleam();stopSweep();}
+    if(visualTheme&&visualTheme!==theme())localSweep(shell);
+    visualTheme=theme();refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
     if(modal?.open&&!modalWasOpen)animate(modal,'popover');
     modalWasOpen=!!modal?.open;
     suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector('.header-tools[open],dialog[open]');
     if(suspended){removeSurfaces();root.dataset.appnotasOptics='fallback';return;}
     const candidates=safeSurfaces(shell),next=new Set(candidates.map(x=>x.host));
     if(lastTheme!==theme()){removeSurfaces();lastTheme=theme();}
-    for(const host of [...records.keys()])if(!next.has(host))release(host);
+    for(const [host,item] of [...records])if(!next.has(host)||candidates.find(x=>x.host===host)?.kind!==host.dataset.appnotasGlassOptic)release(host);
     if(!candidates.length){removeSurfaces();root.dataset.appnotasOptics='fallback';return;}
     session??=createGlassSession({
       onStatus:status=>root.dataset.appnotasOptics=status,
@@ -300,14 +361,22 @@ export function mountAppNotasGlass(doc=document){
     });
     let changed=false;
     for(const {host,kind} of candidates)if(!records.has(host)&&host.isConnected){
-      const inline=vars(host,['--glass-selected']);
+      const inline=vars(host,kind==='action'?ACTION_VARS:['--glass-selected']);
       // The selected controls retain their original ink and fill.
       host.dataset.appnotasGlassOptic=kind;
-      host.style.setProperty('--glass-selected',kind==='navigation'?'var(--accent-soft,#dbe7f8)':'var(--surface,#f4f6fb)');
+      host.style.setProperty('--glass-selected',kind==='action'?'var(--accent)':kind==='navigation'?'var(--accent-soft,#dbe7f8)':'var(--surface,#f4f6fb)');
+      let action=null;
+      if(kind==='action'){
+        const h=host.getBoundingClientRect().height;
+        host.style.setProperty('--head-ink','var(--accent)');
+        host.style.setProperty('--appnotas-action-gap',(h*1.25).toFixed(1)+'px');
+        host.dataset.appnotasAction='';
+        action=bindAction(host);
+      }
       try{
-        const stop=session.register(host,'button',{captureRoot:host,palette,theme});
-        records.set(host,{stop,vars:inline});changed=true;
-      }catch{delete host.dataset.appnotasGlassOptic;restore(host,inline);}
+        const stop=session.register(host,'button',{captureRoot:host,palette,theme,action:kind==='action'});
+        records.set(host,{stop,vars:inline,action});changed=true;
+      }catch{action?.();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;restore(host,inline);}
     }
     if(records.size&&(changed||session.getStatus()==='classic'))session.setEnabled(true);
     if(!records.size)root.dataset.appnotasOptics='fallback';
@@ -341,14 +410,15 @@ export function mountAppNotasGlass(doc=document){
   function interrupt(event){for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
   doc.addEventListener('focusin',interrupt,{signal,capture:true});
+  doc.addEventListener('animationend',event=>{if(event.animationName==='appnotas-liquid-slide')delete event.target.dataset.appnotasLensMoving;},{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
   window.addEventListener('resize',schedule,{signal,passive:true});
-  window.addEventListener('scroll',schedule,{signal,passive:true,capture:true});
+  window.addEventListener('scroll',schedule,{signal,passive:true});
   window.addEventListener('blur',removeGleam,{signal});
-  window.addEventListener('pagehide',()=>{removeSurfaces();cancelMotions();clearLenses();removeGleam();},{signal});
+  window.addEventListener('pagehide',()=>{removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
   doc.addEventListener('visibilitychange',schedule,{signal});
   doc.addEventListener('change',event=>{
@@ -359,6 +429,6 @@ export function mountAppNotasGlass(doc=document){
     if(active||picker?.id==='appnotas-style')schedule();
   },{signal});
   apply();
-  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();if(frame)cancelAnimationFrame(frame);removeSurfaces();cancelMotions();clearLenses();removeGleam();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
+  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();if(frame)cancelAnimationFrame(frame);removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
 }
 if(typeof document!=='undefined')mountAppNotasGlass();

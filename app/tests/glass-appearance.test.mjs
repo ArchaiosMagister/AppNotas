@@ -61,3 +61,13 @@ test('la nueva capa no reintroduce captura del DOM, red ni blur de contenido pri
   assert.doesNotMatch(adapter,/import .*dom-snapshot|fetch\(|localStorage\.setItem\((?!STYLE_KEY)|\.innerHTML\s*=/);
   assert.doesNotMatch(css,/backdrop-filter\s*:\s*(?!none)[a-z]/);
 });
+
+test('los efectos no alteran las acciones sensibles y el interruptor conserva un solo pomo',async()=>{
+  const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+  assert.match(adapter,/shell\.querySelector\('#extracurricular-add'\)/);
+  assert.match(adapter,/action:kind==='action'/);
+  assert.match(adapter,/MAX_FINISHES=24/);
+  assert.doesNotMatch(css,/revert-layer/);
+  assert.match(css,/planner-summer-switch input\[role="switch"\]::before/);
+  assert.doesNotMatch(adapter,/startViewTransition|sweepPage|preventDefault\(|stopImmediatePropagation\(/);
+});

@@ -65,6 +65,7 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
       await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
       assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
+      assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
       await page.locator('[data-plan-mode="schedule"]').click();
       const summer=page.locator('#plan-summer-toggle');
       await summer.waitFor();
@@ -73,6 +74,21 @@ try{
       assert.equal(await summer.isChecked(),!oldSummer);
       assert.equal(await summer.getAttribute('role'),'switch');
       await page.locator('#plan-prev').click();
+      await page.locator('.nav-primary [data-tab="extraescolares"]').click();
+      const add=page.locator('#extracurricular-add');
+      await add.waitFor();
+      await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
+      // If the wide layout admits the original split geometry, the bead is
+      // purely decorative and the existing action still opens its native form.
+      if(await add.getAttribute('data-appnotas-action')!==null){
+        assert.equal(await add.evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
+        assert.equal(await add.evaluate(n=>getComputedStyle(n,'::before').pointerEvents),'none');
+      }
+      if(await add.isEnabled()){
+        await add.click();
+        await page.waitForFunction(()=>document.querySelector('#modal').open);
+        await page.evaluate(()=>document.querySelector('#modal').close());
+      }
       await page.evaluate(()=>document.querySelector('#modal').showModal());
       await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas],[data-schola-glass-active]'));
       assert.equal(await root.getAttribute('data-appnotas-style'),'glass');
@@ -87,7 +103,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-motion],[data-appnotas-gleam]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
     }finally{await browser.close();}

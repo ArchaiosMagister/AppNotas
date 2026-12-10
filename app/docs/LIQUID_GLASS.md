@@ -21,3 +21,11 @@ Máximo seis lentes WebGL, cuatro contornos de selección, ocho animaciones y un
 La capa se retira al escoger Clásico, con restauración de variables inline. Los botones de calificación, tablas, pupitres y controles sensibles no reciben animaciones elásticas ni óptica. Los cambios de app.js se limitan al identificador de caché v241; el inventario de recursos no cambia.
 
 Validar ambas modalidades de Chromium/WebKit, incluida vista táctil, cambios de vista, menú nativo, interruptor, diálogo, degradación sin WebGL, movimiento reducido, reversibilidad y pruebas completas de aplicación/seguridad. Verificación visual manual en iPad físico pendiente.
+
+### Afinado visual antes de la publicación
+
+Se añaden hasta 24 acabados brillantes sobre controles visibles sin imagen propia. El reflejo de contacto conserva cualquier gradiente original. El interruptor de verano utiliza su único pomo nativo CSS (sin duplicarlo), con expansión al pulsarlo y transición elástica de posición. Las lentes mantienen el punto de partida durante todo el desplazamiento, incluso al volver a medir el layout; se limpian al terminar. Las ventanas emergentes de ajustes/menú admiten una ligera expansión si no contienen el foco; las de edición conservan geometría estable. Se retiran los estilos añadidos de los botones de notas y acciones sensibles, sin usar revert-layer sobre la hoja original.
+
+**GlassActionButton**: la acción existente de añadir actividad extraescolar puede mostrar la gota separable original del motor cuando hay ancho suficiente (iPad/escritorio). La gota se reúne durante la pulsación; todo el botón abre el mismo formulario de siempre, sin confirmar ni guardar por sí mismo. La base opaca mantiene el color de acento y la legibilidad; el modo estrecho conserva el botón normal. No se asigna esta animación a guardar, borrar, bloquear, deshacer ni sincronizar.
+
+**Sweep local**: un barrido de luz de 720 ms sobre la marca fija al cambiar de vista/tema, sin capturar el resto de la pantalla ni aplazar el cambio de tema. Es una adaptación CSS localizada; no es el GlassSweep global de la web. No se introduce una transición de pantalla que pueda fotografiar calificaciones.
