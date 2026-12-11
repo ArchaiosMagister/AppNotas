@@ -78,3 +78,12 @@ test('las lentes de contexto usan solo ordinales visuales; el selector de cabece
   assert.match(adapter,/\['period','\.term-buttons','button\.term-button\[aria-pressed\]',null,true\]/);
   assert.match(css,/#academic-course-select\{[\s\S]{0,400}background-color:#293b4b!important;color:#fff!important/);
 });
+
+test('las lentes animadas tienen una capa de recorte propia, inerte y reversible',async()=>{
+  const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+  assert.match(adapter,/clip\.inert=true/);
+  assert.match(adapter,/item\.clip\.remove\(\)/);
+  assert.match(adapter,/if\(resized\)priorBoxes\.clear\(\)/);
+  assert.match(css,/\[data-appnotas-lens\]>\[data-appnotas-lens-clip\]\{[\s\S]{0,300}contain:paint;pointer-events:none/);
+  assert.doesNotMatch(css,/\[data-appnotas-lens\]\{[^}]*overflow:/);
+});

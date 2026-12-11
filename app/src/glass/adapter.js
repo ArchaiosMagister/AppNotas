@@ -128,7 +128,7 @@ export function mountAppNotasGlass(doc=document){
   let session=null,frame=0,disposed=false,active=false,suspended=false,engine=null,enginePromise=null,lastView='',lastTheme='',dateIntent=false,modalWasOpen=false;
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
   const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet(),finishes=new Set();
-  let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='';
+  let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='',lensViewport='';
   const allowedMotion=()=>active&&!motion.matches&&!doc.hidden;
   function vars(node,names){return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);}
   function restore(node,items){for(const [name,value,priority] of items){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}}
@@ -234,21 +234,32 @@ export function mountAppNotasGlass(doc=document){
   }
   function removeLens(node){
     const item=lensRecords.get(node);if(!item)return;
-    restore(node,item.vars);delete node.dataset.appnotasLens;delete node.dataset.appnotasLensMoving;delete node.dataset.appnotasLensStatic;
+    item.clip.remove();restore(node,item.vars);delete node.dataset.appnotasLens;delete node.dataset.appnotasLensMoving;delete node.dataset.appnotasLensStatic;
     lensRecords.delete(node);
   }
-  function clearLenses(){for(const node of [...lensRecords.keys()])removeLens(node);priorBoxes.clear();}
+  function clearLenses(){for(const node of [...lensRecords.keys()])removeLens(node);priorBoxes.clear();lensViewport='';}
   function applyLenses(shell){
-    const next=new Set(),boxes=new Map();
+    const next=new Set(),boxes=new Map(),viewport=innerWidth+'x'+innerHeight;
+    const resized=lensViewport!==viewport;
+    if(resized)priorBoxes.clear();
+    lensViewport=viewport;
     for(const [key,selector,buttons,field,nested] of LENS_GROUPS){
       if(next.size>=MAX_LENSES)break;
       const group=shell.querySelector(selector),selected=group&&selection(group,buttons,nested);
       if(!group||!selected||!rect(group)||!rect(selected))continue;
+      // Scrollable strips retain native selection: an absolute overlay would
+      // otherwise move with their scrolled content instead of the viewport.
+      if(group.scrollWidth>group.clientWidth+2||group.scrollHeight>group.clientHeight+2)continue;
       if(!lensRecords.has(group)){
         const css=getComputedStyle(group);
         if(css.display==='contents'||!['none','normal'].includes(getComputedStyle(group,'::after').content))continue;
-        lensRecords.set(group,{vars:vars(group,LENS_VARS)});
+        // Clip the decoration, not the native buttons or their focus rings.
+        // A stale pre-resize animation can never enlarge document overflow.
+        const clip=doc.createElement('span');
+        clip.dataset.appnotasLensClip='';clip.setAttribute('aria-hidden','true');clip.inert=true;
+        lensRecords.set(group,{vars:vars(group,LENS_VARS),clip});
         if(css.position==='static')group.dataset.appnotasLensStatic='';
+        group.append(clip);
       }
       const box=selectionBox(group.getBoundingClientRect(),selected.getBoundingClientRect(),group);
       if(!box){removeLens(group);continue;}
@@ -257,11 +268,11 @@ export function mountAppNotasGlass(doc=document){
       // list is retained, never a course/group/period identifier or label.
       const id=field?selected.dataset[field]||'':String([...group.querySelectorAll(buttons)].indexOf(selected)),before=priorBoxes.get(key);
       const radius=getComputedStyle(selected).borderTopLeftRadius;
-      const item=lensRecords.get(group),moving=allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
+      const item=lensRecords.get(group),moving=!resized&&allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
       const geometryChanged=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.75);
       // Do not reset the from-position on the next scroll/click frame.
       // Only a new selection, theme or geometry change updates the curve.
-      const needsUpdate=geometryChanged||item.id!==id||item.theme!==theme()||item.motion!==motion.matches||item.radius!==radius;
+      const needsUpdate=resized||geometryChanged||item.id!==id||item.theme!==theme()||item.motion!==motion.matches||item.radius!==radius;
       const values=[box.x+'px',box.y+'px',box.w+'px',box.h+'px',
         (moving?before.x-box.x:0)+'px',(moving?before.y-box.y:0)+'px',
         moving?String(before.w/box.w):'1',moving?String(before.h/box.h):'1'];
@@ -420,12 +431,16 @@ export function mountAppNotasGlass(doc=document){
   function interrupt(event){for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
   doc.addEventListener('focusin',interrupt,{signal,capture:true});
-  doc.addEventListener('animationend',event=>{if(event.animationName==='appnotas-liquid-slide')delete event.target.dataset.appnotasLensMoving;},{signal,capture:true});
+  doc.addEventListener('animationend',event=>{
+    if(event.animationName==='appnotas-liquid-slide'&&event.target.matches?.('[data-appnotas-lens-clip]')){
+      const group=event.target.parentElement;if(group)delete group.dataset.appnotasLensMoving;
+    }
+  },{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
-  window.addEventListener('resize',schedule,{signal,passive:true});
+  window.addEventListener('resize',()=>{for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
   window.addEventListener('scroll',schedule,{signal,passive:true});
   window.addEventListener('blur',removeGleam,{signal});
   window.addEventListener('pagehide',()=>{removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
