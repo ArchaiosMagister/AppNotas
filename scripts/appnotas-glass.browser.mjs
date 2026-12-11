@@ -43,18 +43,51 @@ try{
         await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
         const result=await page.evaluate(()=>{
           const hosts=[...document.querySelectorAll('[data-schola-glass-active]')];
-          return {count:hosts.length,safe:hosts.every(x=>x.hasAttribute('data-appnotas-glass-optic')&&x.matches('button')&&!x.closest('table,.room-roster,.room-scroll,#modal,.header-tools-panel')&&!x.matches('#lock,#dropbox-sync,#undo-change,#redo-change')),lenses:document.querySelectorAll('[data-appnotas-lens]').length,motions:document.querySelectorAll('[data-appnotas-motion]').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2};
+          const width=document.documentElement.clientWidth,scrollWidth=document.documentElement.scrollWidth,overflow=scrollWidth>width+2;
+          const clips=[...document.querySelectorAll('[data-appnotas-lens-clip]')];
+          const outside=overflow?[...document.querySelectorAll('.shell *')].filter(n=>{
+            const r=n.getBoundingClientRect();return r.width>0&&r.right>width+2&&!n.closest('.table-scroller,.room-scroll,.planner-timetable-scroll');
+          }).slice(0,16).map(n=>({tag:n.tagName,id:n.id,classes:typeof n.className==='string'?n.className:'',right:Math.round(n.getBoundingClientRect().right)})):[];
+          return {count:hosts.length,safe:hosts.every(x=>x.hasAttribute('data-appnotas-glass-optic')&&x.matches('button')&&!x.closest('table,.room-roster,.room-scroll,#modal,.header-tools-panel')&&!x.matches('#lock,#dropbox-sync,#undo-change,#redo-change')),lenses:document.querySelectorAll('[data-appnotas-lens]').length,clips:clips.length,clipped:clips.every(n=>n.inert&&n.getAttribute('aria-hidden')==='true'&&getComputedStyle(n).contain.includes('paint')&&getComputedStyle(n).pointerEvents==='none'),motions:document.querySelectorAll('[data-appnotas-motion]').length,width,scrollWidth,overflow,outside};
         });
-        assert(result.count>=1&&result.count<=6&&result.safe&&result.lenses<=4&&result.motions<=8&&!result.overflow,name+' '+JSON.stringify(result));
+        assert(result.count>=1&&result.count<=6&&result.safe&&result.lenses<=6&&result.lenses===result.clips&&result.clipped&&result.motions<=8&&!result.overflow,name+' '+JSON.stringify(result));
       };
       await verify();
       assert.match(await page.locator('.toolbar').first().evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
+      const academicYear=page.locator('#academic-course-select');
+      const yearStyle=await academicYear.evaluate(n=>{
+        const s=getComputedStyle(n),rgb=value=>value.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
+        const luminance=values=>values.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        const ink=luminance(rgb(s.color)),bg=luminance(rgb(s.backgroundColor));
+        return {ratio:(Math.max(ink,bg)+.05)/(Math.min(ink,bg)+.05),appearance:s.appearance};
+      });
+      assert.ok(yearStyle.ratio>=4.5,name+' contraste '+JSON.stringify(yearStyle));
+      assert.equal(yearStyle.appearance,'none');
+      await page.waitForFunction(()=>document.querySelector('.course-buttons')?.hasAttribute('data-appnotas-lens')&&document.querySelector('.term-buttons')?.hasAttribute('data-appnotas-lens'));
+      const periods=page.locator('.term-buttons button[data-period-choice]');
+      const previousPeriod=await periods.evaluateAll(nodes=>nodes.findIndex(n=>n.getAttribute('aria-pressed')==='true'));
+      assert.ok(previousPeriod>=0&&await periods.count()>1);
+      const different=(previousPeriod+1)%await periods.count();
+      await periods.nth(different).click();
+      await page.waitForFunction(i=>document.querySelectorAll('.term-buttons button[data-period-choice]')[i]?.getAttribute('aria-pressed')==='true',different);
+      await page.waitForFunction(()=>document.querySelector('.term-buttons')?.hasAttribute('data-appnotas-lens'));
+      const lens=await page.locator('.term-buttons').evaluate(n=>{
+        const b=n.querySelector('button.term-button[aria-pressed="true"]'),r=b.getBoundingClientRect(),s=getComputedStyle(n);
+        return {width:parseFloat(s.getPropertyValue('--appnotas-lens-w')),actual:r.width,pointer:getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip]'),'::after').pointerEvents};
+      });
+      assert.ok(Math.abs(lens.width-lens.actual)<1&&lens.pointer==='none',name+' '+JSON.stringify(lens));
+      await periods.nth(previousPeriod).click();
+      await page.waitForFunction(i=>document.querySelectorAll('.term-buttons button[data-period-choice]')[i]?.getAttribute('aria-pressed')==='true',previousPeriod);
+      await verify();
       if(name==='chromium'){
         await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='webgl');
         await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{if(c.width<2||c.height<2)return false;const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>12)return true;return false;}));
       }
       await page.screenshot({path:'glass-screenshots/'+name+'-ipad-cuaderno.png',animations:'disabled'});
       await page.setViewportSize({width:390,height:844});await verify();
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
+      await verify();
+      await page.screenshot({path:'glass-screenshots/'+name+'-iphone-context.png',animations:'disabled'});
       // Real navigation regenerates the shell. Existing click handlers still win.
       await page.locator('.nav-primary [data-tab="planificador"]').click();
       await page.waitForFunction(()=>document.querySelector('.nav-primary [data-tab="planificador"]')?.getAttribute('aria-current')==='page');
@@ -67,7 +100,7 @@ try{
       await month.click();
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
       await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
-      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
+      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip]'),'::after').pointerEvents),'none');
       assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
       await page.locator('[data-plan-mode="schedule"]').click();
       const summer=page.locator('#plan-summer-toggle');
@@ -109,7 +142,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.

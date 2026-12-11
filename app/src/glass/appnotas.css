@@ -76,11 +76,17 @@
    --an-glass-group-rim:var(--an-glass-rim);
  }
  html[data-appnotas-style="glass"] .shell [data-appnotas-lens-static]{position:relative}
- html[data-appnotas-style="glass"] .shell [data-appnotas-lens]::after{
+ /* Constrain only the purely decorative lens layer. Resizing or wrapping
+    its group never adds document overflow; native focus/controls are not clipped. */
+ html[data-appnotas-style="glass"] .shell [data-appnotas-lens]>[data-appnotas-lens-clip]{
+   display:block;position:absolute;inset:0;min-width:0;min-height:0;
+   overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;
+ }
+ html[data-appnotas-style="glass"] .shell [data-appnotas-lens]>[data-appnotas-lens-clip]::after{
    content:"";position:absolute;inset:auto;left:0;top:0;z-index:2;
    pointer-events:none;box-sizing:border-box;
    width:var(--appnotas-lens-w);height:var(--appnotas-lens-h);
-   border-radius:999px;border:1px solid var(--an-glass-highlight);
+   border-radius:var(--appnotas-lens-radius,999px);border:1px solid var(--an-glass-highlight);
    box-shadow:0 0 0 1px var(--an-glass-rim),inset 0 1px 0 var(--an-glass-highlight),0 3px 8px var(--an-glass-depth);
    transform:translate3d(var(--appnotas-lens-x),var(--appnotas-lens-y),0);
    transform-origin:top left;
@@ -104,6 +110,24 @@
    outline:2px solid var(--accent,#526f97);outline-offset:2px;
  }
  html[data-appnotas-style="glass"] :is(.shell,#modal[open]) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--accent,#526f97)}
+ /* Safari's native menulist can paint a light face while preserving
+    the inherited white label. Use a dark, explicitly contrasted face and
+    a CSS chevron, but retain the native select and its system popup. */
+ html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select{
+   -webkit-appearance:none;appearance:none;color-scheme:dark;
+   background-color:#293b4b!important;color:#fff!important;-webkit-text-fill-color:#fff;
+   background-image:linear-gradient(45deg,transparent 50%,#f2f7fc 50%),linear-gradient(135deg,#f2f7fc 50%,transparent 50%);
+   background-position:calc(100% - 15px) center,calc(100% - 11px) center;
+   background-size:4px 4px;background-repeat:no-repeat;padding-inline-end:25px;
+   box-sizing:border-box;min-width:0;max-width:100%;
+   border-color:#91a9bc;
+ }
+ html[data-theme="oled"][data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select{
+   background-color:#141414!important;
+ }
+ html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select option{
+   color:#fff;background:#293b4b;
+ }
  /* Switch only where the app already declares an actual switch.
     Its value, label, focus and change event are still native. */
  html[data-appnotas-style="glass"] .shell .planner-summer-switch input[type="checkbox"][role="switch"]{
@@ -133,7 +157,7 @@
      background-image:radial-gradient(ellipse at var(--appnotas-gleam-x,50%) var(--appnotas-gleam-y,25%),var(--an-glass-sheen),transparent 75%);
      box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 5px 16px var(--an-glass-depth);
    }
-   html[data-appnotas-style="glass"] .shell [data-appnotas-lens-moving]::after{
+   html[data-appnotas-style="glass"] .shell [data-appnotas-lens-moving]>[data-appnotas-lens-clip]::after{
      animation:appnotas-liquid-slide 450ms var(--appnotas-lens-curve,cubic-bezier(.2,.8,.2,1)) both;
    }
    @keyframes appnotas-liquid-slide{
@@ -160,10 +184,10 @@
  }
  @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
    [data-schola-optics-canvas]{display:none!important}
-   [data-appnotas-lens-moving]::after,[data-appnotas-local-sweep]::after{animation:none!important}
+   [data-appnotas-lens-moving]>[data-appnotas-lens-clip]::after,[data-appnotas-local-sweep]::after{animation:none!important}
  }
  @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-   [data-appnotas-lens]::after{display:none!important}
+   [data-appnotas-lens-clip]{display:none!important}
  }
 }
-@media print{[data-schola-optics-canvas],[data-appnotas-lens]::after{display:none!important}}
+@media print{[data-schola-optics-canvas],[data-appnotas-lens-clip]{display:none!important}}
