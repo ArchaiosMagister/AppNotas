@@ -61,6 +61,27 @@ try{
       await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
       await settings.click();
       await page.waitForFunction(()=>!document.querySelector('.header-tools').open&&document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
+      // Reopen the real native settings disclosure after the engine has
+      // loaded. Observe before clicking, so fast animations cannot be lost.
+      await page.evaluate(()=>{
+        window.__popupAudit=null;
+        const details=document.querySelector('.header-tools'),panel=details.querySelector('.header-tools-panel');
+        const read=()=>{
+          const clip=panel.querySelector(':scope > [data-appnotas-popup-clip]'),ring=clip?.querySelector('[data-appnotas-popup-ring]');
+          if(!clip||!ring||!ring.getAnimations().length)return;
+          const style=getComputedStyle(panel),effect=ring.getAnimations()[0].effect;
+          window.__popupAudit={inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),duration:effect.getTiming().duration,transform:style.transform,opacity:style.opacity,open:details.open};
+        };
+        const observer=new MutationObserver(read);observer.observe(panel,{childList:true,attributes:true,attributeFilter:['data-appnotas-motion']});
+        window.__stopPopupAudit=()=>observer.disconnect();
+      });
+      await settings.click();
+      await page.waitForFunction(()=>window.__popupAudit!==null);
+      assert.deepEqual(await page.evaluate(()=>window.__popupAudit),{inert:true,aria:'true',pointer:'none',contained:true,duration:650,transform:'none',opacity:'1',open:true});
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-popup-clip]'));
+      await page.evaluate(()=>{window.__stopPopupAudit();delete window.__popupAudit;delete window.__stopPopupAudit;});
+      await settings.click();
+      await page.waitForFunction(()=>!document.querySelector('.header-tools').open&&!document.querySelector('[data-appnotas-popup-clip]')&&document.querySelector('[data-schola-glass-active]'));
       const verify=async()=>{
         await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
         const result=await page.evaluate(()=>{
@@ -238,7 +259,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -126,4 +126,16 @@ tap.begin(1,20,20,tapRect);tap.move(1,20,40);assert.equal(tap.finish(1,20,20,tap
 tap.begin(1,20,20,tapRect);tap.cancel(1);assert.equal(tap.finish(1,20,20,tapRect),false);
 tap.begin(1,43,20,tapRect);assert.equal(tap.finish(1,45,20,tapRect),false);
 tap.begin(1,20,20,tapRect);tap.cancel();assert.equal(tap.finish(1,20,20,tapRect),false);
+});
+
+test('GlassPopover MORPH anima solo un contorno acotado y conserva los resortes originales',async()=>{
+ const {MORPH,stepSpring}=await import('../src/glass/engine.js');
+ assert.equal(MORPH.openSpeed,30);assert.equal(MORPH.crossSpeed,16);assert.equal(MORPH.crossDamping,.58);assert.equal(MORPH.calmSpeed,12);assert.equal(MORPH.openDelay,.1);
+ const panel={width:300,height:500},anchor={width:80,height:42};
+ const frames=popoverRimFrames(stepSpring,MORPH,panel,anchor);
+ assert.equal(frames.length,41);assert.equal(frames[0].transform,'scale(0.26667,0.08400)');assert.equal(frames[0].opacity,0);
+ assert.ok(frames.some(f=>f.opacity>.1));assert.deepEqual(frames.at(-1),{transform:'scale(1,1)',opacity:0});
+ for(const f of frames){const xy=f.transform.match(/scale\(([^,]+),([^\)]+)\)/).slice(1).map(Number);assert.ok(xy.every(v=>Number.isFinite(v)&&v>0&&v<=1));assert.ok(f.opacity>=0&&f.opacity<=.8);}
+ assert.deepEqual(popoverRimFrames(stepSpring,MORPH,{width:0,height:500},anchor),[]);
+ assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
 });

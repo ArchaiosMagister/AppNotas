@@ -104,6 +104,22 @@
  html:not([data-theme="dark"],[data-theme="oled"]) :is([data-appnotas-optical-theme="dark"],[data-appnotas-optical-theme="oled"])>[data-schola-optics-canvas],
  html[data-theme="dark"] :is([data-appnotas-optical-theme="light"],[data-appnotas-optical-theme="oled"])>[data-schola-optics-canvas],
  html[data-theme="oled"] :is([data-appnotas-optical-theme="light"],[data-appnotas-optical-theme="dark"])>[data-schola-optics-canvas]{visibility:hidden!important}
+ /* GlassPopover MORPH: animate only the clipped, inert border material.
+    Native menu geometry, scroll, content, focus and hit areas never move. */
+ html[data-appnotas-style="glass"] .header-tools-panel>[data-appnotas-popup-clip]{
+   position:absolute;inset:0;display:block;min-width:0;min-height:0;
+   overflow:hidden;overflow:clip;contain:paint;pointer-events:none;
+   z-index:-1;border-radius:inherit;
+ }
+ html[data-appnotas-style="glass"] [data-appnotas-popup-ring]{
+   position:absolute;inset:1px;display:block;box-sizing:border-box;
+   border-radius:inherit;border:1px solid var(--an-glass-rim);
+   box-shadow:inset 0 1px 5px var(--an-glass-highlight),inset 0 -1px 3px var(--an-glass-sheen);
+   opacity:0;pointer-events:none;
+ }
+ @media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-appnotas-popup-clip]{display:none!important}
+ }
  /* Animate only existing PWA labels, never duplicate the text/access name. */
  html[data-appnotas-style="glass"] .header-tools-panel .pwa-controls :is(.pwa-install-label,.pwa-update-label){display:inline-block}
  /* Inputs, search, selects and date pickers retain the browser's real
@@ -197,4 +213,4 @@
    [data-appnotas-lens-clip]{display:none!important}
  }
 }
-@media print{[data-schola-optics-canvas],[data-appnotas-lens-clip]{display:none!important}}
+@media print{[data-schola-optics-canvas],[data-appnotas-lens-clip],[data-appnotas-popup-clip]{display:none!important}}
