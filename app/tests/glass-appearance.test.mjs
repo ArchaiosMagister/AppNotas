@@ -108,7 +108,7 @@ test('Elasticidad óptica restringida a comandos fijos, sin cambiar el área pul
  gel.begin(1,20,20,{left:0,top:0,width:44,height:44});
  assert.equal(gel.move(2,100,20),false);assert.equal(gel.move(1,100,20),true);
  settle();assert.ok(gel.shape(44,44).x>1&&gel.shape(44,44).sx>1);
- gel.release(1);settle();assert.deepEqual(gel.shape(44,44),{x:0,y:0,sx:1,sy:1});
+ assert.equal(gel.release(2),false);assert.equal(gel.release(1),true);assert.equal(gel.release(1),false);settle();assert.deepEqual(gel.shape(44,44),{x:0,y:0,sx:1,sy:1});
  const host={matches:s=>s.startsWith('#toggle-navigation,'),closest:()=>null};
  assert.equal(allowsOpticalPull(host,'button'),true);assert.equal(allowsOpticalPull(host,'action'),false);
  assert.equal(allowsOpticalPull({...host,matches:()=>false},'button'),false);

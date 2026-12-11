@@ -81,8 +81,8 @@ try{
   const {mountGlassSurface}=await import(path),api=await import(path.replace('surface.js','engine.js'));
   const button=document.createElement('button');button.textContent='Óptica';button.type='button';
   Object.assign(button.style,{position:'fixed',left:'60px',top:'60px',width:'44px',height:'44px',zIndex:'9999'});
-  document.body.append(button);let view;
-  const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+  document.body.append(button);let view,wakes=0;
+  const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){wakes++;},light(){}};
   const painter={drawDom(){},drawAround(){}};
   const session=mountGlassSurface(button,'button',engine,api,painter,{opticalPull:true,captureRoot:button,theme:()=> 'light'});
   if(!session)throw Error('elastic button not mounted');
@@ -93,19 +93,27 @@ try{
    // Let initial ResizeObserver measure settle before simulating a press.
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    const rect=button.getBoundingClientRect(),initial=view.lens(true);
+   const beforeIdle=wakes;
+   for(let i=0;i<30;i++)window.dispatchEvent(event('pointermove',1,rect.left+i,rect.top,0));
+   window.dispatchEvent(event('pointerup',8,rect.left,rect.top,0));
+   const idle=wakes===beforeIdle;
    button.dispatchEvent(event('pointerdown',1,rect.left+22,rect.top+22,1));
    window.dispatchEvent(event('pointermove',1,rect.right+50,rect.top+22,1));run();
    const moved=view.lens(true),after=button.getBoundingClientRect();
+   const beforeOther=wakes;
+   window.dispatchEvent(event('pointercancel',8,rect.right+50,rect.top+22,0));
+   window.dispatchEvent(event('pointermove',1,rect.right+50,rect.top+22,1));
+   const otherIdle=wakes===beforeOther;
    const fixed=rect.left===after.left&&rect.top===after.top&&rect.width===after.width&&rect.height===after.height&&!button.style.translate&&!button.style.scale;
    window.dispatchEvent(event('pointercancel',1,rect.right+50,rect.top+22,0));run();
    const rest=view.lens(true);
    button.dispatchEvent(event('pointerdown',2,rect.left+22,rect.top+22,1,'touch'));
    window.dispatchEvent(event('pointermove',2,rect.right+50,rect.top+22,1,'touch'));run();
    const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));
-   return {pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
+   return {idle,otherIdle,pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
   }finally{session.dispose();button.remove();}
  },url+'src/glass/surface.js');
- assert.deepEqual(pullAudit,{pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
+ assert.deepEqual(pullAudit,{idle:true,otherIdle:true,pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
 
       const allow=await page.evaluate(async()=>{
         const {allowsOpticalPull}=await import('/src/glass/adapter.js');

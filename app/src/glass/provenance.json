@@ -19,9 +19,9 @@
     },
     {
       "name": "surface.js",
-      "gitBlob": "e282438e71c676ab240c59d252b2f2f304387688",
-      "sha256": "cacbaa099ffd71aaaf591463444fbde70ca82f8631fd0c5c293feb87837eb1ad",
-      "adaptation": "PULL óptico optativo trasladado de Syntaxis 0336d738; se mantiene el código MIT fijado y el comportamiento sin opt-in."
+      "gitBlob": "7edd4f29b1a231c8c5ab2eb0af373da992cdff16",
+      "sha256": "ce99da26db7dd4d8beb6a307476f57fa70837831e94db6de2b1434120ab146f7",
+      "adaptation": "PULL óptico optativo de Syntaxis 0336d738; reposo y aislamiento de punteros de bcc5067. Fuentes MIT intactas."
     },
     {
       "name": "styles.css",
