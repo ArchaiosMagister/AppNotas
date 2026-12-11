@@ -5029,3 +5029,7 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .tracking-summary-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tracking-summary-row>span:first-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){.tracking-table .tracking-student{min-width:112px;max-width:150px}.tracking-table th,.tracking-table td{padding:6px}.tracking-table thead th{min-width:150px}.tracking-table thead .tracking-student{min-width:112px}}
+
+/* Entregas fuera de plazo: color propio y etiqueta explícita, sin penalización. */
+.tracking-select[data-tracking-status=late],.tracking-chip[data-tracking-status=late]{border-color:#c26d24;background:color-mix(in srgb,var(--surface) 85%,#c26d24)}
+.tracking-panel,.tracking-scroller{min-width:0;max-width:100%}
