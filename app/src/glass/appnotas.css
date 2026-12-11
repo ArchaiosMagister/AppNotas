@@ -8,6 +8,7 @@
    --an-glass-highlight:rgb(255 255 255 / .65);
    --an-glass-depth:rgb(28 43 66 / .12);
    --an-glass-sheen:rgb(255 255 255 / .17);
+   --an-field-hairline:rgb(0 0 0 / .13);--an-field-face-light:rgb(255 255 255 / .25);--an-field-rim-light:rgb(255 255 255 / .75);
    --an-glass-shadow:0 6px 22px var(--an-glass-depth),0 1px 4px var(--an-glass-depth);
  }
  html[data-appnotas-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
@@ -15,6 +16,7 @@
    --an-glass-highlight:rgb(255 255 255 / .17);
    --an-glass-depth:rgb(0 0 0 / .28);
    --an-glass-sheen:rgb(255 255 255 / .08);
+   --an-field-hairline:rgb(255 255 255 / .13);--an-field-face-light:rgb(255 255 255 / .075);--an-field-rim-light:rgb(255 255 255 / .24);
  }
  /* Panel/card and navigation materials. Grade table cells and their
     semantic colors remain untouched; no transparency over student data. */
@@ -151,6 +153,23 @@
  }
  html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select option{
    color:#fff;background:#293b4b;
+ }
+ /* GlassInput / GlassSearch material only on allowlisted shell fields.
+    The opaque dark course picker remains dark even in light appearance. */
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){
+   /* The old skin transitions box-shadow for every select. A pointer
+      reflection is sampled on demand and must not chase that transition. */
+   transition:none;
+   box-shadow:inset 0 0 0 .85px var(--an-field-hairline),var(--an-field-light,inset 0 0 0 transparent),inset 0 1px 3px var(--an-glass-depth),inset 0 -1px 0 var(--an-field-face-light),0 2px 6px var(--an-glass-depth);
+ }
+ html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select{
+   --an-field-hairline:rgb(255 255 255 / .13);--an-field-face-light:rgb(255 255 255 / .075);--an-field-rim-light:rgb(255 255 255 / .32);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){transition:border-color .12s ease,background-color .12s ease}
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-field-glint]{
+     --an-field-light:inset var(--appnotas-field-light-x,0px) var(--appnotas-field-light-y,0px) 2px -1px var(--an-field-rim-light);
+   }
  }
  /* Switch only where the app already declares an actual switch.
     Its value, label, focus and change event are still native. */

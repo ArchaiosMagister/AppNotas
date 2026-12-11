@@ -209,6 +209,31 @@ try{
       });
       assert.ok(yearStyle.ratio>=4.5,name+' contraste '+JSON.stringify(yearStyle));
       assert.equal(yearStyle.appearance,'none');
+      // Audit only geometry and native state of the fictitious course selector.
+      await academicYear.focus();
+      assert.ok(await academicYear.evaluate(n=>!getComputedStyle(n).transitionProperty.split(',').map(s=>s.trim()).some(s=>s==='all'||s==='box-shadow')),'El reflejo no debe heredar la transición de box-shadow');
+      const beforeLight=await academicYear.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement}));
+      const fieldBox=await academicYear.boundingBox();assert.ok(fieldBox&&fieldBox.width>12&&fieldBox.height>8);
+      const pointer=async(type,x,y,pointerType='mouse')=>academicYear.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:7,button:0,clientX:x,clientY:y,bubbles:true});
+      const fieldLeft=fieldBox.x+4,fieldRight=fieldBox.x+fieldBox.width-4,fieldY=fieldBox.y+fieldBox.height/2;
+      await pointer('pointermove',fieldLeft,fieldY);
+      await page.waitForFunction(()=>parseFloat(document.querySelector('#academic-course-select').style.getPropertyValue('--appnotas-field-light-x'))>2);
+      const lit=await academicYear.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement}));
+      assert.notEqual(lit.shadow,beforeLight.shadow);assert.deepEqual({...lit,shadow:beforeLight.shadow},beforeLight);
+      await pointer('pointermove',fieldRight,fieldY);
+      await page.waitForFunction(()=>parseFloat(document.querySelector('#academic-course-select').style.getPropertyValue('--appnotas-field-light-x'))< -2);
+      assert.notEqual(await academicYear.evaluate(n=>getComputedStyle(n).boxShadow),lit.shadow);
+      await pointer('pointerout',fieldRight,fieldY);
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint]')&&!document.querySelector('#academic-course-select').style.getPropertyValue('--appnotas-field-light-x'));
+      assert.deepEqual(await academicYear.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement})),beforeLight);
+      await pointer('pointerdown',fieldLeft,fieldY,'touch');
+      await page.waitForFunction(()=>document.querySelector('#academic-course-select').hasAttribute('data-appnotas-field-glint'));
+      await pointer('pointercancel',fieldLeft,fieldY,'touch');
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint]'));
+      await pointer('pointermove',fieldRight,fieldY,'touch');
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.equal(await page.locator('[data-appnotas-field-glint]').count(),0);
+      await academicYear.blur();
       await page.waitForFunction(()=>document.querySelector('.course-buttons')?.hasAttribute('data-appnotas-lens')&&document.querySelector('.term-buttons')?.hasAttribute('data-appnotas-lens'));
       const periods=page.locator('.term-buttons button[data-period-choice]');
       const previousPeriod=await periods.evaluateAll(nodes=>nodes.findIndex(n=>n.getAttribute('aria-pressed')==='true'));
@@ -308,7 +333,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.

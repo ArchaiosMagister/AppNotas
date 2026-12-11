@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -148,4 +148,17 @@ test('Los tres popovers nativos y el GlassDialog original animan solo decoracion
  const frames=dialogRimFrames();assert.equal(frames.length,21);assert.deepEqual(frames[0],{transform:'scale(0.92000)',opacity:0});
  assert.deepEqual(frames.at(-1),{transform:'scale(1.00000)',opacity:0});
  assert.ok(frames.some(f=>f.transform==='scale(1.00752)'));assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=1));
+});
+
+test('GlassInput directional reflection: only allowlisted configuration fields, bounded offsets',()=>{
+ const accepted='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]';
+ const native={matches:s=>s===accepted,closest:s=>s==='.shell:not(.student-focus)'?{}:null};
+ assert.equal(isNativeGlassField(native),true);
+ assert.equal(isNativeGlassField({...native,matches:()=>false}),false);
+ assert.equal(isNativeGlassField({...native,closest:()=>({})}),false);
+ assert.equal(isNativeGlassField({...native,closest:()=>null}),false);assert.equal(isNativeGlassField(null),false);
+ const r={left:10,top:20,width:200,height:40};
+ assert.deepEqual(fieldLightOffsets(r,10,20),{x:3,y:2});assert.deepEqual(fieldLightOffsets(r,210,60),{x:-3,y:-2});assert.deepEqual(fieldLightOffsets(r,110,40),{x:0,y:0});
+ for(const [x,y] of [[9,40],[211,40],[110,19],[110,61],[NaN,40],[110,Infinity]])assert.equal(fieldLightOffsets(r,x,y),null);
+ assert.equal(fieldLightOffsets({...r,width:0},10,40),null);assert.equal(fieldLightOffsets(null,10,20),null);
 });
