@@ -508,7 +508,8 @@ export const TRACKING_KINDS=Object.freeze({
     "label": "Entrega",
     "yes": "Entregado",
     "no": "No entregado",
-    "partial": "Entrega parcial"
+    "partial": "Entrega parcial",
+    "late": "Entrega tardía"
   },
   "completion": {
     "label": "Realización",
@@ -526,7 +527,7 @@ export const TRACKING_KINDS=Object.freeze({
 export function trackingOptions(kind){
   if(!Object.hasOwn(TRACKING_KINDS,kind))throw Error('Tipo de seguimiento inválido.');
   const k=TRACKING_KINDS[kind];
-  return [['','Sin registrar'],['yes',k.yes],['no',k.no],['partial',k.partial],['excused','Justificado']];
+  return [['','Sin registrar'],['yes',k.yes],...(k.late?[['late',k.late]]:[]),['no',k.no],['partial',k.partial],['excused','Justificado']];
 }
 
 function validTrackingDate(value){
