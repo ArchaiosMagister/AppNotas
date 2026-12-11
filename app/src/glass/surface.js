@@ -7,11 +7,53 @@ export function fitsGlassTexture(width,height,dpr=1){
   const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
   return w>=2&&h>=2&&w<=4096&&h<=4096&&w*h<=6500000;
 }
+// Optical-only version of the pinned engine's PULL. The original host,
+// label, focus and hit area are never translated, scaled or captured.
+export function createOpticalPull({PULL,stepSpring,rubberBand}){
+  const x={x:0,v:0},y={x:0,v:0};
+  let held=null;
+  function reset(){held=null;x.x=x.v=y.x=y.v=0;}
+  return {
+    begin(id,px,py,rect){
+      if(!PULL?.on||![px,py,rect.left,rect.top,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)return;
+      held={id,px,py,nx:px,ny:py,rect};
+    },
+    move(id,px,py){if(!held||held.id!==id||!Number.isFinite(px)||!Number.isFinite(py))return false;held.nx=px;held.ny=py;return true;},
+    release(id){if(id===undefined||held?.id===id)held=null;},
+    reset,
+    step(dt,still,w,h){
+      if(still){const changed=!!held||x.x!==0||y.x!==0||x.v!==0||y.v!==0;reset();return changed;}
+      if(!held&&!x.x&&!x.v&&!y.x&&!y.v)return false;
+      const size=Math.max(w,h,1),small=size<=PULL.smallUntil;
+      let tx=0,ty=0;
+      if(held){
+        const {rect,px,py,nx,ny}=held;
+        const outside=(v,lo,hi)=>v-Math.max(lo,Math.min(hi,v));
+        const dx=small?nx-px:outside(nx,rect.left,rect.left+rect.width);
+        const dy=small?ny-py:outside(ny,rect.top,rect.top+rect.height);
+        const limit=small?PULL.smallReach+PULL.smallReachPerPx*size:Math.min(PULL.reachMax,PULL.reach+PULL.reachPerPx*size);
+        tx=rubberBand(dx,limit,PULL.resistance);ty=rubberBand(dy,limit,PULL.resistance);
+      }
+      const spring=held?{omega:2*Math.PI/(PULL.follow+PULL.followPerPx*size),zeta:1}:{omega:2*Math.PI/PULL.release,zeta:1-PULL.releaseBounce};
+      const bx=x.x,by=y.x,bvx=x.v,bvy=y.v;
+      const mx=stepSpring(x,tx,spring,dt),my=stepSpring(y,ty,spring,dt);
+      // A settled held pointer does not keep the engine awake. A new move
+      // wakes it again, and the final frame is drawn when returning to zero.
+      return mx||my||x.x!==bx||y.x!==by||x.v!==bvx||y.v!==bvy;
+    },
+    shape(w,h){
+      const most=Math.max(w,h)<=PULL.smallUntil?PULL.smallStretchMax:PULL.stretchMax;
+      const along=(s,length)=>Math.min(most,PULL.stretch*Math.abs(s.x)/Math.max(length,1)+PULL.stretchPerSpeed*Math.abs(s.v));
+      const kx=along(x,w),ky=along(y,h);
+      return {x:x.x,y:y.x,sx:(1+kx)/Math.sqrt(1+ky),sy:(1+ky)/Math.sqrt(1+kx)};
+    }
+  };
+}
 export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const root=host.ownerDocument.documentElement;
   const {action=false,onFailure=()=>{},onReady=()=>{},captureRoot=host.ownerDocument.body,
     theme=()=>root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),
-    palette={}}=options;
+    palette={},opticalPull=false}=options;
   const {stepSpring,SPRINGS,clamp,lerp,smooth,DESIGN_HEIGHT,surfaceColorOf,rgbCss}=api;
   const {drawDom,drawAround}=snapshot;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -24,6 +66,7 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
   const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button'||kind==='button-group',toast=kind==='toast',panel=kind==='panel'||toast||accordion,clear=kind==='navigation'||kind==='control'||panel;
+  const gel=button&&opticalPull&&!action&&api.PULL&&api.rubberBand?createOpticalPull(api):null;
   let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0;
   let phase=host.dataset.updateState;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
@@ -86,14 +129,15 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
         return active;
       }
       if(!button)return false;
-      if(still){for(const s of [press,sx,sy])s.x=s.v=0;drop.x=apart()?1:0;drop.v=pulse=0;return false;}
+      const elastic=gel?.step(dt,still||!view.visible||host.matches(':disabled,[aria-disabled="true"]'),w,h);
+      if(still){for(const s of [press,sx,sy])s.x=s.v=0;drop.x=apart()?1:0;drop.v=pulse=0;return Boolean(elastic);}
       const greeting=pulse>0;pulse=Math.max(0,pulse-dt);
       const a=stepSpring(press,pressed||greeting?1:0,SPRINGS.press,dt);
       const b=stepSpring(sx,hovered||greeting?1:0,SPRINGS.hoverX,dt);
       const c=stepSpring(sy,hovered||greeting?1:0,SPRINGS.hoverY,dt);
       const separate=apart();
       const d=action&&stepSpring(drop,separate?1:0,separate?SPRINGS.dropletOut:SPRINGS.dropletIn,dt);
-      return a||b||c||d||greeting;
+      return a||b||c||d||greeting||Boolean(elastic);
     },
     lens(refresh){
       if(disposed)return null;
@@ -110,11 +154,21 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
       // Reservar sombra y elasticidad sin producir scroll horizontal a 320 px.
       const padX=Math.max(0,Math.min(14,Math.floor(rect.left),Math.floor(innerWidth-rect.right)));
       const padY=Math.max(0,Math.min(12,Math.floor(rect.top+scrollY)));
-      const width=w+2*padX,height=h+padY+Math.max(14,Math.min(36,h*.65));
+      const padBottom=Math.max(14,Math.min(36,h*.65));
+      const width=w+2*padX,height=h+padY+padBottom;
       const pc=clamp(press.x);
       let cx=w/2,cy=h/2,hx=w/2,hy=h/2;
       if(tabs){[cx,cy,hx,hy]=travel.map(s=>s.x);}
       else if(button){hx+=w*.035*pc+h*.035*sx.x;hy+=h*.035*pc+h*.055*sy.x;}
+      if(gel){
+        const g=gel.shape(w,h);
+        if(g.x||g.y||g.sx!==1||g.sy!==1){
+          // Clamp to the existing canvas margin; never enlarge the page.
+          hx=Math.min(width/2,hx*g.sx);hy=Math.min(height/2,hy*g.sy);
+          cx=Math.max(hx-padX,Math.min(w+padX-hx,cx+g.x));
+          cy=Math.max(hy-padY,Math.min(h+padBottom-hy,cy+g.y));
+        }
+      }
       // Geometría de GlassLayer (DROPLET_GAP=.25): la gota de acción se
       // separa al descansar y vuelve al cuerpo durante la operación.
       const t=action&&w>=h*2.7?clamp(drop.x,0,1.06):0;
@@ -183,10 +237,10 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     },
     lost(){delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;onFailure();}
   };
-  const ro=new ResizeObserver(()=>{measureTabs(true);dirty();});
+  const ro=new ResizeObserver(()=>{gel?.reset();measureTabs(true);dirty();});
   const io=new IntersectionObserver(([entry])=>{
     if(toast&&entry.isIntersecting&&!view.visible){arrive.x=.8;arrive.v=0;}
-    view.visible=entry.isIntersecting;dirty();
+    view.visible=entry.isIntersecting;if(!view.visible)gel?.reset();dirty();
   });
   const mo=new MutationObserver(()=>{
     measureTabs(false);
@@ -202,10 +256,23 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
     host.addEventListener('pointerenter',e=>{hovered=e.pointerType==='mouse'&&!disabled();engine.wake();},{signal});
-    host.addEventListener('pointerdown',()=>{pressed=!disabled();engine.wake();},{signal});
+    host.addEventListener('pointerdown',event=>{
+      pressed=!disabled();
+      if(pressed&&gel&&event.isPrimary&&event.button===0&&['mouse','pen'].includes(event.pointerType))gel.begin(event.pointerId,event.clientX,event.clientY,host.getBoundingClientRect());
+      engine.wake();
+    },{signal,passive:true});
     const release=()=>{pressed=false;engine.wake();};
     host.addEventListener('pointerleave',()=>{hovered=false;release();},{signal});
-    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,release,{signal});
+    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,event=>{gel?.release(event.pointerId);release();},{signal,passive:true});
+    if(gel){
+      window.addEventListener('pointermove',event=>{
+        if(!event.buttons){gel.release(event.pointerId);engine.wake();return;}
+        if(gel.move(event.pointerId,event.clientX,event.clientY))engine.wake();
+      },{signal,passive:true});
+      // No pointer capture or preventDefault. Scroll, native click and
+      // keyboard activation stay owned by the original button.
+      window.addEventListener('scroll',()=>{gel.reset();dirty();},{signal,passive:true,capture:true});
+    }
   }
   window.addEventListener('scroll',repaint,{signal,passive:true,capture:true});
   measureTabs(true);
