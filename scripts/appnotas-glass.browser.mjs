@@ -109,11 +109,32 @@ try{
    const rest=view.lens(true);
    button.dispatchEvent(event('pointerdown',2,rect.left+22,rect.top+22,1,'touch'));
    window.dispatchEvent(event('pointermove',2,rect.right+50,rect.top+22,1,'touch'));run();
-   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));
-   return {idle,otherIdle,pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
+   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));run();
+   const restTouch=view.lens(true);
+   const cx=rect.left+22,cy=rect.top+22;
+   let clicks=0;button.addEventListener('click',()=>clicks++);
+   const startTouch=id=>button.dispatchEvent(event('pointerdown',id,cx,cy,1,'touch'));
+   const endTouch=id=>button.dispatchEvent(event('pointerup',id,cx,cy,0,'touch'));
+   const sizeAfter=()=>{for(let i=0;i<5;i++)view.step(1/60,false);return view.lens(true);};
+   startTouch(3);endTouch(3);const echoed=sizeAfter();
+   const pulse=echoed.hx>restTouch.hx+.1&&Math.abs(echoed.cx-restTouch.cx)<.01;
+   run();const echoRest=view.lens(true);
+   const pulseSettled=Math.abs(echoRest.hx-restTouch.hx)<.01;
+   startTouch(4);window.dispatchEvent(event('pointercancel',4,cx,cy,0,'touch'));
+   const cancelled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(5);button.dispatchEvent(event('pointermove',5,cx+15,cy,1,'touch'));endTouch(5);
+   const dragged=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(6);window.dispatchEvent(new Event('scroll'));endTouch(6);
+   const scrolled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(7);endTouch(7);view.step(1/60,true);
+   const still=Math.abs(view.lens(true).hx-restTouch.hx)<.01;run();
+   startTouch(8);button.disabled=true;endTouch(8);
+   const disabled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;button.disabled=false;run();
+   const endRect=button.getBoundingClientRect();
+   return {idle,otherIdle,pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,pulse,pulseSettled,cancelled,dragged,scrolled,still,disabled,native:button.textContent==='Óptica'&&clicks===0&&endRect.width===rect.width&&endRect.height===rect.height};
   }finally{session.dispose();button.remove();}
  },url+'src/glass/surface.js');
- assert.deepEqual(pullAudit,{idle:true,otherIdle:true,pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
+ assert.deepEqual(pullAudit,{idle:true,otherIdle:true,pulled:true,fixed:true,settled:true,touchFixed:true,pulse:true,pulseSettled:true,cancelled:true,dragged:true,scrolled:true,still:true,disabled:true,native:true});
 
       const allow=await page.evaluate(async()=>{
         const {allowsOpticalPull}=await import('/src/glass/adapter.js');
