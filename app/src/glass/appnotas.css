@@ -18,7 +18,7 @@
  }
  /* Panel/card and navigation materials. Grade table cells and their
     semantic colors remain untouched; no transparency over student data. */
- html[data-appnotas-style="glass"] .shell :is(.topbar,.tabs,.toolbar,.panel,.curr-card,.curr-filters,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.room-toolbar,.room-allocation-preview,.header-tools-panel,.group-actions-panel,.planner-create-menu),
+ html[data-appnotas-style="glass"] .shell :is(.topbar,.tabs,.toolbar,.panel,.curr-card,.curr-filters,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.room-toolbar,.room-allocation-preview,.header-tools-panel,.group-actions-panel,.planner-create-options),
  html[data-appnotas-style="glass"] #modal[open]{
    border-color:var(--an-glass-rim);
    /* Historical course skins have more specific shadow declarations. The
@@ -28,7 +28,7 @@
  html[data-appnotas-style="glass"] .shell :is(.panel-pad,.curr-card,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.header-tools-panel,.group-actions-panel){
    border-radius:18px;
  }
- html[data-appnotas-style="glass"] .shell :is(.panel-header,.planner-controls,.planner-intro,.header-tools-panel,.group-actions-panel,.planner-create-menu),
+ html[data-appnotas-style="glass"] .shell :is(.panel-header,.planner-controls,.planner-intro,.header-tools-panel,.group-actions-panel,.planner-create-options),
  html[data-appnotas-style="glass"] #modal[open]{
    background-color:var(--surface,#fff);
    background-image:linear-gradient(155deg,var(--an-glass-sheen),transparent 40%,color-mix(in srgb,var(--accent,#526f97) 5%,transparent))!important;
@@ -106,14 +106,15 @@
  html[data-theme="oled"] :is([data-appnotas-optical-theme="light"],[data-appnotas-optical-theme="dark"])>[data-schola-optics-canvas]{visibility:hidden!important}
  /* GlassPopover MORPH: animate only the clipped, inert border material.
     Native menu geometry, scroll, content, focus and hit areas never move. */
- html[data-appnotas-style="glass"] .header-tools-panel>[data-appnotas-popup-clip]{
+ html[data-appnotas-style="glass"] .group-actions-panel[data-appnotas-popup-static]{position:relative;z-index:auto}
+ html[data-appnotas-style="glass"] :is(.header-tools-panel,.group-actions-panel,.planner-create-options,#modal[open])>[data-appnotas-popup-clip]{
    position:absolute;inset:0;display:block;min-width:0;min-height:0;
    overflow:hidden;overflow:clip;contain:paint;pointer-events:none;
-   z-index:-1;border-radius:inherit;
+   z-index:2;border-radius:inherit;
  }
  html[data-appnotas-style="glass"] [data-appnotas-popup-ring]{
    position:absolute;inset:1px;display:block;box-sizing:border-box;
-   border-radius:inherit;border:1px solid var(--an-glass-rim);
+   border-radius:inherit;border:1.5px solid var(--an-glass-rim);
    box-shadow:inset 0 1px 5px var(--an-glass-highlight),inset 0 -1px 3px var(--an-glass-sheen);
    opacity:0;pointer-events:none;
  }
