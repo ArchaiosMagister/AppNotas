@@ -16,7 +16,7 @@ test('seguimiento no evaluable no altera calificaciones, competencias, cierres n
  const before=structuredClone(doc);
  const measure=d=>({grade:overallGrade(d,student.id,group.id,period.id),itaca:itacaGrade(d,student.id,group.id,period.id),final:finalGrade(d,student.id,group.id),competencies:d.competencies.map(c=>competencyGrade(d,student.id,c.id,group.id,period.id)),breakdown:calculationBreakdown(d,student.id,group.id,period.id),review:reviewEvaluation(d,group.id,period.id),periodStats:periodClassStatistics(d,group.id,period.id),finalStats:finalClassStatistics(d,group.id),signature:evaluationSignature(d,group.id,period.id)});
  const baseline=measure(doc),a=add(doc,group,period);
- for(const status of ['no','partial','excused','yes','']){setTrackingStatus(doc,a.id,student.id,status);assert.deepEqual(measure(doc),baseline);}
+ for(const status of ['no','partial','late','excused','yes','']){setTrackingStatus(doc,a.id,student.id,status);assert.deepEqual(measure(doc),baseline);}
  markTrackingPending(doc,a.id);
  assert.deepEqual(doc.grades,before.grades);assert.deepEqual(doc.assessments,before.assessments);
  assertClosedEvaluationChanges(before,doc);assertModel(doc);
@@ -86,7 +86,7 @@ test('compatibilidad antigua, eliminación en cascada y deshacer',()=>{
 
 test('copia cifrada y restauración mantienen los estados sin texto identificable en el archivo',async()=>{
  const {doc,group,period,student}=setup(),a=add(doc,group,period,{name:'Seguimiento ficticio confidencial'});
- setTrackingStatus(doc,a.id,student.id,'partial');ensureBookMetadata(doc);
+ setTrackingStatus(doc,a.id,student.id,'late');ensureBookMetadata(doc);
  const password='Frase muy larga para prueba de seguimiento 2026!';
  const {key,envelope}=await createVault(password,doc);
  assert.deepEqual((await unlockVault(password,envelope)).doc.trackingActivities,doc.trackingActivities);
@@ -94,4 +94,20 @@ test('copia cifrada y restauración mantienen los estados sin texto identificabl
  const bytes=JSON.stringify(portable.file);assert(!bytes.includes(a.name));
  const restored=await readBackupFile({size:bytes.length,text:async()=>bytes},password);
  assert.deepEqual(restored.doc.trackingActivities,doc.trackingActivities);assertModel(restored.doc);
+});
+
+test('entrega tardía: estado independiente, visible, válido solo para entregas y respetado por la acción colectiva',()=>{
+ const {doc,group,period,student}=setup(),a=add(doc,group,period,{visibleToStudent:true}),b=add(doc,group,period,{kind:'completion'}),c=add(doc,group,period,{kind:'review'});
+ assert.deepEqual(trackingOptions('delivery').map(x=>x[1]),['Sin registrar','Entregado','Entrega tardía','No entregado','Entrega parcial','Justificado']);
+ assert.throws(()=>setTrackingStatus(doc,b.id,student.id,'late'),/inválido/);
+ assert.throws(()=>setTrackingStatus(doc,c.id,student.id,'late'),/inválido/);
+ const initial=structuredClone(doc.grades);
+ setTrackingStatus(doc,a.id,student.id,'no');setTrackingStatus(doc,a.id,student.id,'late');
+ assert.equal(trackingStatus(a,student.id),'late');
+ assert.equal(markTrackingPending(doc,a.id),doc.students.length-1);
+ assert.equal(trackingStatus(a,student.id),'late');
+ assert.equal(studentTracking(doc,group.id,period.id,student.id,true)[0].label,'Entrega tardía');
+ const invalid=structuredClone(doc);invalid.trackingActivities.find(x=>x.id===b.id).records.push({studentId:student.id,status:'late'});
+ assert.throws(()=>assertModel(invalid),/seguimiento inválido/);
+ assert.deepEqual(doc.grades,initial);assertModel(doc);
 });
