@@ -198,14 +198,16 @@ function scheduleDeferredRefresh(){
  refreshTimer=setTimeout(()=>{
   refreshTimer=null;
   if(!STATE.doc||STATE.pending||!canRefreshView())return;
-  const view=currentView(),table=$('.table-scroller');
-  const scroll=table&&{left:table.scrollLeft,top:table.scrollTop,x:window.scrollX,y:window.scrollY};
+  const view=currentView(),table=$('.table-scroller'),tracking=$('.tracking-scroller');
+  const scroll=(table||tracking)&&{left:table?.scrollLeft??0,top:table?.scrollTop??0,trackingLeft:tracking?.scrollLeft??0,trackingTop:tracking?.scrollTop??0,x:window.scrollX,y:window.scrollY};
   const changed=applyDeferredPeriod();
   if(changed||deferredRender){
    render();
    if(!changed&&scroll&&sameView(view)){
     const next=$('.table-scroller');
     if(next){next.scrollLeft=scroll.left;next.scrollTop=scroll.top;}
+    const nextTracking=$('.tracking-scroller');
+    if(nextTracking){nextTracking.scrollLeft=scroll.trackingLeft;nextTracking.scrollTop=scroll.trackingTop;}
     window.scrollTo(scroll.x,scroll.y);
    }
   }
@@ -753,7 +755,7 @@ function commit(action,label='Modificar cuaderno',reopen=null){
     if(JSON.stringify(before)===JSON.stringify(next))return;
     // Guardar también el scroll al comenzar la escritura para que la reconstrucción
     // completa del DOM tras persistir no vuelva al principio de la página/tabla.
-    const notebookScroll=(label==='Editar nota'||label==='Editar seguimiento')&&sameView(view)&&STATE.tab==='cuaderno'?
+    const notebookScroll=(label==='Editar nota'&&sameView(view)&&STATE.tab==='cuaderno'||label==='Editar seguimiento'&&sameView(view)&&STATE.tab==='cuaderno')?
       {x:window.scrollX,y:window.scrollY,left:$('.table-scroller')?.scrollLeft??0,top:$('.table-scroller')?.scrollTop??0,trackingLeft:$('.tracking-scroller')?.scrollLeft??0,trackingTop:$('.tracking-scroller')?.scrollTop??0}:null;
     markBookChange(next,before);
     await persist(next);
@@ -1857,9 +1859,10 @@ function renderTrackingPanel(doc,groupId,periodId,students){
   if(!activities.length)return '';
   const headers=activities.map(a=>{
     const yes=students.filter(s=>trackingStatus(a,s.id)==='yes').length;
+    const late=a.kind==='delivery'?students.filter(s=>trackingStatus(a,s.id)==='late').length:0;
     const pending=students.filter(s=>!trackingStatus(a,s.id)).length;
     const label=TRACKING_KINDS[a.kind].yes;
-    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(a.date.split('-').reverse().join('/')):''}</small><small>${yes}/${students.length} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
+    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(a.date.split('-').reverse().join('/')):''}</small><small>${yes+late}/${students.length}${a.kind==='delivery'?' entregas · '+late+' tardías':''} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
   }).join('');
   const rows=students.map(s=>`<tr><th scope="row" class="tracking-student">${esc(s.name)}</th>${activities.map(a=>{
     const value=trackingStatus(a,s.id);
@@ -3654,7 +3657,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/student-rubrics.js','./src/classroom.js','./src/seat-allocation.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf','./src/glass/engine.js','./src/glass/dom-snapshot.js','./src/glass/runtime.js','./src/glass/surface.js','./src/glass/styles.css','./src/glass/LICENSE.txt','./src/glass/upstream.json','./src/glass/adapter.js','./src/glass/appnotas.css','./src/glass/provenance.json'];
-      const cache=await caches.open('cuaderno-docente-static-v251-dev');
+      const cache=await caches.open('cuaderno-docente-static-v252-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
