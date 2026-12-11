@@ -753,7 +753,7 @@ function commit(action,label='Modificar cuaderno',reopen=null){
     if(JSON.stringify(before)===JSON.stringify(next))return;
     // Guardar también el scroll al comenzar la escritura para que la reconstrucción
     // completa del DOM tras persistir no vuelva al principio de la página/tabla.
-    const notebookScroll=['Editar nota','Editar seguimiento'].includes(label)&&sameView(view)&&STATE.tab==='cuaderno'?
+    const notebookScroll=(label==='Editar nota'||label==='Editar seguimiento')&&sameView(view)&&STATE.tab==='cuaderno'?
       {x:window.scrollX,y:window.scrollY,left:$('.table-scroller')?.scrollLeft??0,top:$('.table-scroller')?.scrollTop??0,trackingLeft:$('.tracking-scroller')?.scrollLeft??0,trackingTop:$('.tracking-scroller')?.scrollTop??0}:null;
     markBookChange(next,before);
     await persist(next);
@@ -1859,7 +1859,7 @@ function renderTrackingPanel(doc,groupId,periodId,students){
     const yes=students.filter(s=>trackingStatus(a,s.id)==='yes').length;
     const pending=students.filter(s=>!trackingStatus(a,s.id)).length;
     const label=TRACKING_KINDS[a.kind].yes;
-    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(displayDate(a.date)):''}</small><small>${yes}/${students.length} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
+    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(a.date.split('-').reverse().join('/')):''}</small><small>${yes}/${students.length} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
   }).join('');
   const rows=students.map(s=>`<tr><th scope="row" class="tracking-student">${esc(s.name)}</th>${activities.map(a=>{
     const value=trackingStatus(a,s.id);
@@ -1871,7 +1871,7 @@ function renderTrackingPanel(doc,groupId,periodId,students){
 function renderStudentTracking(doc,groupId,periodId,studentId,presenting){
   const activities=studentTracking(doc,groupId,periodId,studentId,presenting);
   if(!activities.length)return '';
-  return `<section class="panel panel-pad student-tracking" data-student-section="tracking"><h3>Seguimiento · No evaluable</h3><div class="student-summary-list">${activities.map(a=>`<div class="student-summary-row tracking-summary-row"><span>${esc(a.name)}${a.date?`<small> · ${esc(displayDate(a.date))}</small>`:''}${!presenting&&!a.visibleToStudent?'<small> · Privada</small>':''}</span><span class="tracking-chip" data-tracking-status="${esc(a.status)}">${esc(a.label)}</span></div>`).join('')}</div></section>`;
+  return `<section class="panel panel-pad student-tracking" data-student-section="tracking"><h3>Seguimiento · No evaluable</h3><div class="student-summary-list">${activities.map(a=>`<div class="student-summary-row tracking-summary-row"><span>${esc(a.name)}${a.date?`<small> · ${esc(a.date.split('-').reverse().join('/'))}</small>`:''}${!presenting&&!a.visibleToStudent?'<small> · Privada</small>':''}</span><span class="tracking-chip" data-tracking-status="${esc(a.status)}">${esc(a.label)}</span></div>`).join('')}</div></section>`;
 }
 
 function openTrackingEditor(id=null){
