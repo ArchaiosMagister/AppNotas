@@ -211,6 +211,7 @@ try{
       assert.equal(yearStyle.appearance,'none');
       // Audit only geometry and native state of the fictitious course selector.
       await academicYear.focus();
+      assert.ok(await academicYear.evaluate(n=>!getComputedStyle(n).transitionProperty.split(',').map(s=>s.trim()).some(s=>s==='all'||s==='box-shadow')),'El reflejo no debe heredar la transición de box-shadow');
       const beforeLight=await academicYear.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement}));
       const fieldBox=await academicYear.boundingBox();assert.ok(fieldBox&&fieldBox.width>12&&fieldBox.height>8);
       const pointer=async(type,x,y,pointerType='mouse')=>academicYear.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:7,button:0,clientX:x,clientY:y,bubbles:true});
