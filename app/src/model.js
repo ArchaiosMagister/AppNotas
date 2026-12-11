@@ -294,6 +294,7 @@ export function assertModel(doc) {
   }
   assertExtracurricular(doc);
   assertClassrooms(doc);
+  assertTrackingActivities(doc);
   if(!doc.groups.every(g=>(g.itacaRounding===undefined||ITACA_ROUNDING.includes(g.itacaRounding))))throw new Error('Regla general de Nota Ítaca inválida.');
   if(!doc.groups.every(g=>g.itacaAttitudeConditions===undefined||(
     g.itacaAttitudeConditions&&typeof g.itacaAttitudeConditions==='object'&&!Array.isArray(g.itacaAttitudeConditions)&&
@@ -498,6 +499,134 @@ export function assertModel(doc) {
     overridden.add(o.studentId+'|'+o.periodId);
   }
   return true;
+}
+
+
+/** Seguimiento no evaluable. No se guarda en assessments, grades ni categorías. */
+export const TRACKING_KINDS=Object.freeze({
+  "delivery": {
+    "label": "Entrega",
+    "yes": "Entregado",
+    "no": "No entregado",
+    "partial": "Entrega parcial"
+  },
+  "completion": {
+    "label": "Realización",
+    "yes": "Realizado",
+    "no": "No realizado",
+    "partial": "Realización parcial"
+  },
+  "review": {
+    "label": "Revisión",
+    "yes": "Revisado",
+    "no": "No revisado",
+    "partial": "Revisión parcial"
+  }
+});
+export function trackingOptions(kind){
+  if(!Object.hasOwn(TRACKING_KINDS,kind))throw Error('Tipo de seguimiento inválido.');
+  const k=TRACKING_KINDS[kind];
+  return [['','Sin registrar'],['yes',k.yes],['no',k.no],['partial',k.partial],['excused','Justificado']];
+}
+
+function validTrackingDate(value){
+  if(value==='')return true;
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const time=Date.parse(value);
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value;
+}
+
+export function trackingDefinitions(doc,groupId,periodId){
+  return (doc.trackingActivities??[]).filter(a=>a.groupId===groupId&&a.periodId===periodId);
+}
+
+export function getTrackingActivity(doc,id){
+  const activity=(doc.trackingActivities??[]).find(a=>a.id===id);
+  if(!activity)throw Error('Actividad de seguimiento inexistente.');
+  return activity;
+}
+
+export function trackingStatus(activity,studentId){
+  return activity.records.find(r=>r.studentId===studentId)?.status??'';
+}
+
+export function trackingLabel(activity,studentId){
+  return trackingOptions(activity.kind).find(([key])=>key===trackingStatus(activity,studentId))?.[1]??'Sin registrar';
+}
+
+export function studentTracking(doc,groupId,periodId,studentId,presenting=false){
+  if(!doc.students.some(s=>s.id===studentId&&s.groupId===groupId))return [];
+  return trackingDefinitions(doc,groupId,periodId).filter(a=>!presenting||a.visibleToStudent).map(a=>({
+    id:a.id,name:a.name,date:a.date,visibleToStudent:a.visibleToStudent,status:trackingStatus(a,studentId),label:trackingLabel(a,studentId)
+  }));
+}
+
+function validateTrackingDefinition(doc,activity){
+  if(!activity||typeof activity.id!=='string'||!activity.id||!doc.groups.some(g=>g.id===activity.groupId)||!doc.periods.some(p=>p.id===activity.periodId)||
+    typeof activity.name!=='string'||!activity.name.trim()||activity.name!==activity.name.trim()||activity.name.length>150||
+    !Object.hasOwn(TRACKING_KINDS,activity.kind)||!validTrackingDate(activity.date)||typeof activity.visibleToStudent!=='boolean'||!Array.isArray(activity.records))
+    throw Error('Actividad de seguimiento inválida.');
+  const ids=new Set(),allowed=new Set(trackingOptions(activity.kind).map(([k])=>k).filter(Boolean));
+  for(const record of activity.records){
+    if(!record||!doc.students.some(s=>s.id===record.studentId&&s.groupId===activity.groupId)||ids.has(record.studentId)||!allowed.has(record.status))
+      throw Error('Registro de seguimiento inválido o duplicado.');
+    ids.add(record.studentId);
+  }
+}
+
+export function assertTrackingActivities(doc){
+  if(doc.trackingActivities===undefined)return true;
+  if(!Array.isArray(doc.trackingActivities))throw Error('Formato de seguimiento inválido.');
+  const ids=new Set();
+  for(const activity of doc.trackingActivities){
+    validateTrackingDefinition(doc,activity);
+    if(ids.has(activity.id)||doc.assessments.some(a=>a.id===activity.id))throw Error('Identificador de seguimiento duplicado.');
+    ids.add(activity.id);
+  }
+  return true;
+}
+
+export function addTrackingActivity(doc,{name,groupId,periodId,kind='delivery',date='',visibleToStudent=false}){
+  const activity={id:uid(),name:typeof name==='string'?name.trim():name,groupId,periodId,kind,date,visibleToStudent,records:[]};
+  validateTrackingDefinition(doc,activity);
+  (doc.trackingActivities??=[]).push(activity);
+  doc.updatedAt=now();
+  return activity;
+}
+
+export function updateTrackingActivity(doc,id,{name,kind,date,visibleToStudent}){
+  const activity=getTrackingActivity(doc,id);
+  const next={...activity,name:name===undefined?activity.name:typeof name==='string'?name.trim():name,
+    kind:kind===undefined?activity.kind:kind,date:date===undefined?activity.date:date,
+    visibleToStudent:visibleToStudent===undefined?activity.visibleToStudent:visibleToStudent};
+  if(next.kind!==activity.kind&&activity.records.length)throw Error('No se puede cambiar el tipo de seguimiento con estados registrados. Crea otra actividad.');
+  validateTrackingDefinition(doc,next);
+  if(JSON.stringify(next)===JSON.stringify(activity))return activity;
+  Object.assign(activity,next);doc.updatedAt=now();return activity;
+}
+
+export function removeTrackingActivity(doc,id){
+  getTrackingActivity(doc,id);
+  doc.trackingActivities=doc.trackingActivities.filter(a=>a.id!==id);doc.updatedAt=now();
+}
+
+export function setTrackingStatus(doc,activityId,studentId,status){
+  const activity=getTrackingActivity(doc,activityId);
+  if(!doc.students.some(s=>s.id===studentId&&s.groupId===activity.groupId))throw Error('Alumno ajeno a esta actividad.');
+  if(!trackingOptions(activity.kind).some(([key])=>key===status))throw Error('Estado de seguimiento inválido.');
+  if(trackingStatus(activity,studentId)===status)return;
+  activity.records=activity.records.filter(r=>r.studentId!==studentId);
+  if(status)activity.records.push({studentId,status});
+  doc.updatedAt=now();
+}
+
+export function markTrackingPending(doc,activityId){
+  const activity=getTrackingActivity(doc,activityId);
+  let count=0;
+  for(const student of doc.students.filter(s=>s.groupId===activity.groupId)){
+    if(!trackingStatus(activity,student.id)){activity.records.push({studentId:student.id,status:'yes'});count++;}
+  }
+  if(count)doc.updatedAt=now();return count;
 }
 
 export function validateCriteria(criteria){
@@ -1298,6 +1427,7 @@ export function removeStudent(doc,studentId){
   if(!doc.students.some(s=>s.id===studentId))throw new Error('Alumno inexistente.');
   doc.grades=doc.grades.filter(g=>g.studentId!==studentId);
   if(doc.gradeObservations)doc.gradeObservations=doc.gradeObservations.filter(g=>g.studentId!==studentId);
+  for(const activity of doc.trackingActivities??[])activity.records=activity.records.filter(r=>r.studentId!==studentId);
   doc.finalOverrides=doc.finalOverrides.filter(o=>o.studentId!==studentId);
   doc.individualCategoryRules=doc.individualCategoryRules.filter(o=>o.studentId!==studentId);
   const groupId=doc.students.find(s=>s.id===studentId).groupId;
@@ -1416,6 +1546,7 @@ export function removePeriod(doc,periodId){
   doc.assessments=doc.assessments.filter(a=>!assessmentIds.has(a.id));
   doc.grades=doc.grades.filter(g=>!assessmentIds.has(g.assessmentId));
   if(doc.gradeObservations)doc.gradeObservations=doc.gradeObservations.filter(n=>!assessmentIds.has(n.assessmentId));
+  if(doc.trackingActivities)doc.trackingActivities=doc.trackingActivities.filter(a=>a.periodId!==periodId);
   doc.gradingProfiles=doc.gradingProfiles.filter(p=>p.periodId!==periodId);
   doc.individualCategoryRules=doc.individualCategoryRules.filter(r=>r.periodId!==periodId);
   doc.finalOverrides=doc.finalOverrides.filter(o=>o.periodId!==periodId);
