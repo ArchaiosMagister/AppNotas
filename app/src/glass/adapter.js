@@ -32,6 +32,15 @@ const GLEAM=['--appnotas-gleam-x','--appnotas-gleam-y'];
 const ACTION_VARS=['--glass-selected','--head-ink','--appnotas-action-gap'];
 const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-dx','--appnotas-lens-dy','--appnotas-lens-sx','--appnotas-lens-sy','--appnotas-lens-curve','--appnotas-lens-radius'];
 const ACCORDION={omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))};
+// GlassToast ARRIVE, upstream mass 1, stiffness 256, damping 19.2.
+export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
+// Only fixed application command labels, never a pupil, grade or message.
+const PWA_LABELS='.header-tools-panel .pwa-controls :is(.pwa-install-label,.pwa-update-label)';
+const PWA_LABEL_STATES=new Map([['Instalar aplicación','install'],['Ya instalada','installed'],['Buscar actualizaciones','check'],['Buscando…','checking'],['Actualización disponible','available']]);
+export const pwaLabelState=value=>PWA_LABEL_STATES.get(value)||null;
+// Native span, not a second accessible label. Adapt GlassSwap's .38s
+// blur/4px rise to a modest whole-label transition that remains legible.
+export function glassSwapFrames(){return [{opacity:.90,filter:'blur(1.6px)',transform:'translateY(3px)'},{opacity:1,filter:'none',transform:'none'}];}
 
 export function readStyle(storage){
   try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
@@ -129,6 +138,8 @@ export function mountAppNotasGlass(doc=document){
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
   const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet(),finishes=new Set();
   let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='',lensViewport='';
+  const labelStates=new WeakMap();let labelNodes=[];
+  const labelObserver=new MutationObserver(()=>refreshLabels());
   const allowedMotion=()=>active&&!motion.matches&&!doc.hidden;
   function vars(node,names){return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);}
   function restore(node,items){for(const [name,value,priority] of items){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}}
@@ -157,6 +168,38 @@ export function mountAppNotasGlass(doc=document){
       animation.finished.catch(()=>{}).finally(()=>{if(motions.get(node)===animation){motions.delete(node);delete node.dataset.appnotasMotion;}});
       return true;
     }catch{return false;}
+  }
+
+  function stopLabelWatch(){
+    labelObserver.disconnect();
+    for(const node of labelNodes){if(node.dataset.appnotasMotion==='swap')cancel(node);labelStates.delete(node);}
+    labelNodes=[];
+  }
+  function refreshLabels(){
+    for(const node of labelNodes){
+      // Only a finite UI state is retained; no other text is recorded.
+      const state=pwaLabelState(node.textContent.trim()),before=labelStates.get(node);
+      labelStates.set(node,state);
+      if(!state||!before||state===before)continue;
+      if(node.dataset.appnotasMotion==='swap')cancel(node);
+      if(!allowedMotion()||!rect(node)||!node.closest('.header-tools[open]')||!node.animate||motions.size>=MAX_MOTIONS||
+        [...motions.keys()].some(target=>target.contains(node)||node.contains(target)))continue;
+      try{
+        const animation=node.animate(glassSwapFrames(),{duration:380,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});
+        motions.set(node,animation);node.dataset.appnotasMotion='swap';
+        animation.finished.catch(()=>{}).finally(()=>{if(motions.get(node)===animation){motions.delete(node);delete node.dataset.appnotasMotion;}});
+      }catch{}
+    }
+  }
+  function watchLabels(shell){
+    if(!allowedMotion()||!shell||shell.classList.contains('student-focus')){stopLabelWatch();return;}
+    const next=[...shell.querySelectorAll(PWA_LABELS)];
+    if(next.length===labelNodes.length&&next.every((node,i)=>node===labelNodes[i]))return;
+    stopLabelWatch();labelNodes=next;
+    for(const node of labelNodes){
+      labelStates.set(node,pwaLabelState(node.textContent.trim()));
+      labelObserver.observe(node,{childList:true,subtree:true,characterData:true});
+    }
   }
   function removeGleam(){
     if(gleamFrame)cancelAnimationFrame(gleamFrame);gleamFrame=0;point=null;
@@ -345,7 +388,7 @@ export function mountAppNotasGlass(doc=document){
       if(node)toastObserver.observe(node,{attributes:true,attributeFilter:['class','hidden']});
     }
     const visible=!!node&&!node.hidden&&!node.classList.contains('hidden');
-    if(visible&&!toastWasVisible&&active)animate(node,'toast',engine?.SPRINGS.press);
+    if(visible&&!toastWasVisible&&active)animate(node,'toast',TOAST_ARRIVE);
     if(!visible&&node)cancel(node);
     toastWasVisible=visible;
   }
@@ -360,10 +403,11 @@ export function mountAppNotasGlass(doc=document){
     root.dataset.appnotasStyle=active?'glass':'classic';
     for(const node of [...motions.keys()])if(!node.isConnected)cancel(node);
     if(!active||doc.hidden){
-      removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
+      stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
       lastView='';visualTheme='';dateIntent=false;modalWasOpen=!!modal?.open;
       root.dataset.appnotasOptics='classic';return;
     }
+    watchLabels(shell);
     if(!motion.matches)void loadEngine();
     if(motion.matches){cancelMotions();removeGleam();stopSweep();}
     if(visualTheme&&visualTheme!==theme())localSweep(shell);
@@ -443,7 +487,7 @@ export function mountAppNotasGlass(doc=document){
   window.addEventListener('resize',()=>{for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
   window.addEventListener('scroll',schedule,{signal,passive:true});
   window.addEventListener('blur',removeGleam,{signal});
-  window.addEventListener('pagehide',()=>{removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
+  window.addEventListener('pagehide',()=>{stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
   doc.addEventListener('visibilitychange',schedule,{signal});
   doc.addEventListener('change',event=>{
@@ -454,6 +498,6 @@ export function mountAppNotasGlass(doc=document){
     if(active||picker?.id==='appnotas-style')schedule();
   },{signal});
   apply();
-  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();if(frame)cancelAnimationFrame(frame);removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
+  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();stopLabelWatch();if(frame)cancelAnimationFrame(frame);removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
 }
 if(typeof document!=='undefined')mountAppNotasGlass();

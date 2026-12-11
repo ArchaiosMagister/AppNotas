@@ -99,6 +99,8 @@
    position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
    max-width:calc(100% + 28px);max-height:calc(100% + 48px);
  }
+ /* Animate only existing PWA labels, never duplicate the text/access name. */
+ html[data-appnotas-style="glass"] .header-tools-panel .pwa-controls :is(.pwa-install-label,.pwa-update-label){display:inline-block}
  /* Inputs, search, selects and date pickers retain the browser's real
     editor/popover, including native keyboard, constraints and VoiceOver. */
  html[data-appnotas-style="glass"] .shell :is(select,input[type="search"],input[type="date"],input[type="time"],.text-field,textarea):not(.note-input,.rubric-rating-input,.grade-colored),
