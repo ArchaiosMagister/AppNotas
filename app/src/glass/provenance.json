@@ -19,9 +19,9 @@
     },
     {
       "name": "surface.js",
-      "gitBlob": "7edd4f29b1a231c8c5ab2eb0af373da992cdff16",
-      "sha256": "ce99da26db7dd4d8beb6a307476f57fa70837831e94db6de2b1434120ab146f7",
-      "adaptation": "PULL óptico optativo de Syntaxis 0336d738; reposo y aislamiento de punteros de bcc5067. Fuentes MIT intactas."
+      "gitBlob": "0bd659615cfc19d9ccdcba9fb84f447d22b05aae",
+      "sha256": "f6a9f5524c9b9dd22d71ba66c19649c7597275f04210f4ba9c2d9f01a4843533",
+      "adaptation": "PULL óptico de Syntaxis 0336d738, reposo bcc5067 y pulso táctil 602919d. Fuentes MIT intactas."
     },
     {
       "name": "styles.css",

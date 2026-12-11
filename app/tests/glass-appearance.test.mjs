@@ -116,6 +116,18 @@ test('Elasticidad óptica restringida a comandos fijos, sin cambiar el área pul
 });
 
 
+test('Eco táctil breve del GlassLayer, con cancelación nativa',async()=>{
+ const {createTouchTap,TOUCH_PULSE}=await import('../src/glass/surface.js');
+assert.equal(TOUCH_PULSE,.16);
+const tap=createTouchTap(),tapRect={left:0,top:0,right:44,bottom:44};
+tap.begin(1,20,20,tapRect);tap.move(2,100,100);assert.equal(tap.finish(2,20,20,tapRect),false);assert.equal(tap.finish(1,21,21,tapRect),true);
+assert.equal(tap.finish(1,21,21,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.move(1,20,40);assert.equal(tap.finish(1,20,20,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.cancel(1);assert.equal(tap.finish(1,20,20,tapRect),false);
+tap.begin(1,43,20,tapRect);assert.equal(tap.finish(1,45,20,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.cancel();assert.equal(tap.finish(1,20,20,tapRect),false);
+});
+
 test('GlassPopover MORPH anima solo un contorno acotado y conserva los resortes originales',async()=>{
  const {MORPH,stepSpring}=await import('../src/glass/engine.js');
  assert.equal(MORPH.openSpeed,30);assert.equal(MORPH.crossSpeed,16);assert.equal(MORPH.crossDamping,.58);assert.equal(MORPH.calmSpeed,12);assert.equal(MORPH.openDelay,.1);

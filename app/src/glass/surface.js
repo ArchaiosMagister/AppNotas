@@ -54,6 +54,28 @@ export function createOpticalPull({PULL,stepSpring,rubberBand}){
     }
   };
 }
+// Upstream GlassLayer PULSE=.16. Use a short optical echo after a completed
+// touch on an opted-in command, not a hold timer or a synthetic click.
+export const TOUCH_PULSE=.16;
+export function createTouchTap(){
+  let candidate=null;
+  return {
+    begin(id,x,y,rect){
+      candidate=null;
+      if([x,y,rect.left,rect.top,rect.right,rect.bottom].every(Number.isFinite)&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)
+        candidate={id,x,y};
+    },
+    move(id,x,y){
+      if(candidate?.id===id&&(!Number.isFinite(x)||!Number.isFinite(y)||Math.hypot(x-candidate.x,y-candidate.y)>10))candidate=null;
+    },
+    finish(id,x,y,rect){
+      if(!candidate||candidate.id!==id)return false;
+      const start=candidate;candidate=null;
+      return [x,y,rect.left,rect.top,rect.right,rect.bottom].every(Number.isFinite)&&Math.hypot(x-start.x,y-start.y)<=10&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+    },
+    cancel(id){if(id===undefined||candidate?.id===id)candidate=null;}
+  };
+}
 export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const root=host.ownerDocument.documentElement;
   const {action=false,onFailure=()=>{},onReady=()=>{},captureRoot=host.ownerDocument.body,
@@ -72,7 +94,8 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   host.prepend(canvas);
   const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button'||kind==='button-group',toast=kind==='toast',panel=kind==='panel'||toast||accordion,clear=kind==='navigation'||kind==='control'||panel;
   const gel=button&&opticalPull&&!action&&api.PULL&&api.rubberBand?createOpticalPull(api):null;
-  let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0;
+  const tap=gel?createTouchTap():null;
+  let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0,touchPulse=0;
   let phase=host.dataset.updateState;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
   const apart=()=>action&&w>=h*2.7&&h>0&&!['busy','pending','success'].includes(host.dataset.updateState);
@@ -134,9 +157,11 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
         return active;
       }
       if(!button)return false;
-      const elastic=gel?.step(dt,still||!view.visible||host.matches(':disabled,[aria-disabled="true"]'),w,h);
+      const unavailable=still||!view.visible||host.matches(':disabled,[aria-disabled="true"]');
+      const elastic=gel?.step(dt,unavailable,w,h);
+      if(unavailable){tap?.cancel();touchPulse=0;}
       if(still){for(const s of [press,sx,sy])s.x=s.v=0;drop.x=apart()?1:0;drop.v=pulse=0;return Boolean(elastic);}
-      const greeting=pulse>0;pulse=Math.max(0,pulse-dt);
+      const greeting=pulse>0||touchPulse>0;pulse=Math.max(0,pulse-dt);touchPulse=Math.max(0,touchPulse-dt);
       const a=stepSpring(press,pressed||greeting?1:0,SPRINGS.press,dt);
       const b=stepSpring(sx,hovered||greeting?1:0,SPRINGS.hoverX,dt);
       const c=stepSpring(sy,hovered||greeting?1:0,SPRINGS.hoverY,dt);
@@ -242,10 +267,10 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     },
     lost(){delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;onFailure();}
   };
-  const ro=new ResizeObserver(()=>{gel?.reset();measureTabs(true);dirty();});
+  const ro=new ResizeObserver(()=>{gel?.reset();tap?.cancel();touchPulse=0;measureTabs(true);dirty();});
   const io=new IntersectionObserver(([entry])=>{
     if(toast&&entry.isIntersecting&&!view.visible){arrive.x=.8;arrive.v=0;}
-    view.visible=entry.isIntersecting;if(!view.visible)gel?.reset();dirty();
+    view.visible=entry.isIntersecting;if(!view.visible){gel?.reset();tap?.cancel();touchPulse=0;}dirty();
   });
   const mo=new MutationObserver(()=>{
     measureTabs(false);
@@ -264,7 +289,8 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     host.addEventListener('pointerenter',e=>{const next=e.pointerType==='mouse'&&!disabled();if(next!==hovered){hovered=next;engine.wake();}},{signal});
     host.addEventListener('pointerdown',event=>{
       if(!event.isPrimary||event.button!==0||disabled())return;
-      pressed=true;pressedId=event.pointerId;
+      pressed=true;pressedId=event.pointerId;touchPulse=0;
+      if(tap&&event.pointerType==='touch')tap.begin(event.pointerId,event.clientX,event.clientY,host.getBoundingClientRect());
       if(gel&&['mouse','pen'].includes(event.pointerType))gel.begin(event.pointerId,event.clientX,event.clientY,host.getBoundingClientRect());
       engine.wake();
     },{signal,passive:true});
@@ -273,24 +299,31 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
       pressedId=null;pressed=false;return true;
     };
     host.addEventListener('pointerleave',event=>{
-      const changed=hovered;hovered=false;
+      const changed=hovered;hovered=false;tap?.cancel(event.pointerId);
       const released=releasePress(event.pointerId);
       if(changed||released)engine.wake();
     },{signal});
     for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,event=>{
       const id=type==='blur'?undefined:event.pointerId;
+      let echoed=false;
+      if(type==='pointerup'&&event.pointerType==='touch'&&pressedId===id&&tap&&view.visible&&!disabled()&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&event.target instanceof Node&&host.contains(event.target)&&tap.finish(id,event.clientX,event.clientY,host.getBoundingClientRect())){
+        touchPulse=TOUCH_PULSE;echoed=true;
+      }
+      tap?.cancel(id);
+      if(type==='blur')touchPulse=0;
       const released=gel?.release(id),releasedPress=releasePress(id);
       const lostHover=type==='blur'&&hovered;if(lostHover)hovered=false;
-      if(released||releasedPress||lostHover)engine.wake();
+      if(released||releasedPress||lostHover||echoed)engine.wake();
     },{signal,passive:true});
     if(gel){
       window.addEventListener('pointermove',event=>{
+        if(event.pointerType==='touch'){tap?.move(event.pointerId,event.clientX,event.clientY);return;}
         if(!event.buttons){if(gel.release(event.pointerId))engine.wake();return;}
         if(gel.move(event.pointerId,event.clientX,event.clientY))engine.wake();
       },{signal,passive:true});
       // No pointer capture or preventDefault. Scroll, native click and
       // keyboard activation stay owned by the original button.
-      window.addEventListener('scroll',()=>{gel.reset();dirty();},{signal,passive:true,capture:true});
+      window.addEventListener('scroll',()=>{gel.reset();tap?.cancel();touchPulse=0;dirty();},{signal,passive:true,capture:true});
     }
   }
   window.addEventListener('scroll',repaint,{signal,passive:true,capture:true});
