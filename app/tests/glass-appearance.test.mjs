@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,TOAST_ARRIVE,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -32,7 +32,7 @@ test('recursos ópticos locales exactos y precacheados; CSP sin relajación',asy
   assert.doesNotMatch(html,/unsafe-inline|unsafe-eval/);
 });
 
-import {stepSpring,SPRINGS} from '../src/glass/engine.js';
+import {stepSpring,SPRINGS,PULL,rubberBand} from '../src/glass/engine.js';
 test('la textura privada solo pinta geometría y colores, nunca lee la raíz del DOM',()=>{
   const forbidden=new Proxy({}, {get(){throw Error('No se puede leer DOM privado')}});
   const operations=[];
@@ -99,4 +99,18 @@ test('GlassSwap se limita a estados fijos de instalación y actualización',()=>
   assert.deepEqual(TOAST_ARRIVE,{omega:16,zeta:.6});
   const toast=springFrames(stepSpring,TOAST_ARRIVE,'toast');
   assert.equal(toast[0].opacity,.86);assert.deepEqual(toast.at(-1),{opacity:1,transform:'none'});
+});
+
+test('Elasticidad óptica restringida a comandos fijos, sin cambiar el área pulsable',async()=>{
+ const {createOpticalPull}=await import('../src/glass/surface.js');
+ const gel=createOpticalPull({PULL,stepSpring,rubberBand});
+ const settle=()=>{for(let i=0;i<120;i++)gel.step(1/60,false,44,44);};
+ gel.begin(1,20,20,{left:0,top:0,width:44,height:44});
+ assert.equal(gel.move(2,100,20),false);assert.equal(gel.move(1,100,20),true);
+ settle();assert.ok(gel.shape(44,44).x>1&&gel.shape(44,44).sx>1);
+ gel.release(1);settle();assert.deepEqual(gel.shape(44,44),{x:0,y:0,sx:1,sy:1});
+ const host={matches:s=>s.startsWith('#toggle-navigation,'),closest:()=>null};
+ assert.equal(allowsOpticalPull(host,'button'),true);assert.equal(allowsOpticalPull(host,'action'),false);
+ assert.equal(allowsOpticalPull({...host,matches:()=>false},'button'),false);
+ assert.equal(allowsOpticalPull({...host,closest:()=>({})},'button'),false);
 });

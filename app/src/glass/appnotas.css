@@ -99,6 +99,11 @@
    position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
    max-width:calc(100% + 28px);max-height:calc(100% + 48px);
  }
+ /* Suppress previous-theme optical material before any asynchronous frame;
+    native ink/fill, including the accent action backing, stay visible. */
+ html:not([data-theme="dark"],[data-theme="oled"]) :is([data-appnotas-optical-theme="dark"],[data-appnotas-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="dark"] :is([data-appnotas-optical-theme="light"],[data-appnotas-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="oled"] :is([data-appnotas-optical-theme="light"],[data-appnotas-optical-theme="dark"])>[data-schola-optics-canvas]{visibility:hidden!important}
  /* Animate only existing PWA labels, never duplicate the text/access name. */
  html[data-appnotas-style="glass"] .header-tools-panel .pwa-controls :is(.pwa-install-label,.pwa-update-label){display:inline-block}
  /* Inputs, search, selects and date pickers retain the browser's real

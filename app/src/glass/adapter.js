@@ -23,6 +23,10 @@ const LENS_GROUPS=Object.freeze([
   ['period','.term-buttons','button.term-button[aria-pressed]',null,true]
 ]);
 const STATIC_BUTTONS='#toggle-navigation,#plan-prev,#plan-today,#plan-next,#notebook-zoom-in,#create-rubric,#extracurricular-add,#session-calendar-config,#new-category,#new-competency,#manage-subjects';
+const ELASTIC_COMMANDS='#toggle-navigation,#plan-prev,#plan-next,#plan-today,#notebook-zoom-in,.nav-primary>button.tab,.planner-view-tabs>button.planner-view-btn';
+export function allowsOpticalPull(host,kind){
+  return kind!=='action'&&host.matches(ELASTIC_COMMANDS)&&!host.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)&&!host.closest(EXCLUDE);
+}
 const EXCLUDE='[hidden],.hidden,[inert],dialog,.student-presentation,.room-projection,.table-scroller,.grade-table,.comp-table,.room-scroll,.room-roster,.room-desk,.room-seat,.rubric-rating-row,.grade-entry,.grade-chip,.note-input,.final-period-cell,[contenteditable]';
 const SENSITIVE='#lock,#undo-change,#redo-change,#dropbox-sync,#close-notebook,#reset-notebook,[id^="backup-"],[id^="dropbox-"],[id^="reset-"],.warn,.danger,[data-delete],[data-remove]';
 const BUTTONS='.btn,.tab,.nav-collapse,.term-button,.term-edit,.term-add,.planner-view-btn,.eval-workspace-tab,.course-choice,.group-choice,.header-tools>summary,.academic-disclosure>summary,.group-actions-disclosure>summary,.planner-create-menu>summary';
@@ -145,7 +149,7 @@ export function mountAppNotasGlass(doc=document){
   function restore(node,items){for(const [name,value,priority] of items){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}}
   function release(host){
     const item=records.get(host);if(!item)return;
-    item.action?.();item.stop();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;restore(host,item.vars);records.delete(host);
+    item.action?.();item.stop();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;delete host.dataset.appnotasOpticalTheme;restore(host,item.vars);records.delete(host);
   }
   function removeSurfaces(){
     if(records.size){session?.setEnabled(false);for(const host of [...records.keys()])release(host);}
@@ -311,7 +315,9 @@ export function mountAppNotasGlass(doc=document){
       // list is retained, never a course/group/period identifier or label.
       const id=field?selected.dataset[field]||'':String([...group.querySelectorAll(buttons)].indexOf(selected)),before=priorBoxes.get(key);
       const radius=getComputedStyle(selected).borderTopLeftRadius;
-      const item=lensRecords.get(group),moving=!resized&&allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
+      const item=lensRecords.get(group);
+      if(item.clip.parentElement!==group)group.append(item.clip);
+      const moving=!resized&&allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
       const geometryChanged=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.75);
       // Do not reset the from-position on the next scroll/click frame.
       // Only a new selection, theme or geometry change updates the curve.
@@ -418,7 +424,7 @@ export function mountAppNotasGlass(doc=document){
     if(suspended){removeSurfaces();root.dataset.appnotasOptics=motion.matches?'fallback':'suspended';return;}
     const candidates=safeSurfaces(shell),next=new Set(candidates.map(x=>x.host));
     if(lastTheme!==theme()){removeSurfaces();lastTheme=theme();}
-    for(const [host,item] of [...records])if(!next.has(host)||candidates.find(x=>x.host===host)?.kind!==host.dataset.appnotasGlassOptic)release(host);
+    for(const [host,item] of [...records])if(!next.has(host)||candidates.find(x=>x.host===host)?.kind!==host.dataset.appnotasGlassOptic||host.hasAttribute('data-schola-optics-host')&&!host.querySelector(':scope > [data-schola-optics-canvas]'))release(host);
     if(!candidates.length){removeSurfaces();root.dataset.appnotasOptics='fallback';return;}
     session??=createGlassSession({
       onStatus:status=>root.dataset.appnotasOptics=status,
@@ -439,7 +445,8 @@ export function mountAppNotasGlass(doc=document){
         action=bindAction(host);
       }
       try{
-        const stop=session.register(host,'button',{captureRoot:host,palette,theme,action:kind==='action'});
+        const stop=session.register(host,'button',{captureRoot:host,palette,theme,action:kind==='action',opticalPull:allowsOpticalPull(host,kind)});
+        host.dataset.appnotasOpticalTheme=theme();
         records.set(host,{stop,vars:inline,action});changed=true;
       }catch{action?.();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;restore(host,inline);}
     }
