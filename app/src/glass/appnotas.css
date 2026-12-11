@@ -10,6 +10,7 @@
    --an-glass-sheen:rgb(255 255 255 / .17);
    --an-field-hairline:rgb(0 0 0 / .13);--an-field-face-light:rgb(255 255 255 / .25);--an-field-rim-light:rgb(255 255 255 / .75);
    --an-glass-shadow:0 6px 22px var(--an-glass-depth),0 1px 4px var(--an-glass-depth);
+   --an-switch-curve:cubic-bezier(.2,.8,.2,1.08);
  }
  html[data-appnotas-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
    --an-glass-rim:color-mix(in srgb,var(--accent,#526f97) 32%,var(--line,#394357));
@@ -171,6 +172,9 @@
      --an-field-light:inset var(--appnotas-field-light-x,0px) var(--appnotas-field-light-y,0px) 2px -1px var(--an-field-rim-light);
    }
  }
+ @supports (transition-timing-function:linear(0,1)){
+   html[data-appnotas-style="glass"]{--an-switch-curve:linear(0.00000,0.04016,0.13836,0.26707,0.40606,0.54132,0.66401,0.76929,0.85531,0.92232,0.97188,1.00634,1.02836,1.04060,1.04555,1.04537,1.04184,1.03640,1.03013,1.02377,1.01783,1.01262,1.00828,1.00482,1.00220,1.00032,0.99908,0.99833,0.99797,0.99789,0.99799,0.99821,0.99849,1)}
+ }
  /* Switch only where the app already declares an actual switch.
     Its value, label, focus and change event are still native. */
  html[data-appnotas-style="glass"] .shell .planner-summer-switch input[type="checkbox"][role="switch"]{
@@ -208,9 +212,19 @@
      to{transform:translate3d(var(--appnotas-lens-x),var(--appnotas-lens-y),0) scale(1)}
    }
    html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]::before{
-     transition:transform .34s cubic-bezier(.2,.8,.2,1.18),scale .18s ease,box-shadow .22s ease;
+     transition:transform 650ms var(--an-switch-curve),scale .18s ease,box-shadow .22s ease;
    }
    html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]:active::before{scale:1.16;box-shadow:inset 0 1px 1px white,0 0 8px #fff8}
+   /* Continue the same 650ms trajectory if the real schedule commit
+      replaces its input. The delay is elapsed time, not another toggle. */
+   html[data-appnotas-style="glass"] .shell .planner-summer-switch input#plan-summer-toggle:checked[data-appnotas-switch-resume="on"]::before{
+     animation:appnotas-switch-on 650ms var(--an-switch-curve) var(--an-switch-delay,0ms) both;
+   }
+   html[data-appnotas-style="glass"] .shell .planner-summer-switch input#plan-summer-toggle:not(:checked)[data-appnotas-switch-resume="off"]::before{
+     animation:appnotas-switch-off 650ms var(--an-switch-curve) var(--an-switch-delay,0ms) both;
+   }
+   @keyframes appnotas-switch-on{from{transform:translateX(0)}to{transform:translateX(19px)}}
+   @keyframes appnotas-switch-off{from{transform:translateX(19px)}to{transform:translateX(0)}}
    html[data-appnotas-style="glass"] #extracurricular-add[data-appnotas-action]::before{
      transition:right .32s cubic-bezier(.2,.8,.2,1.1);
    }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -161,4 +161,16 @@ test('GlassInput directional reflection: only allowlisted configuration fields, 
  assert.deepEqual(fieldLightOffsets(r,10,20),{x:3,y:2});assert.deepEqual(fieldLightOffsets(r,210,60),{x:-3,y:-2});assert.deepEqual(fieldLightOffsets(r,110,40),{x:0,y:0});
  for(const [x,y] of [[9,40],[211,40],[110,19],[110,61],[NaN,40],[110,Infinity]])assert.equal(fieldLightOffsets(r,x,y),null);
  assert.equal(fieldLightOffsets({...r,width:0},10,40),null);assert.equal(fieldLightOffsets(null,10,20),null);
+});
+
+test('GlassSwitch: exact native position spring, no replay after settlement or mismatched state',async()=>{
+ assert.deepEqual(SWITCH_SPRING,{omega:15,zeta:.7});assert.equal(SWITCH_MS,650);
+ const samples=switchCurve(stepSpring).slice(7,-1).split(',').map(Number);
+ assert.equal(samples.length,34);assert.equal(samples[0],0);assert.equal(samples.at(-1),1);assert.ok(Math.max(...samples)>1.04&&Math.max(...samples)<1.05);
+ assert.equal(switchResumeDelay(100,true,true),-100);assert.equal(switchResumeDelay(300,false,false),-300);
+ assert.equal(switchResumeDelay(650,true,true),null);assert.equal(switchResumeDelay(90,true,false),null);assert.equal(switchResumeDelay(90,1,1),null);
+ for(const elapsed of [-1,NaN,Infinity,700])assert.equal(switchResumeDelay(elapsed,true,true),null);
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.ok(css.includes('--an-switch-curve:'+switchCurve(stepSpring)));
+ assert.match(css,/appnotas-switch-on 650ms var\(--an-switch-curve\) var\(--an-switch-delay,0ms\)/);
 });
