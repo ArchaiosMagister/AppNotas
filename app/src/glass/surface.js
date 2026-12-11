@@ -18,8 +18,13 @@ export function createOpticalPull({PULL,stepSpring,rubberBand}){
       if(!PULL?.on||![px,py,rect.left,rect.top,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)return;
       held={id,px,py,nx:px,ny:py,rect};
     },
-    move(id,px,py){if(!held||held.id!==id||!Number.isFinite(px)||!Number.isFinite(py))return false;held.nx=px;held.ny=py;return true;},
-    release(id){if(id===undefined||held?.id===id)held=null;},
+    move(id,px,py){
+      if(!held||held.id!==id||!Number.isFinite(px)||!Number.isFinite(py)||held.nx===px&&held.ny===py)return false;
+      held.nx=px;held.ny=py;return true;
+    },
+    // Report whether this event actually changed the held pointer. Idle
+    // mouse moves and other pointers must not wake the shared GPU.
+    release(id){if(!held||id!==undefined&&held.id!==id)return false;held=null;return true;},
     reset,
     step(dt,still,w,h){
       if(still){const changed=!!held||x.x!==0||y.x!==0||x.v!==0||y.v!==0;reset();return changed;}
@@ -255,18 +260,32 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
-    host.addEventListener('pointerenter',e=>{hovered=e.pointerType==='mouse'&&!disabled();engine.wake();},{signal});
+    let pressedId=null;
+    host.addEventListener('pointerenter',e=>{const next=e.pointerType==='mouse'&&!disabled();if(next!==hovered){hovered=next;engine.wake();}},{signal});
     host.addEventListener('pointerdown',event=>{
-      pressed=!disabled();
-      if(pressed&&gel&&event.isPrimary&&event.button===0&&['mouse','pen'].includes(event.pointerType))gel.begin(event.pointerId,event.clientX,event.clientY,host.getBoundingClientRect());
+      if(!event.isPrimary||event.button!==0||disabled())return;
+      pressed=true;pressedId=event.pointerId;
+      if(gel&&['mouse','pen'].includes(event.pointerType))gel.begin(event.pointerId,event.clientX,event.clientY,host.getBoundingClientRect());
       engine.wake();
     },{signal,passive:true});
-    const release=()=>{pressed=false;engine.wake();};
-    host.addEventListener('pointerleave',()=>{hovered=false;release();},{signal});
-    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,event=>{gel?.release(event.pointerId);release();},{signal,passive:true});
+    const releasePress=id=>{
+      if(pressedId===null||id!==undefined&&id!==pressedId)return false;
+      pressedId=null;pressed=false;return true;
+    };
+    host.addEventListener('pointerleave',event=>{
+      const changed=hovered;hovered=false;
+      const released=releasePress(event.pointerId);
+      if(changed||released)engine.wake();
+    },{signal});
+    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,event=>{
+      const id=type==='blur'?undefined:event.pointerId;
+      const released=gel?.release(id),releasedPress=releasePress(id);
+      const lostHover=type==='blur'&&hovered;if(lostHover)hovered=false;
+      if(released||releasedPress||lostHover)engine.wake();
+    },{signal,passive:true});
     if(gel){
       window.addEventListener('pointermove',event=>{
-        if(!event.buttons){gel.release(event.pointerId);engine.wake();return;}
+        if(!event.buttons){if(gel.release(event.pointerId))engine.wake();return;}
         if(gel.move(event.pointerId,event.clientX,event.clientY))engine.wake();
       },{signal,passive:true});
       // No pointer capture or preventDefault. Scroll, native click and
