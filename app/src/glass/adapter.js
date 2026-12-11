@@ -192,7 +192,7 @@ export function mountAppNotasGlass(doc=document){
     }
   }
   function watchLabels(shell){
-    if(!allowedMotion()||!shell||shell.classList.contains('student-focus')){stopLabelWatch();return;}
+    if(!allowedMotion()||!shell||shell.classList.contains('student-focus')||!shell.querySelector('.header-tools[open]')){stopLabelWatch();return;}
     const next=[...shell.querySelectorAll(PWA_LABELS)];
     if(next.length===labelNodes.length&&next.every((node,i)=>node===labelNodes[i]))return;
     stopLabelWatch();labelNodes=next;
