@@ -145,6 +145,50 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  await page.locator(gradeInput).first().waitFor();
  for(const e of edited)assert.equal(await page.locator(gradeInput+'[data-student="'+e.student+'"][data-assessment="'+e.assessment+'"]').inputValue(),e.value);
  assert.deepEqual(errors,[]);console.log(name+': widths, themes, density, zoom, student, final, periods and concurrent grade edits passed');
+ // Seguimiento real: alta, estado tardío, acción colectiva no destructiva, persistencia y privacidad.
+ const gradesBeforeTracking=await page.locator(gradeSelector).allTextContents();
+ const createTracking=async(title,visible)=>{
+  await page.locator('#new-tracking').click();
+  const form=page.locator('#modal-form');
+  await form.locator('[name="name"]').fill(title);
+  await form.locator('[name="kind"]').selectOption('delivery');
+  await form.locator('[name="date"]').fill('2026-12-11');
+  await form.locator('[name="visible"]').selectOption(visible?'yes':'no');
+  await form.locator('button[type="submit"]').click();
+  await page.locator('#modal[open]').waitFor({state:'hidden'});
+  await page.locator('.tracking-title').filter({hasText:title}).waitFor();
+ };
+ await createTracking('Ficha de seguimiento privada',false);
+ await createTracking('Ficha de seguimiento visible',true);
+ const visibleId=await page.locator('.tracking-title').filter({hasText:'Ficha de seguimiento visible'}).locator('[data-edit-tracking]').getAttribute('data-edit-tracking');
+ const select=page.locator('[data-tracking-select="'+visibleId+'"]').first();
+ assert.equal(await select.inputValue(),'');
+ const selectedStudentId=await select.getAttribute('data-tracking-student');
+ await select.selectOption('no');
+ await page.waitForFunction(([id,s])=>document.querySelector('[data-tracking-select="'+id+'"][data-tracking-student="'+s+'"]')?.dataset.trackingStatus==='no',[visibleId,selectedStudentId]);
+ await select.selectOption('late');
+ await page.waitForFunction(([id,s])=>document.querySelector('[data-tracking-select="'+id+'"][data-tracking-student="'+s+'"]')?.dataset.trackingStatus==='late',[visibleId,selectedStudentId]);
+ page.once('dialog',dlg=>dlg.accept());
+ await page.locator('[data-bulk-tracking="'+visibleId+'"]').click();
+ await page.waitForFunction(id=>[...document.querySelectorAll('[data-tracking-select="'+id+'"]')].every(el=>el.dataset.trackingStatus==='yes'||el.dataset.trackingStatus==='late'),visibleId);
+ assert.equal(await select.inputValue(),'late');
+ assert.match(await page.locator('.tracking-title').filter({hasText:'Ficha de seguimiento visible'}).locator('..').innerText(),/8\/8 entregas · 1 tardías/);
+ assert.deepEqual(await page.locator(gradeSelector).allTextContents(),gradesBeforeTracking);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3),name+' seguimiento desborda la página');
+ await page.locator('.tracking-panel').screenshot({path:out+'/'+name+'-tracking.png'});
+ await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();
+ await select.waitFor();assert.equal(await select.inputValue(),'late');
+ assert.deepEqual(await page.locator(gradeSelector).allTextContents(),gradesBeforeTracking);
+ await page.locator('[data-view-student="'+selectedStudentId+'"]').click();
+ assert.match(await page.locator('.student-tracking').innerText(),/Ficha de seguimiento privada/);
+ assert.match(await page.locator('.student-tracking').innerText(),/Entrega tardía/);
+ await page.locator('#present-student').click();
+ assert.match(await page.locator('.student-tracking').innerText(),/Entrega tardía/);
+ assert.equal(await page.locator('.student-tracking').getByText('Ficha de seguimiento privada',{exact:false}).count(),0);
+ assert.equal(await page.locator('[data-tracking-select]').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log(name+': seguimiento privado, entrega tardía, acción colectiva, guardado cifrado y notas intactas verificados');
+
  // Real orthography and converted grades in a fresh encrypted fixture.
  const detailsContext=await browser.newContext(opts);
  try{
