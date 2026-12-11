@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -138,4 +138,14 @@ test('GlassPopover MORPH anima solo un contorno acotado y conserva los resortes 
  for(const f of frames){const xy=f.transform.match(/scale\(([^,]+),([^\)]+)\)/).slice(1).map(Number);assert.ok(xy.every(v=>Number.isFinite(v)&&v>0&&v<=1));assert.ok(f.opacity>=0&&f.opacity<=.8);}
  assert.deepEqual(popoverRimFrames(stepSpring,MORPH,{width:0,height:500},anchor),[]);
  assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
+});
+
+test('Los tres popovers nativos y el GlassDialog original animan solo decoraciones',()=>{
+ const accepted='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options';
+ assert.equal(isNativePopup({matches:s=>s===accepted}),true);
+ assert.equal(isNativePopup({matches:()=>false}),false);assert.equal(isNativePopup(null),false);
+ assert.deepEqual(DIALOG_ARRIVE,[0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
+ const frames=dialogRimFrames();assert.equal(frames.length,21);assert.deepEqual(frames[0],{transform:'scale(0.92000)',opacity:0});
+ assert.deepEqual(frames.at(-1),{transform:'scale(1.00000)',opacity:0});
+ assert.ok(frames.some(f=>f.transform==='scale(1.00752)'));assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=1));
 });

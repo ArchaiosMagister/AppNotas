@@ -36,6 +36,19 @@ const GLEAM=['--appnotas-gleam-x','--appnotas-gleam-y'];
 const ACTION_VARS=['--glass-selected','--head-ink','--appnotas-action-gap'];
 const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-dx','--appnotas-lens-dy','--appnotas-lens-sx','--appnotas-lens-sy','--appnotas-lens-curve','--appnotas-lens-radius'];
 const ACCORDION={omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))};
+// Exact native disclosure/panel pairs, not arbitrary content or data cells.
+const POPUP_DETAILS='.header-tools,.group-actions-disclosure,.planner-create-menu';
+const POPUP_OPEN='.header-tools[open],.group-actions-disclosure[open],.planner-create-menu[open]';
+const POPUP_PANELS='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options';
+export function isNativePopup(node){return Boolean(node?.matches?.(POPUP_PANELS));}
+// Original GlassDialog IN curve at upstream bd3f621, sampled only on a rim.
+export const DIALOG_ARRIVE=Object.freeze([0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
+export function dialogRimFrames(){
+  return DIALOG_ARRIVE.map((x,i)=>{
+    const t=i/(DIALOG_ARRIVE.length-1);
+    return {transform:'scale('+(.92+.08*x).toFixed(5)+')',opacity:Math.min(1,t*3)*Math.min(1,(1-t)*3)};
+  });
+}
 // GlassToast ARRIVE, upstream mass 1, stiffness 256, damping 19.2.
 export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
 // Only fixed application command labels, never a pupil, grade or message.
@@ -177,41 +190,61 @@ export function mountAppNotasGlass(doc=document){
   function removeSurfaces(){
     if(records.size){session?.setEnabled(false);for(const host of [...records.keys()])release(host);}
   }
-  function clearPopup(node){const clip=popupClips.get(node);if(clip){popupClips.delete(node);clip.remove();}}
+  function clearPopup(node){
+    const clip=popupClips.get(node);
+    if(clip){popupClips.delete(node);clip.remove();}
+    delete node.dataset.appnotasPopupStatic;
+  }
   function cancel(node){
     const animation=motions.get(node);if(!animation){clearPopup(node);return;}
     motions.delete(node);delete node.dataset.appnotasMotion;animation.cancel();clearPopup(node);
   }
-  function animateHeaderPopup(node){
-    if(!allowedMotion()||!engine||!node?.isConnected||!node.matches('.header-tools[open] > .header-tools-panel')||motions.size>=MAX_MOTIONS||node.contains(doc.activeElement)||node.closest('.student-focus')||node.scrollTop!==0)return false;
-    const anchor=node.parentElement.querySelector(':scope > summary'),p=rect(node),a=rect(anchor);
-    if(!p||!a||p.width>440||p.height>720||p.width*p.height>250000||getComputedStyle(node).position==='static')return false;
-    if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
-    const frames=popoverRimFrames(engine.stepSpring,engine.MORPH,p,a);
-    if(!frames.length)return false;
+  function cancelPopups(){for(const node of [...popupClips.keys()])cancel(node);}
+  function mountRim(node,frames,kind,duration,origin,p){
+    if(!frames.length||!node.isConnected)return false;
     cancel(node);
+    // Mobile group menus are in normal flow. Position just this panel
+    // relatively during the decoration, with no change in dimensions.
+    if(getComputedStyle(node).position==='static'){
+      if(!node.matches('.group-actions-panel'))return false;
+      node.dataset.appnotasPopupStatic='';
+      const next=node.getBoundingClientRect();
+      if(['left','top','width','height'].some(k=>Math.abs(p[k]-next[k])>.5)){
+        delete node.dataset.appnotasPopupStatic;return false;
+      }
+    }
     const clip=doc.createElement('span'),ring=doc.createElement('span');
     clip.dataset.appnotasPopupClip='';ring.dataset.appnotasPopupRing='';
     clip.inert=true;clip.setAttribute('aria-hidden','true');
-    // Anchor the decorative growth under the actual native summary,
-    // clamped within the panel so narrow mobile layouts cannot overflow.
-    const x=Math.max(0,Math.min(p.width,a.left+a.width/2-p.left));
-    ring.style.transformOrigin=x.toFixed(1)+'px 0px';
+    ring.style.transformOrigin=origin;
     clip.append(ring);node.append(clip);popupClips.set(node,clip);
     try{
-      const animation=ring.animate(frames,{duration:650,easing:'linear',fill:'none'});
-      motions.set(node,animation);node.dataset.appnotasMotion='popup-rim';
+      const animation=ring.animate(frames,{duration,easing:'linear',fill:'none'});
+      motions.set(node,animation);node.dataset.appnotasMotion=kind;
       animation.finished.catch(()=>{}).finally(()=>{if(motions.get(node)===animation){motions.delete(node);delete node.dataset.appnotasMotion;clearPopup(node);}});
       return true;
     }catch{clearPopup(node);return false;}
   }
+  function animateNativePopup(node){
+    if(!allowedMotion()||!engine||!node?.isConnected||!isNativePopup(node)||node.closest(EXCLUDE+',.student-focus')||motions.size>=MAX_MOTIONS||node.contains(doc.activeElement)||node.scrollTop!==0)return false;
+    const anchor=node.parentElement.querySelector(':scope > summary'),p=rect(node),a=rect(anchor);
+    if(!p||!a||p.width>440||p.height>720||p.width*p.height>250000)return false;
+    if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
+    const x=Math.max(0,Math.min(p.width,a.left+a.width/2-p.left));
+    return mountRim(node,popoverRimFrames(engine.stepSpring,engine.MORPH,p,a),'popup-rim',650,x.toFixed(1)+'px 0px',p);
+  }
+  function animateNativeDialog(node){
+    if(!allowedMotion()||node!==modal||!node?.open||!node.isConnected||motions.size>=MAX_MOTIONS||node.scrollTop!==0||app.querySelector('.student-focus'))return false;
+    const p=node.getBoundingClientRect();
+    if(p.width<2||p.height<2||p.width>1100||p.height>900||p.width*p.height>800000)return false;
+    return mountRim(node,dialogRimFrames(),'dialog-rim',600,'center',p);
+  }
   function cancelMotions(){for(const node of [...motions.keys()])cancel(node);}
   function animate(node,kind='card',spring=engine?.SPRINGS.press){
-    if(kind==='popover'&&node?.matches('.header-tools-panel'))return animateHeaderPopup(node);
+    if(kind==='popover')return node===modal?animateNativeDialog(node):animateNativePopup(node);
     if(!allowedMotion()||!engine||!node?.isConnected||!node.animate||motions.size>=MAX_MOTIONS||node.closest('[hidden],.hidden,[inert],.student-presentation,.room-projection'))return false;
     const focused=node.contains(doc.activeElement);
-    const menu=kind==='popover'&&node.matches('.header-tools-panel,.group-actions-panel,.planner-create-menu');
-    const safeKind=kind==='static'||focused||!menu&&node.querySelector(INPUTS)?'static':kind;
+    const safeKind=kind==='static'||focused||node.querySelector(INPUTS)?'static':kind;
     if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
     cancel(node);
     try{
@@ -456,6 +489,7 @@ export function mountAppNotasGlass(doc=document){
     active=!!shell&&wantsGlass(choice,{reducedMotion:motion.matches,reducedTransparency:transparency.matches,contrast:contrast.matches,forcedColors:forced.matches});
     root.dataset.appnotasStyle=active?'glass':'classic';
     for(const node of [...motions.keys()])if(!node.isConnected)cancel(node);
+    for(const node of [...popupClips.keys()])if(node===modal?!modal.open:!isNativePopup(node))cancel(node);
     if(!active||doc.hidden){
       stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
       lastView='';visualTheme='';dateIntent=false;modalWasOpen=!!modal?.open;
@@ -464,11 +498,11 @@ export function mountAppNotasGlass(doc=document){
     watchLabels(shell);
     if(!motion.matches)void loadEngine();
     if(motion.matches){cancelMotions();removeGleam();stopSweep();}
-    if(visualTheme&&visualTheme!==theme())localSweep(shell);
+    if(visualTheme&&visualTheme!==theme()){cancelPopups();localSweep(shell);}
     visualTheme=theme();refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
-    if(modal?.open&&!modalWasOpen)animate(modal,'popover');
+    if(modal?.open&&!modalWasOpen){cancelPopups();removeSurfaces();animate(modal,'popover');}
     modalWasOpen=!!modal?.open;
-    suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector('.header-tools[open],dialog[open]');
+    suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector(POPUP_OPEN+',dialog[open]');
     if(suspended){removeSurfaces();root.dataset.appnotasOptics=motion.matches?'fallback':'suspended';return;}
     const candidates=safeSurfaces(shell),next=new Set(candidates.map(x=>x.host));
     if(lastTheme!==theme()){removeSurfaces();lastTheme=theme();}
@@ -522,11 +556,17 @@ export function mountAppNotasGlass(doc=document){
       requestedDetails.delete(details);
       if(details.open&&allowedMotion()&&engine){
         const target=[...details.children].find(node=>!node.matches('summary'));
-        if(target)animate(target,details.matches('.header-tools,.group-actions-disclosure,.planner-create-menu')?'popover':'static',ACCORDION);
+        if(target){
+          const popup=details.matches(POPUP_DETAILS);
+          if(popup)removeSurfaces();
+          animate(target,popup?'popover':'static',ACCORDION);
+        }
       }
     }
-    if(details.matches?.('.header-tools')&&!details.open){const panel=details.querySelector(':scope > .header-tools-panel');if(panel)cancel(panel);}
-    if(details.matches?.('.header-tools,dialog'))schedule();
+    if(details.matches?.(POPUP_DETAILS)&&!details.open){
+      for(const node of [...popupClips.keys()])if(node.parentElement===details)cancel(node);
+    }
+    if(details.matches?.(POPUP_DETAILS+',dialog'))schedule();
   },{signal,capture:true});
   function interrupt(event){for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
@@ -541,9 +581,9 @@ export function mountAppNotasGlass(doc=document){
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
   window.addEventListener('resize',()=>{for(const node of popupClips.keys())cancel(node);for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
-  window.addEventListener('scroll',schedule,{signal,passive:true});
+  window.addEventListener('scroll',()=>{cancelPopups();schedule();},{signal,passive:true});
   doc.addEventListener('scroll',event=>{for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
-  window.addEventListener('blur',removeGleam,{signal});
+  window.addEventListener('blur',()=>{cancelPopups();removeGleam();},{signal});
   window.addEventListener('pagehide',()=>{stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
   doc.addEventListener('visibilitychange',schedule,{signal});

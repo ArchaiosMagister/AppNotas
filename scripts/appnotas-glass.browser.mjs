@@ -82,6 +82,35 @@ try{
       await page.evaluate(()=>{window.__stopPopupAudit();delete window.__popupAudit;delete window.__stopPopupAudit;});
       await settings.click();
       await page.waitForFunction(()=>!document.querySelector('.header-tools').open&&!document.querySelector('[data-appnotas-popup-clip]')&&document.querySelector('[data-schola-glass-active]'));
+      // Observe all real native menus before interaction. Check the actual
+      // decoration, not a timeout or a synthetic click on a pupil control.
+      const auditMenu=async(detailsSelector,panelSelector)=>{
+        const summary=page.locator(detailsSelector+' > summary');
+        await summary.evaluate(n=>n.scrollIntoView({block:'center',inline:'nearest'}));
+        await page.waitForFunction(()=>!document.querySelector('[data-appnotas-motion]'));
+        await page.evaluate(({detailsSelector,panelSelector})=>{
+          const details=document.querySelector(detailsSelector),panel=details.querySelector(panelSelector);
+          window.__menuAudit=null;
+          const observer=new MutationObserver(()=>{
+            const clip=panel.querySelector(':scope > [data-appnotas-popup-clip]'),ring=clip?.querySelector('[data-appnotas-popup-ring]'),a=ring?.getAnimations()[0];
+            if(!clip||!a)return;
+            const r=panel.getBoundingClientRect(),s=getComputedStyle(panel);
+            window.__menuAudit={inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),duration:a.effect.getTiming().duration,transform:s.transform,opacity:s.opacity,open:details.open,w:r.width,h:r.height,buttons:[...panel.querySelectorAll('button')].map(b=>[b.offsetWidth,b.offsetHeight,b.disabled])};
+          });observer.observe(panel,{childList:true});
+          window.__stopMenuAudit=()=>observer.disconnect();
+        },{detailsSelector,panelSelector});
+        await summary.click();
+        await page.waitForFunction(()=>window.__menuAudit!==null&&document.documentElement.dataset.appnotasOptics==='suspended'&&!document.querySelector('[data-schola-optics-canvas]'));
+        const audit=await page.evaluate(()=>window.__menuAudit),{w,h,buttons,...rest}=audit;
+        assert.ok(w>0&&h>0&&buttons.length>0);
+        assert.deepEqual(rest,{inert:true,aria:'true',pointer:'none',contained:true,duration:650,transform:'none',opacity:'1',open:true});
+        await page.waitForFunction(()=>!document.querySelector('[data-appnotas-popup-clip],[data-appnotas-popup-static]'));
+        assert.deepEqual(await page.locator(detailsSelector+' '+panelSelector).evaluate(n=>{const r=n.getBoundingClientRect();return [r.width,r.height,[...n.querySelectorAll('button')].map(b=>[b.offsetWidth,b.offsetHeight,b.disabled])];}),[w,h,buttons]);
+        await summary.click();
+        await page.waitForFunction(selector=>!document.querySelector(selector).open,detailsSelector);
+        await page.evaluate(()=>{window.__stopMenuAudit();delete window.__stopMenuAudit;delete window.__menuAudit;});
+      };
+      await auditMenu('.group-actions-disclosure','.group-actions-panel');
       const verify=async()=>{
         await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
         const result=await page.evaluate(()=>{
@@ -202,6 +231,8 @@ try{
       }
       await page.screenshot({path:'glass-screenshots/'+name+'-ipad-cuaderno.png',animations:'disabled'});
       await page.setViewportSize({width:390,height:844});await verify();
+      await auditMenu('.group-actions-disclosure','.group-actions-panel');
+      await verify();
       await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
       await verify();
       await page.screenshot({path:'glass-screenshots/'+name+'-iphone-context.png',animations:'disabled'});
@@ -210,6 +241,10 @@ try{
       await page.waitForFunction(()=>document.querySelector('.nav-primary [data-tab="planificador"]')?.getAttribute('aria-current')==='page');
       await page.waitForFunction(()=>document.querySelector('.nav-primary [data-tab="planificador"][data-schola-glass-active]'));
       await verify();
+      await page.setViewportSize({width:834,height:1194});
+      await auditMenu('.planner-create-menu','.planner-create-options');
+      await page.setViewportSize({width:390,height:844});
+      await auditMenu('.planner-create-menu','.planner-create-options');
       await page.setViewportSize({width:834,height:1194});
       const week=page.locator('[data-plan-mode="week"]'),month=page.locator('[data-plan-mode="month"]');
       await week.click();
@@ -244,13 +279,27 @@ try{
       }
       await page.screenshot({path:'glass-screenshots/'+name+'-action.png',animations:'disabled'});
       assert.equal(await add.isEnabled(),true);
+      await page.evaluate(()=>{
+        const modal=document.querySelector('#modal');
+        window.__modalAudit=null;
+        const observer=new MutationObserver(()=>{
+          const clip=modal.querySelector(':scope > [data-appnotas-popup-clip]'),ring=clip?.querySelector('[data-appnotas-popup-ring]'),a=ring?.getAnimations()[0];
+          if(!clip||!a)return;
+          const s=getComputedStyle(modal);
+          window.__modalAudit={inert:clip.inert,pointer:getComputedStyle(clip).pointerEvents,duration:a.effect.getTiming().duration,transform:s.transform,opacity:s.opacity,open:modal.open,focused:modal.contains(document.activeElement)};
+        });observer.observe(modal,{childList:true});
+        window.__stopModalAudit=()=>observer.disconnect();
+      });
       await add.click();
       await page.waitForFunction(()=>document.querySelector('#modal').open);
+      await page.waitForFunction(()=>window.__modalAudit!==null);
+      assert.deepEqual(await page.evaluate(()=>window.__modalAudit),{inert:true,pointer:'none',duration:600,transform:'none',opacity:'1',open:true,focused:true});
+      await page.evaluate(()=>{window.__stopModalAudit();delete window.__stopModalAudit;delete window.__modalAudit;});
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='suspended'&&!document.querySelector('[data-schola-optics-canvas],[data-schola-glass-active]'));
       assert.equal(await root.getAttribute('data-appnotas-style'),'glass');
       assert.match(await page.locator('#modal').evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
       await page.evaluate(()=>document.querySelector('#modal').close());
-      await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]'));
+      await page.waitForFunction(()=>document.querySelector('[data-schola-glass-active]')&&!document.querySelector('[data-appnotas-popup-clip],[data-appnotas-popup-static]'));
       await page.emulateMedia({reducedMotion:'reduce'});
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas],[data-appnotas-motion]'));
       assert.equal(await root.getAttribute('data-appnotas-style'),'glass');
