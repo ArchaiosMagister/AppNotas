@@ -47,6 +47,21 @@ export function fieldLightOffsets(rect,x,y){
 }
 const ACTION_VARS=['--glass-selected','--head-ink','--appnotas-action-gap'];
 const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-dx','--appnotas-lens-dy','--appnotas-lens-sx','--appnotas-lens-sy','--appnotas-lens-curve','--appnotas-lens-radius'];
+// The original Switch's position spring. Only a fixed native switch and
+// its existing pseudo-element are allowed to use the replay below.
+export const SWITCH_SPRING=Object.freeze({omega:15,zeta:.7});
+export const SWITCH_MS=650;
+export function switchCurve(step,count=33){
+ const state={x:0,v:0},samples=[];
+ for(let i=0;i<count;i++){
+  samples.push(state.x.toFixed(5));step(state,1,SWITCH_SPRING,(SWITCH_MS/1000)/(count-1));
+ }
+ samples.push('1');return 'linear('+samples.join(',')+')';
+}
+export function switchResumeDelay(elapsed,expected,actual){
+ return Number.isFinite(elapsed)&&elapsed>=0&&elapsed<SWITCH_MS&&typeof expected==='boolean'&&expected===actual?-elapsed:null;
+}
+const SUMMER_SWITCH='.planner-summer-switch input#plan-summer-toggle[type="checkbox"][role="switch"]';
 const ACCORDION={omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))};
 // Exact native disclosure/panel pairs, not arbitrary content or data cells.
 const POPUP_DETAILS='.header-tools,.group-actions-disclosure,.planner-create-menu';
@@ -188,6 +203,7 @@ export function mountAppNotasGlass(doc=document){
   const snapshot=privateSnapshot(theme);
   let session=null,frame=0,disposed=false,active=false,suspended=false,engine=null,enginePromise=null,lastView='',lastTheme='',dateIntent=false,modalWasOpen=false;
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
+  let summerMotion=null,summerTimer=0;
   const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet(),finishes=new Set(),popupClips=new Map();
   let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='',lensViewport='';
   const labelStates=new WeakMap();let labelNodes=[];
@@ -195,6 +211,41 @@ export function mountAppNotasGlass(doc=document){
   const allowedMotion=()=>active&&!motion.matches&&!doc.hidden;
   function vars(node,names){return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);}
   function restore(node,items){for(const [name,value,priority] of items){if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);}}
+  function clearSummerDecoration(item){
+    const decoration=item?.decoration;if(!decoration)return;
+    delete decoration.node.dataset.appnotasSwitchResume;
+    restore(decoration.node,decoration.vars);item.decoration=null;
+  }
+  function clearSummerMotion(){
+    if(summerTimer)clearTimeout(summerTimer);summerTimer=0;
+    clearSummerDecoration(summerMotion);summerMotion=null;
+  }
+  function summerEligible(shell){
+    return allowedMotion()&&!modal?.open&&shell&&!shell.classList.contains('student-focus')&&
+      !!shell.querySelector('.planner-view-tabs [data-plan-mode="schedule"][aria-pressed="true"]')&&!shell.querySelector(POPUP_OPEN+',dialog[open]');
+  }
+  function captureSummer(event){
+    const node=event.target,shell=node?.closest?.('.shell');
+    if(!event.isTrusted||!node?.matches?.(SUMMER_SWITCH)||node.disabled||!summerEligible(shell)||!rect(node))return;
+    clearSummerMotion();
+    summerMotion={node,target:node.checked,started:performance.now(),theme:theme(),decoration:null};
+    summerTimer=setTimeout(clearSummerMotion,SWITCH_MS+30);
+    schedule();
+  }
+  function resumeSummer(shell){
+    const item=summerMotion;if(!item)return;
+    const node=shell?.querySelector(SUMMER_SWITCH);
+    if(!summerEligible(shell)||item.theme!==theme()||!node||!rect(node)||node.checked!==item.target){clearSummerMotion();return;}
+    // The original input becomes disabled while the native commit is
+    // pending. Its own CSS transition runs, with no second animation.
+    if(node===item.node||item.decoration?.node===node)return;
+    const delay=switchResumeDelay(performance.now()-item.started,item.target,node.checked);
+    if(delay===null||node.disabled){clearSummerMotion();return;}
+    clearSummerDecoration(item);
+    item.decoration={node,vars:vars(node,['--an-switch-delay'])};
+    node.style.setProperty('--an-switch-delay',delay.toFixed(2)+'ms');
+    node.dataset.appnotasSwitchResume=item.target?'on':'off';
+  }
   function release(host){
     const item=records.get(host);if(!item)return;
     item.action?.();item.stop();delete host.dataset.appnotasGlassOptic;delete host.dataset.appnotasAction;delete host.dataset.appnotasOpticalTheme;restore(host,item.vars);records.delete(host);
@@ -512,15 +563,15 @@ export function mountAppNotasGlass(doc=document){
     for(const node of [...motions.keys()])if(!node.isConnected)cancel(node);
     for(const node of [...popupClips.keys()])if(node===modal?!modal.open:!isNativePopup(node))cancel(node);
     if(!active||doc.hidden){
-      stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
+      clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();
       lastView='';visualTheme='';dateIntent=false;modalWasOpen=!!modal?.open;
       root.dataset.appnotasOptics='classic';return;
     }
     watchLabels(shell);
     if(!motion.matches)void loadEngine();
-    if(motion.matches){cancelMotions();removeGleam();stopSweep();}
+    if(motion.matches){clearSummerMotion();cancelMotions();removeGleam();stopSweep();}
     if(visualTheme&&visualTheme!==theme()){cancelPopups();localSweep(shell);}
-    visualTheme=theme();refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
+    visualTheme=theme();resumeSummer(shell);refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
     if(modal?.open&&!modalWasOpen){cancelPopups();removeSurfaces();animate(modal,'popover');}
     modalWasOpen=!!modal?.open;
     suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector(POPUP_OPEN+',dialog[open]');
@@ -601,13 +652,14 @@ export function mountAppNotasGlass(doc=document){
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
-  window.addEventListener('resize',()=>{if(gleam?.field)removeGleam();for(const node of popupClips.keys())cancel(node);for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
+  window.addEventListener('resize',()=>{clearSummerMotion();if(gleam?.field)removeGleam();for(const node of popupClips.keys())cancel(node);for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
   window.addEventListener('scroll',()=>{if(gleam?.field)removeGleam();cancelPopups();schedule();},{signal,passive:true});
   doc.addEventListener('scroll',event=>{if(gleam?.field)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
-  window.addEventListener('blur',()=>{cancelPopups();removeGleam();},{signal});
-  window.addEventListener('pagehide',()=>{stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
+  window.addEventListener('blur',()=>{clearSummerMotion();cancelPopups();removeGleam();},{signal});
+  window.addEventListener('pagehide',()=>{clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
   doc.addEventListener('visibilitychange',schedule,{signal});
+  doc.addEventListener('change',captureSummer,{signal,capture:true});
   doc.addEventListener('change',event=>{
     const picker=event.target;
     if(gleam?.field&&gleam.node===picker)removeGleam();
@@ -617,6 +669,6 @@ export function mountAppNotasGlass(doc=document){
     if(active||picker?.id==='appnotas-style')schedule();
   },{signal});
   apply();
-  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();stopLabelWatch();if(frame)cancelAnimationFrame(frame);removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
+  return {dispose(){disposed=true;controller.abort();observer.disconnect();toastObserver.disconnect();stopLabelWatch();if(frame)cancelAnimationFrame(frame);clearSummerMotion();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();session?.dispose();delete root.dataset.appnotasStyle;delete root.dataset.appnotasStyleChoice;delete root.dataset.appnotasOptics;}};
 }
 if(typeof document!=='undefined')mountAppNotasGlass();

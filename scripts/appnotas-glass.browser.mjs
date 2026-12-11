@@ -283,9 +283,41 @@ try{
       const summer=page.locator('#plan-summer-toggle');
       await summer.waitFor();
       const oldSummer=await summer.isChecked();
+      await summer.scrollIntoViewIfNeeded();
+      const summerBefore=await summer.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,duration:getComputedStyle(n,'::before').transitionDuration,transform:getComputedStyle(n,'::before').transform}));
+      assert.match(summerBefore.duration,/0\.65s/);
+      await page.evaluate(()=>{
+        const original=document.querySelector('#plan-summer-toggle');
+        const audit={started:null,replacedAt:null,resume:null};
+        window.__summerMotionAudit=audit;
+        const changed=event=>{if(event.target===original)audit.started=performance.now();};
+        document.addEventListener('change',changed,{capture:true});
+        const observer=new MutationObserver(()=>{
+          const n=document.querySelector('#plan-summer-toggle');if(!n||n===original||audit.started===null)return;
+          if(audit.replacedAt===null)audit.replacedAt=performance.now()-audit.started;
+          if(n.hasAttribute('data-appnotas-switch-resume')){
+            const s=getComputedStyle(n,'::before');
+            audit.resume={mode:n.dataset.appnotasSwitchResume,delay:parseFloat(n.style.getPropertyValue('--an-switch-delay')),animation:s.animationName,duration:s.animationDuration,role:n.getAttribute('role'),checked:n.checked};
+          }
+        });observer.observe(document.querySelector('#app'),{subtree:true,childList:true,attributes:true,attributeFilter:['data-appnotas-switch-resume']});
+        window.__stopSummerAudit=()=>{observer.disconnect();document.removeEventListener('change',changed,{capture:true});};
+      });
       await summer.click();
       assert.equal(await summer.isChecked(),!oldSummer);
+      await page.waitForFunction(()=>window.__summerMotionAudit.replacedAt!==null&&!document.querySelector('#plan-summer-toggle').disabled);
+      await page.waitForFunction(()=>performance.now()-window.__summerMotionAudit.started>700&&!document.querySelector('[data-appnotas-switch-resume]'));
+      const summerAudit=await page.evaluate(()=>window.__summerMotionAudit);
+      assert.ok(summerAudit.started!==null&&summerAudit.replacedAt>=0);
+      if(summerAudit.replacedAt<400)assert.ok(summerAudit.resume,'The replacement arrived within the active spring and must resume it');
+      if(summerAudit.resume){
+        assert.equal(summerAudit.resume.mode,oldSummer?'off':'on');assert.equal(summerAudit.resume.animation,oldSummer?'appnotas-switch-off':'appnotas-switch-on');
+        assert.equal(summerAudit.resume.duration,'0.65s');assert.equal(summerAudit.resume.role,'switch');assert.equal(summerAudit.resume.checked,!oldSummer);
+        assert.ok(summerAudit.resume.delay<=0&&summerAudit.resume.delay> -650);
+      }
       assert.equal(await summer.getAttribute('role'),'switch');
+      assert.deepEqual(await summer.evaluate(n=>[n.offsetWidth,n.offsetHeight,n.checked,n.disabled,n.style.getPropertyValue('--an-switch-delay')]),[summerBefore.w,summerBefore.h,!oldSummer,false,'']);
+      assert.equal(await summer.evaluate(n=>getComputedStyle(n,'::before').transform),oldSummer?'none':'matrix(1, 0, 0, 1, 19, 0)');
+      await page.evaluate(()=>{window.__stopSummerAudit();delete window.__stopSummerAudit;delete window.__summerMotionAudit;});
       await page.screenshot({path:'glass-screenshots/'+name+'-ipad-interruptor.png',animations:'disabled'});
       await page.locator('#plan-prev').click();
       await page.setViewportSize({width:1194,height:834});
@@ -333,7 +365,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint],[data-appnotas-switch-resume]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.
