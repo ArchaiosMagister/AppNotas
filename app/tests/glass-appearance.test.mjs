@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,TOAST_ARRIVE,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -86,4 +86,17 @@ test('las lentes animadas tienen una capa de recorte propia, inerte y reversible
   assert.match(adapter,/if\(resized\)priorBoxes\.clear\(\)/);
   assert.match(css,/\[data-appnotas-lens\]>\[data-appnotas-lens-clip\]\{[\s\S]{0,300}contain:paint;pointer-events:none/);
   assert.doesNotMatch(css,/\[data-appnotas-lens\]\{[^}]*overflow:/);
+});
+
+test('GlassSwap se limita a estados fijos de instalación y actualización',()=>{
+  assert.equal(pwaLabelState('Buscando…'),'checking');
+  assert.equal(pwaLabelState('Actualización disponible'),'available');
+  assert.equal(pwaLabelState('Ya instalada'),'installed');
+  assert.equal(pwaLabelState('Nota, nombre o mensaje del cuaderno'),null);
+  const frames=glassSwapFrames();
+  assert.equal(frames[0].opacity,.90);
+  assert.deepEqual(frames.at(-1),{opacity:1,filter:'none',transform:'none'});
+  assert.deepEqual(TOAST_ARRIVE,{omega:16,zeta:.6});
+  const toast=springFrames(stepSpring,TOAST_ARRIVE,'toast');
+  assert.equal(toast[0].opacity,.86);assert.deepEqual(toast.at(-1),{opacity:1,transform:'none'});
 });

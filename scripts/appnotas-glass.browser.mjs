@@ -37,6 +37,28 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='glass');
       assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
       assert.match(await page.locator('.header-tools-panel').evaluate(n=>getComputedStyle(n).boxShadow),/inset/);
+
+      // The update controller is tested elsewhere. Here reproduce its exact
+      // native textContent change, without requesting an install or update.
+      const updateLabel=page.locator('.header-tools-panel .pwa-update-label');
+      await page.waitForFunction(()=>!document.querySelector('.header-tools-panel[data-appnotas-motion]'));
+      const labelBefore=await updateLabel.evaluate(n=>({text:n.textContent,children:n.childElementCount,disabled:n.parentElement.disabled}));
+      await updateLabel.evaluate(n=>{n.textContent='Buscando…';});
+      await page.waitForFunction(()=>document.querySelector('.header-tools-panel .pwa-update-label').dataset.appnotasMotion==='swap');
+      assert.equal(await updateLabel.textContent(),'Buscando…');
+      assert.equal(await updateLabel.evaluate(n=>n.childElementCount),labelBefore.children);
+      assert.equal(await updateLabel.evaluate(n=>n.parentElement.disabled),labelBefore.disabled);
+      assert.equal(await page.locator('.header-tools-panel button[data-pwa-update]').getByText('Buscando…',{exact:true}).count(),1);
+      await page.waitForFunction(()=>!document.querySelector('.header-tools-panel .pwa-update-label').hasAttribute('data-appnotas-motion'));
+      await updateLabel.evaluate((n,text)=>{n.textContent=text;},labelBefore.text);
+      await page.waitForFunction(()=>document.querySelector('.header-tools-panel .pwa-update-label').dataset.appnotasMotion==='swap');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('[data-appnotas-motion="swap"]'));
+      await updateLabel.evaluate(n=>{n.textContent='Buscando…';});
+      await updateLabel.evaluate((n,text)=>{n.textContent=text;},labelBefore.text);
+      assert.equal(await page.locator('[data-appnotas-motion="swap"]').count(),0);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
       await settings.click();
       await page.waitForFunction(()=>!document.querySelector('.header-tools').open&&document.querySelector('[data-schola-glass-active]')&&['webgl','fallback'].includes(document.documentElement.dataset.appnotasOptics));
       const verify=async()=>{
