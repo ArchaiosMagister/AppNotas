@@ -4,6 +4,7 @@ En Cuaderno → Notas, al lado de **+ Actividad**, pulsa **+ Seguimiento**. Elig
 
 - Sin registrar es el estado inicial; no equivale a No entregado.
 - Cada tipo ofrece una opción afirmativa, negativa, parcial y Justificado. El selector permite volver a Sin registrar.
+- Entrega admite además **Entrega tardía**, un estado independiente, sin penalización. Cuenta como entrega efectuada, con un contador separado de tardías; no se confunde con Entregado a tiempo.
 - «Pendientes → …» registra solo al alumnado aún sin estado; nunca sobrescribe estados existentes.
 - El botón de puntos permite editar o eliminar la actividad; se requiere confirmación para eliminarla. Cambiar el tipo está bloqueado cuando ya existen registros.
 - En la consulta individual docente se muestran los registros del alumno. La presentación individual al alumno solo incluye las actividades autorizadas expresamente; no contiene estados de otros alumnos.
