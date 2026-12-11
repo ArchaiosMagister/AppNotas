@@ -5005,3 +5005,27 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .room-roster .btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .room-seat.room-selected>rect:not(.room-seat-hit){stroke:var(--accent);stroke-width:4;fill:var(--accent-soft,var(--surface))}
 @media(max-width:850px){.room-workspace[data-room-workspace-mode=seats] .room-students{grid-row:1}.room-workspace[data-room-workspace-mode=seats] .room-roster{max-height:136px}}
+
+/* Seguimiento separado de las calificaciones; compatible con tema claro, oscuro y OLED. */
+
+.tracking-panel{margin-top:16px}
+.tracking-scroller{overflow:auto;max-height:55vh}
+.tracking-table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.tracking-table th,.tracking-table td{padding:7px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;background:var(--surface);color:var(--ink)}
+.tracking-table thead th{position:sticky;top:0;z-index:2;min-width:170px}
+.tracking-table .tracking-student{position:sticky;left:0;min-width:150px;max-width:230px;text-align:left;z-index:1;overflow-wrap:anywhere}
+.tracking-table thead .tracking-student{z-index:3}
+.tracking-title{display:flex;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.tracking-title button{flex:none}
+.tracking-table th small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin:3px 0}
+.tracking-table .tracking-bulk{white-space:normal;font-size:11px;max-width:180px}
+.tracking-select{width:100%;min-width:145px;max-width:200px;font-size:12px;padding:5px 8px;min-height:36px;background:var(--surface);color:var(--ink);border-color:var(--line)}
+.tracking-select[data-tracking-status=yes],.tracking-chip[data-tracking-status=yes]{border-color:#16866e;background:color-mix(in srgb,var(--surface) 88%,#16866e)}
+.tracking-select[data-tracking-status=no],.tracking-chip[data-tracking-status=no]{border-color:#bc4656;background:color-mix(in srgb,var(--surface) 88%,#bc4656)}
+.tracking-select[data-tracking-status=partial],.tracking-chip[data-tracking-status=partial]{border-color:#b98622;background:color-mix(in srgb,var(--surface) 88%,#b98622)}
+.tracking-select[data-tracking-status=excused],.tracking-chip[data-tracking-status=excused]{border-color:#64748b}
+.tracking-chip{border:1px solid var(--line);border-radius:8px;padding:5px 8px;text-align:center;color:var(--ink);font-size:12px;flex-shrink:0}
+.student-tracking{min-width:0}
+.tracking-summary-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tracking-summary-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.tracking-table .tracking-student{min-width:112px;max-width:150px}.tracking-table th,.tracking-table td{padding:6px}.tracking-table thead th{min-width:150px}.tracking-table thead .tracking-student{min-width:112px}}
