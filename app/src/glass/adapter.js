@@ -198,6 +198,11 @@ export function lensTransition(from,to){
   const x=from.x-to.x,y=from.y-to.y,sx=from.w/to.w,sy=from.h/to.h;
   return [x,y,sx,sy].every(Number.isFinite)?'translate('+x+'px,'+y+'px) scale('+sx+','+sy+')':null;
 }
+export function interpolateLensBox(from,to,progress){
+  if(!lensTransition(from,to)||!Number.isFinite(progress)||Math.abs(progress)>2)return null;
+  const box=Object.fromEntries(['x','y','w','h'].map(k=>[k,from[k]+(to[k]-from[k])*progress]));
+  return lensTransition(box,to)?box:null;
+}
 export function recoverLensSample(sample,before,now){
   // The pending sample is just an ordinal/enum, palette and geometry.
   return sample&&before&&sample.id===before.id&&sample.theme===before.theme&&
@@ -445,7 +450,7 @@ export function mountAppNotasGlass(doc=document){
     return ()=>{ac.abort();reset();};
   }
   function cancelLens(node,item){
-    item.animation?.cancel();item.animation=null;delete node.dataset.appnotasLensMoving;
+    item.animation?.cancel();item.animation=null;item.source=null;delete node.dataset.appnotasLensMoving;
   }
   function stopLensMotion(){
     pendingLensSamples.clear();
@@ -469,12 +474,14 @@ export function mountAppNotasGlass(doc=document){
     // synchronous shell replacement. Save geometry only for a real
     // change of selection, never labels, grades or data identifiers.
     const shell=event.target?.closest?.('.shell');
-    if(!lensMotionAllowed(shell)||event.button!==0||event.defaultPrevented)return;
+    if(!lensMotionAllowed(shell)||event.button>0||event.defaultPrevented)return;
     for(const [key,selector,buttons,field,nested] of LENS_GROUPS){
       const group=event.target?.closest?.(selector),button=event.target?.closest?.(buttons),item=lensRecords.get(group),before=priorBoxes.get(key);
       if(!group||!button||!group.contains(button)||!item||!before||button.matches(':disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-current="page"]')||(!nested&&button.parentElement!==group)||item.id!==before.id||item.theme!==before.theme)continue;
       const box=paintedLens(group,item);
       if(box)pendingLensSamples.set(key,{id:before.id,theme:before.theme,at:performance.now(),box});
+      // If an intermediate shell replacement has already removed the
+      // decoration, the previous trajectory remains available in applyLenses.
     }
   }
   function applyLenses(shell){
@@ -509,7 +516,16 @@ export function mountAppNotasGlass(doc=document){
       const radius=getComputedStyle(selected).borderTopLeftRadius;
       const item=lensRecords.get(group);
       if(item.clip.parentElement!==group){cancelLens(group,item);group.append(item.clip);}
-      const moving=!resized&&lensMotionAllowed(shell)&&before&&before.id!==id&&before.theme===theme()&&Math.abs(before.groupWidth-g.width)<2&&Math.abs(before.groupHeight-g.height)<2;
+      const compatible=!resized&&lensMotionAllowed(shell)&&before&&before.theme===theme()&&Math.abs(before.groupWidth-g.width)<2&&Math.abs(before.groupHeight-g.height)<2;
+      const moving=compatible&&before.id!==id;
+      // The old ring may already be detached when render() replaces the
+      // shell. Its animation still supplies the timing of the decoration;
+      // never measure a detached node or infer a position from student data.
+      const prior=compatible&&before.animation,phase=prior?.effect?.getComputedTiming().progress;
+      const replayTime=prior?.currentTime;
+      const ongoing=prior&&['running','paused','pending'].includes(prior.playState)&&Number.isFinite(replayTime)&&replayTime>=0&&replayTime<LENS_MS;
+      const priorPainted=ongoing?interpolateLensBox(before.source,before,phase):null;
+      const replay=compatible&&before.id===id&&!item.box&&ongoing&&priorPainted&&['x','y','w','h'].every(k=>Math.abs(before[k]-box[k])<.75);
       const geometryChanged=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.75);
       const needsUpdate=resized||geometryChanged||item.id!==id||item.theme!==theme()||item.motion!==motion.matches||item.radius!==radius;
       if(needsUpdate){
@@ -517,9 +533,11 @@ export function mountAppNotasGlass(doc=document){
         if(moving){
           const sample=pendingLensSamples.get(key);
           from=item.animation&&item.id===before.id?paintedLens(group,item):recoverLensSample(sample,before,performance.now());
-          from??=before;
-        }
-        pendingLensSamples.delete(key);
+          from??=priorPainted??before;
+        }else if(replay)from=before.source;
+        // A same-selection layout pass must not consume the click sample
+        // intended for the next native destination.
+        if(!compatible||before.id!==id)pendingLensSamples.delete(key);
         const start=lensTransition(from,box);
         cancelLens(group,item);
         for(const [i,k] of ['x','y','w','h'].entries())group.style.setProperty(LENS_VARS[i],box[k]+'px');
@@ -528,13 +546,17 @@ export function mountAppNotasGlass(doc=document){
         if(start&&item.ring.animate){
           try{
             const animation=item.ring.animate([{transform:start},{transform:'none'}],{duration:LENS_MS,easing:slideCurve(engine.stepSpring,engine.SPRINGS.slide)});
-            item.animation=animation;group.dataset.appnotasLensMoving='';
-            animation.finished.catch(()=>{}).finally(()=>{if(item.animation===animation){item.animation=null;delete group.dataset.appnotasLensMoving;}});
+            item.animation=animation;item.source=from;group.dataset.appnotasLensMoving='';
+            if(replay){
+              if(prior.playState==='paused')animation.pause();
+              animation.currentTime=replayTime;
+            }
+            animation.finished.catch(()=>{}).finally(()=>{if(item.animation===animation){item.animation=null;item.source=null;delete group.dataset.appnotasLensMoving;}});
           }catch{}
         }
       }
       group.dataset.appnotasLens='';
-      boxes.set(key,{...box,id,theme:theme(),groupWidth:g.width,groupHeight:g.height});
+      boxes.set(key,{...box,id,theme:theme(),groupWidth:g.width,groupHeight:g.height,animation:item.animation,source:item.source});
     }
     for(const node of [...lensRecords.keys()])if(!next.has(node))removeLens(node);
     priorBoxes.clear();for(const [key,box] of boxes)priorBoxes.set(key,box);
@@ -658,9 +680,11 @@ export function mountAppNotasGlass(doc=document){
   observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
   observer.observe(doc.body,{childList:true});
   if(modal)observer.observe(modal,{attributes:true,attributeFilter:['open']});
+  // Window capture runs before any document or shell click handler can
+  // reconstruct the selected group. Only the geometry is kept.
+  window.addEventListener('click',captureLensSelection,{signal,capture:true,passive:true});
   doc.addEventListener('click',event=>{
     if(!active)return;
-    captureLensSelection(event);
     const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
     if(details?.matches('details')&&details.closest('.shell,#modal'))requestedDetails.add(details);
     if(event.target?.closest?.('#plan-prev,#plan-next,#plan-today'))dateIntent=true;
