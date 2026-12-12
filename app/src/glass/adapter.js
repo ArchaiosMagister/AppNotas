@@ -257,7 +257,10 @@ export function mountAppNotasGlass(doc=document){
     // pending. Its own CSS transition runs, with no second animation.
     if(node===item.node||item.decoration?.node===node)return;
     const delay=switchResumeDelay(performance.now()-item.started,item.target,node.checked);
-    if(delay===null||node.disabled){clearSummerMotion();return;}
+    if(delay===null){clearSummerMotion();return;}
+    // A replacement may be disabled during the same commit. Its single
+    // knob can finish its visual trajectory without enabling the control
+    // or issuing an extra action; checked and disabled remain native.
     clearSummerDecoration(item);
     item.decoration={node,vars:vars(node,['--an-switch-delay'])};
     node.style.setProperty('--an-switch-delay',delay.toFixed(2)+'ms');
@@ -673,7 +676,15 @@ export function mountAppNotasGlass(doc=document){
     if(!records.size)root.dataset.appnotasOptics='fallback';
   }
   function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(apply);}
-  const observer=new MutationObserver(schedule),toastObserver=new MutationObserver(schedule);
+  const observer=new MutationObserver(changes=>{
+    // A native schedule commit replaces the entire shell. Resume the
+    // knob in this mutation microtask, before waiting for a potentially
+    // busy rendering frame. Only its allowlisted checkbox is inspected.
+    if(summerMotion&&changes.some(change=>change.target===app&&change.type==='childList')){
+      resumeSummer(app.querySelector(':scope > .shell'));
+    }
+    schedule();
+  }),toastObserver=new MutationObserver(schedule);
   observer.observe(app,{childList:true});
   // Only top-level shell replacements, theme, dialog state, and toast
   // visibility are observed. No observer of grade or student text/values.
