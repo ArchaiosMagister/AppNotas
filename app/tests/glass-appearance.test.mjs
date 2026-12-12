@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -185,4 +185,21 @@ test('El menú Acciones de la tabla es un popover permitido; los registros de se
  assert.match(adapter,/node\.closest\('[^']*\.tracking-panel,\.student-tracking'\)/);
  assert.match(css,/\.notebook-more-panel,#modal\[open\]\)>\[data-appnotas-popup-clip\]/);
  assert.match(css,/\.grade-colored,\.tracking-table \*\)/);
+});
+
+test('GlassTabs: continuidad desde la geometría pintada incluso tras reconstruir el cuaderno',()=>{
+ const before={id:'1',theme:'light'},box={x:22,y:3,w:78,h:44},to={x:100,y:3,w:90,h:44};
+ assert.equal(LENS_MS,440);
+ assert.equal(lensTransition(box,to),'translate(-78px,0px) scale('+78/90+',1)');
+ assert.equal(lensTransition({...box,w:0},to),null);
+ assert.equal(lensTransition({...box,x:Infinity},to),null);
+ assert.equal(lensTransition(null,to),null);
+ assert.deepEqual(interpolateLensBox(box,to,.5),{x:61,y:3,w:84,h:44});
+ assert.deepEqual(interpolateLensBox(box,to,1),to);
+ assert.equal(interpolateLensBox(box,to,NaN),null);
+ assert.equal(interpolateLensBox(null,to,.5),null);
+ const sample={...before,at:100,box};
+ assert.deepEqual(recoverLensSample(sample,before,210),box);
+ for(const wrong of [{...before,id:'2'},{...before,theme:'dark'},null])assert.equal(recoverLensSample(sample,wrong,210),null);
+ assert.equal(recoverLensSample(sample,before,540),null);assert.equal(recoverLensSample(sample,before,99),null);
 });

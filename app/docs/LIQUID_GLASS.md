@@ -88,3 +88,18 @@ El interruptor nativo de verano inicia el cambio de horario, se deshabilita dura
 ## Undécima fase: GlassPopover en Acciones de la tabla
 
 El menú nativo del cuaderno utiliza la misma expansión MORPH de 650 ms que las herramientas generales, grupos y creación del planificador. Solo se anima el contorno decorativo, inerte y recortado; el panel absoluto de escritorio y el panel en flujo de móvil conservan sus posiciones, botones, foco y comportamiento. La GPU se suspende mientras está abierto. Sin cambiar las acciones docentes, los campos de calificación, importación o seguimiento. Se excluyen expresamente las nuevas tablas de seguimiento no evaluable y sus selectores de estados de las decoraciones dinámicas, y se preserva el estilo funcional de sus celdas. Pruebas numéricas y reales en ambos navegadores y dos tamaños. Caché v253. Pendiente CI completa y revisión visual.
+
+
+## Duodécima fase: continuidad de GlassTabs entre reconstrucciones
+
+Los contornos de navegación y contexto pasan de un pseudo-elemento CSS a un único span inerte, recortado y con resorte slide del motor fijado (440 ms). Al cambiar selección durante la animación se muestrea el rectángulo pintado. La captura del click nativo anterior a la reconstrucción del cuaderno conserva temporalmente solo coordenadas, ordinal o enumeración visual, tema y tiempo (máximo 440 ms), sin nombres, identificadores docentes, calificaciones ni texto. El nuevo contorno parte de ese rectángulo, no del destino anterior. Si cambia tamaño, tema, se abre diálogo/menú, se oculta la página o se reduce movimiento, se cancela la trayectoria. Prueba numérica y navegador con dos cambios de evaluación, pausa real a 110 ms, continuidad, estado final y límites de aislamiento. Caché v254, sin cambios funcionales. Pendiente CI completa y revisión visual.
+
+
+### Auditoría de la continuidad tras reconstrucciones
+
+La ejecución 48985695830 reprodujo en el cambio de evaluación un salto de aproximadamente 68 px entre la posición pintada a 110 ms y el inicio de la segunda transición. Se adelanta la muestra al click en captura de ventana, se conserva durante medidas intermedias de la misma selección y se añade recuperación de la fase de la animación decorativa anterior cuando el shell ya fue sustituido. Una reconstrucción que mantiene la selección y la geometría puede reanudar el mismo resorte sin reiniciarlo. No se mide el DOM desconectado. Se compara también el rectángulo real inmediatamente anterior al segundo click y se distingue una reconstrucción de la misma selección de un nuevo destino. La nueva CI debe confirmar la corrección; se conserva el umbral de 1,5 px y la prueba real de cambio de evaluación.
+
+
+### Auditoría general y recuperación del interruptor de verano
+
+La fase 12 superó la auditoría óptica 48986061185, incluida la continuidad entre evaluaciones, y la validación del paquete, pero la auditoría general 48986061172 reprodujo una pérdida intermitente de la reanudación del interruptor de verano: el nuevo DOM llegó antes de 400 ms y no se observó su decoración. Se adelanta la recuperación del único pomo permitido al microtask de sustitución del shell, antes de solicitar el siguiente fotograma. Si la nueva casilla está temporalmente deshabilitada por el mismo guardado, se conserva su estado disabled y puede concluir la decoración con el retardo restante; no se activa ningún control. Se mantiene la exigencia de observar la reanudación, con diagnóstico del tiempo, y se corrige una comprobación residual del pseudo-elemento antiguo de los selectores de agenda. La nueva CI debe confirmar que no hay regresión.
