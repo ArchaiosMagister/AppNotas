@@ -140,8 +140,8 @@ test('GlassPopover MORPH anima solo un contorno acotado y conserva los resortes 
  assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
 });
 
-test('Los tres popovers nativos y el GlassDialog original animan solo decoraciones',()=>{
- const accepted='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options';
+test('Los cuatro popovers nativos y el GlassDialog original animan solo decoraciones',()=>{
+ const accepted='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options,.notebook-more-actions[open]>.notebook-more-panel';
  assert.equal(isNativePopup({matches:s=>s===accepted}),true);
  assert.equal(isNativePopup({matches:()=>false}),false);assert.equal(isNativePopup(null),false);
  assert.deepEqual(DIALOG_ARRIVE,[0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
@@ -173,4 +173,16 @@ test('GlassSwitch: exact native position spring, no replay after settlement or m
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.ok(css.includes('--an-switch-curve:'+switchCurve(stepSpring)));
  assert.match(css,/appnotas-switch-on 650ms var\(--an-switch-curve\) var\(--an-switch-delay,0ms\)/);
+});
+
+test('El menú Acciones de la tabla es un popover permitido; los registros de seguimiento se excluyen',async()=>{
+ const panel={matches:s=>s.includes('.notebook-more-actions[open]>.notebook-more-panel')};
+ assert.equal(isNativePopup(panel),true);
+ assert.equal(isNativePopup({matches:s=>s.includes('.tracking-panel')}),false);
+ const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+ assert.match(adapter,/POPUP_OPEN=.*\.notebook-more-actions\[open\]/);
+ assert.match(adapter,/const EXCLUDE=.*\.tracking-scroller,\.tracking-table,\.student-tracking/);
+ assert.match(adapter,/node\.closest\('[^']*\.tracking-panel,\.student-tracking'\)/);
+ assert.match(css,/\.notebook-more-panel,#modal\[open\]\)>\[data-appnotas-popup-clip\]/);
+ assert.match(css,/\.grade-colored,\.tracking-table \*\)/);
 });

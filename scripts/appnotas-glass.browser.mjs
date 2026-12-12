@@ -254,8 +254,12 @@ try{
         await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='webgl');
         await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{if(c.width<2||c.height<2)return false;const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>12)return true;return false;}));
       }
+      await auditMenu('.notebook-more-actions','.notebook-more-panel');
+      await verify();
       await page.screenshot({path:'glass-screenshots/'+name+'-ipad-cuaderno.png',animations:'disabled'});
       await page.setViewportSize({width:390,height:844});await verify();
+      await auditMenu('.notebook-more-actions','.notebook-more-panel');
+      await verify();
       await auditMenu('.group-actions-disclosure','.group-actions-panel');
       await verify();
       await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
