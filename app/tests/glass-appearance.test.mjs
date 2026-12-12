@@ -140,8 +140,8 @@ test('GlassPopover MORPH anima solo un contorno acotado y conserva los resortes 
  assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
 });
 
-test('Los tres popovers nativos y el GlassDialog original animan solo decoraciones',()=>{
- const accepted='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options';
+test('Los cuatro popovers nativos y el GlassDialog original animan solo decoraciones',()=>{
+ const accepted='.header-tools[open]>.header-tools-panel,.group-actions-disclosure[open]>.group-actions-panel,.planner-create-menu[open]>.planner-create-options,.notebook-more-actions[open]>.notebook-more-panel';
  assert.equal(isNativePopup({matches:s=>s===accepted}),true);
  assert.equal(isNativePopup({matches:()=>false}),false);assert.equal(isNativePopup(null),false);
  assert.deepEqual(DIALOG_ARRIVE,[0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
