@@ -413,7 +413,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint],[data-appnotas-rim-glint],[data-appnotas-switch-resume],[data-appnotas-planner-clip],[data-appnotas-planner-static]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint],[data-appnotas-rim-glint],[data-appnotas-switch-resume],[data-appnotas-planner-clip],[data-appnotas-planner-static],[data-appnotas-touch-clip],[data-appnotas-touch-static]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.
@@ -532,6 +532,54 @@ try{
         await rimPointer('pointermove','right','touch');
         await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
         assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
+        // Both pointer events can occur in one frame. Inspect the actual
+        // animation of the inert ring, without synthesizing a click.
+        const tapAudit=await cmd.evaluate(n=>{
+          const rect=n.getBoundingClientRect(),box=()=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {geometry:[r.x,r.y,r.width,r.height],fill:s.backgroundColor,ink:s.color,selected:n.getAttribute('aria-pressed'),transform:s.transform,opacity:s.opacity};};
+          const before=box(),event=(type,id,x=rect.left+rect.width/2,y=rect.top+rect.height/2,primary=true)=>n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:x,clientY:y}));
+          let clicks=0;const listener=()=>clicks++;n.addEventListener('click',listener);
+          try{
+            event('pointerdown',51);event('pointerup',51);
+            const clip=n.querySelector(':scope>[data-appnotas-touch-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+            if(!a)return {missing:true,before,style:document.documentElement.dataset.appnotasStyle,optics:document.documentElement.dataset.appnotasOptics,visible:!document.hidden,moving:!!n.closest('[data-appnotas-motion]'),focused:document.activeElement?.tagName};
+            a.pause();a.currentTime=55;
+            return {before,after:box(),duration:a.effect.getTiming().duration,opacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),clicks,canvas:n.querySelectorAll('canvas').length,count:document.querySelectorAll('[data-appnotas-touch-clip]').length};
+          }finally{n.removeEventListener('click',listener);}
+        });
+        assert.ok(!tapAudit.missing,JSON.stringify(tapAudit));
+        assert.equal(tapAudit.duration,160);assert.ok(tapAudit.opacity>.2&&tapAudit.ringTransform!=='none');
+        assert.equal(tapAudit.inert,true);assert.equal(tapAudit.aria,'true');assert.equal(tapAudit.pointer,'none');assert.equal(tapAudit.contained,true);assert.equal(tapAudit.clicks,0);assert.equal(tapAudit.canvas,0);assert.equal(tapAudit.count,1);
+        assert.deepEqual(tapAudit.after,tapAudit.before);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-touch-echo.png',animations:'allow'});
+        await cmd.evaluate(n=>n.querySelector('[data-appnotas-touch-ring]')?.getAnimations()[0]?.play());
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-touch-clip],[data-appnotas-touch-static]'));
+        // Drag then return, cancellation, a second finger, release
+        // outside and scrolling must not create even a transient echo.
+        const rejected=await cmd.evaluate(n=>{
+          const r=n.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,events=[];
+          const event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:x+dx,clientY:y}));
+          const check=()=>events.push(document.querySelectorAll('[data-appnotas-touch-clip]').length);
+          event('pointerdown',61);event('pointermove',61,15);event('pointermove',61);event('pointerup',61);check();
+          event('pointerdown',62);event('pointercancel',62);event('pointerup',62);check();
+          event('pointerdown',63);event('pointerdown',64,0,false);event('pointerup',63);check();
+          event('pointerdown',65);event('pointerup',65,r.width,true,document.body);check();
+          event('pointerdown',66);window.dispatchEvent(new Event('scroll'));event('pointerup',66);check();
+          return events;
+        });
+        assert.deepEqual(rejected,[0,0,0,0,0]);
+        await plain.emulateMedia({reducedMotion:'reduce'});
+        await plain.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('[data-appnotas-touch-clip]'));
+        const reducedAudit=await cmd.evaluate(n=>{
+          const r=n.getBoundingClientRect(),count=()=>document.querySelectorAll('[data-appnotas-touch-clip]').length;
+          const before=count(),motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+          for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:70,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+          return {before,motion,after:count(),style:document.documentElement.dataset.appnotasStyle,optics:document.documentElement.dataset.appnotasOptics};
+        });
+        assert.ok(reducedAudit.motion&&reducedAudit.before===0&&reducedAudit.after===0,name+' immediate reduced-motion touch: '+JSON.stringify(reducedAudit));
+        assert.equal(await plain.locator('[data-appnotas-touch-clip]').count(),0);
+        await plain.emulateMedia({reducedMotion:'no-preference'});
+        await plain.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.appnotasOptics==='fallback');
+        assert.equal(await cmd.getAttribute('aria-pressed'),'false');
         await cmd.click();
         await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
         assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);

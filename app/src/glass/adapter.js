@@ -1,7 +1,7 @@
 /* Visual-only opt-in for AppNotas. Original Liquid Glass shader and springs,
    no model imports, no DOM snapshots of teaching data, no synthetic clicks. */
 import {createGlassSession} from './runtime.js';
-import {mountGlassSurface} from './surface.js';
+import {mountGlassSurface,createTouchTap,TOUCH_PULSE} from './surface.js';
 
 export const STYLE_KEY='appnotas:appearance:glass-v1';
 export const MODES=new Set(['classic','glass','auto']);
@@ -39,6 +39,17 @@ const RIM_GLEAM=['--appnotas-rim-x','--appnotas-rim-y','--appnotas-rim-base'];
 const RIM_TARGETS='.nav-primary>button.tab,.nav-academic-links>button[data-tab],.academic-quick-nav>button[data-academic-quick],.planner-view-tabs>button.planner-view-btn,.eval-workspace-tabs>button[data-eval-workspace-tab],#toggle-navigation,#plan-prev,#plan-today,#plan-next,#notebook-zoom-in';
 export function isNativeGlassRim(node){
  return Boolean(node?.matches?.(RIM_TARGETS)&&node.closest('.shell:not(.student-focus)')&&!node.closest(EXCLUDE)&&!node.matches(':disabled,[aria-disabled="true"],[data-schola-optics-ready],[data-appnotas-action],'+SENSITIVE));
+}
+// CSS echo of the upstream .16 s touch pulse. Only the clipped light
+// changes; the native command and its text never participate in WAAPI.
+export const CSS_TOUCH_PULSE_MS=Math.round(TOUCH_PULSE*1000);
+export function touchRimFrames(){
+ return [
+  {offset:0,opacity:.72,transform:'scale(.985)'},
+  {offset:.18,opacity:.85,transform:'scale(1.015)'},
+  {offset:.50,opacity:.42,transform:'scale(1.005)'},
+  {offset:1,opacity:0,transform:'none'}
+ ];
 }
 export function rimLightOffsets(rect,x,y){
  const light=fieldLightOffsets(rect,x,y);
@@ -251,6 +262,7 @@ export function mountAppNotasGlass(doc=document){
   let session=null,frame=0,disposed=false,active=false,suspended=false,engine=null,enginePromise=null,lastView='',lastTheme='',dateIntent=false,modalWasOpen=false;
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
   let summerMotion=null,summerTimer=0;
+  const touchTap=createTouchTap();let pendingRimTap=null,touchRim=null;
   const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),pendingLensSamples=new Map(),requestedDetails=new WeakSet(),finishes=new Set(),popupClips=new Map(),plannerContours=new Map();
   let plannerVisit={shown:false,pending:false};
   let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='',lensViewport='';
@@ -319,7 +331,7 @@ export function mountAppNotasGlass(doc=document){
       !doc.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]),textarea,select,[contenteditable]');
   }
   function startPlannerContour(host,order){
-    if(!engine||!isPlannerContour(host)||plannerContours.size>=2||motions.size>=MAX_MOTIONS||host.contains(doc.activeElement)||
+    if(!engine||!isPlannerContour(host)||plannerContours.size>=2||motions.size+(touchRim?1:0)>=MAX_MOTIONS||host.contains(doc.activeElement)||
       [...motions.keys()].some(n=>n===host||n.contains(host)||host.contains(n)))return false;
     const r=rect(host),css=getComputedStyle(host);
     if(!r||r.width>1200||r.height>500||r.width*r.height>350000||css.display==='contents'||css.display==='inline')return false;
@@ -332,6 +344,7 @@ export function mountAppNotasGlass(doc=document){
       if(['left','top','width','height'].some(k=>Math.abs(r[k]-after[k])>.5)){delete host.dataset.appnotasPlannerStatic;return false;}
     }
     if(gleam?.node&&host.contains(gleam.node))removeGleam();
+    if(pendingRimTap&&host.contains(pendingRimTap.node)||touchRim&&host.contains(touchRim.node))clearTouchFeedback();
     const clip=doc.createElement('span'),ring=doc.createElement('span');
     clip.dataset.appnotasPlannerClip='';ring.dataset.appnotasPlannerRing='';
     clip.inert=true;clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');
@@ -374,7 +387,7 @@ export function mountAppNotasGlass(doc=document){
     }catch{clearPopup(node);return false;}
   }
   function animateNativePopup(node){
-    if(!allowedMotion()||!engine||!node?.isConnected||!isNativePopup(node)||node.closest(EXCLUDE+',.student-focus')||motions.size>=MAX_MOTIONS||node.contains(doc.activeElement)||node.scrollTop!==0)return false;
+    if(!allowedMotion()||!engine||!node?.isConnected||!isNativePopup(node)||node.closest(EXCLUDE+',.student-focus')||motions.size+(touchRim?1:0)>=MAX_MOTIONS||node.contains(doc.activeElement)||node.scrollTop!==0)return false;
     const anchor=node.parentElement.querySelector(':scope > summary'),p=rect(node),a=rect(anchor);
     if(!p||!a||p.width>440||p.height>720||p.width*p.height>250000)return false;
     if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
@@ -382,15 +395,15 @@ export function mountAppNotasGlass(doc=document){
     return mountRim(node,popoverRimFrames(engine.stepSpring,engine.MORPH,p,a),'popup-rim',650,x.toFixed(1)+'px 0px',p);
   }
   function animateNativeDialog(node){
-    if(!allowedMotion()||node!==modal||!node?.open||!node.isConnected||motions.size>=MAX_MOTIONS||node.scrollTop!==0||app.querySelector('.student-focus'))return false;
+    if(!allowedMotion()||node!==modal||!node?.open||!node.isConnected||motions.size+(touchRim?1:0)>=MAX_MOTIONS||node.scrollTop!==0||app.querySelector('.student-focus'))return false;
     const p=node.getBoundingClientRect();
     if(p.width<2||p.height<2||p.width>1100||p.height>900||p.width*p.height>800000)return false;
     return mountRim(node,dialogRimFrames(),'dialog-rim',600,'center',p);
   }
-  function cancelMotions(){clearPlannerContours();for(const node of [...motions.keys()])cancel(node);}
+  function cancelMotions(){clearTouchFeedback();clearPlannerContours();for(const node of [...motions.keys()])cancel(node);}
   function animate(node,kind='card',spring=engine?.SPRINGS.press){
     if(kind==='popover')return node===modal?animateNativeDialog(node):animateNativePopup(node);
-    if(!allowedMotion()||!engine||!node?.isConnected||!node.animate||motions.size>=MAX_MOTIONS||node.closest('[hidden],.hidden,[inert],.student-presentation,.room-projection,.tracking-panel,.student-tracking')||node.querySelector('.tracking-table,.student-tracking'))return false;
+    if(!allowedMotion()||!engine||!node?.isConnected||!node.animate||motions.size+(touchRim?1:0)>=MAX_MOTIONS||node.closest('[hidden],.hidden,[inert],.student-presentation,.room-projection,.tracking-panel,.student-tracking')||node.querySelector('.tracking-table,.student-tracking'))return false;
     const focused=node.contains(doc.activeElement);
     const safeKind=kind==='static'||focused||node.querySelector(INPUTS)?'static':kind;
     if([...motions.keys()].some(target=>target!==node&&(target.contains(node)||node.contains(target))))return false;
@@ -415,7 +428,7 @@ export function mountAppNotasGlass(doc=document){
       labelStates.set(node,state);
       if(!state||!before||state===before)continue;
       if(node.dataset.appnotasMotion==='swap')cancel(node);
-      if(!allowedMotion()||!rect(node)||!node.closest('.header-tools[open]')||!node.animate||motions.size>=MAX_MOTIONS||
+      if(!allowedMotion()||!rect(node)||!node.closest('.header-tools[open]')||!node.animate||motions.size+(touchRim?1:0)>=MAX_MOTIONS||
         [...motions.keys()].some(target=>target.contains(node)||node.contains(target)))continue;
       try{
         const animation=node.animate(glassSwapFrames(),{duration:380,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});
@@ -441,6 +454,59 @@ export function mountAppNotasGlass(doc=document){
   function rimEligible(node){
     const shell=node?.closest?.('.shell:not(.student-focus)');
     return isNativeGlassRim(node)&&!modal?.open&&!node.closest('[data-appnotas-motion]')&&![...plannerContours.keys()].some(host=>host.contains(node))&&!shell.querySelector(POPUP_OPEN+',dialog[open]');
+  }
+  function cancelRimTap(){pendingRimTap=null;touchTap.cancel();}
+  function clearTouchRim(){
+    const item=touchRim;touchRim=null;if(!item)return;
+    item.animation?.cancel();item.clip.remove();delete item.node.dataset.appnotasTouchStatic;
+  }
+  function clearTouchFeedback(){cancelRimTap();clearTouchRim();}
+  function touchEligible(node){
+    // Query the live media preferences at gesture boundaries as well as
+    // using the observed values: a media change and its notification can
+    // arrive in different frames (notably during WebKit emulation).
+    if(!allowedMotion()||choice==='classic'||root.dataset.appnotasOptics!=='fallback'||!rimEligible(node))return false;
+    if([motion,transparency,contrast,forced].some(query=>query.matches||matchMedia(query.media).matches))return false;
+    return !node.closest('[data-schola-optics-ready]')&&!doc.activeElement?.matches('input:not([type="checkbox"]),textarea,[contenteditable]');
+  }
+  function animateTouchRim(node){
+    if(!touchEligible(node)||!node.isConnected||!node.animate||motions.size>=MAX_MOTIONS)return false;
+    const r=rect(node),style=getComputedStyle(node);
+    if(!r||r.width>420||r.height>100||r.width*r.height>42000||style.display==='contents'||style.display==='inline'||
+      node.querySelector('input,textarea,select,button,a[href],iframe,[contenteditable],canvas'))return false;
+    if(style.position==='static'&&[...node.querySelectorAll('*')].some(n=>['absolute','fixed','sticky'].includes(getComputedStyle(n).position)))return false;
+    clearTouchRim();
+    if(style.position==='static'){
+      node.dataset.appnotasTouchStatic='';
+      const after=node.getBoundingClientRect();
+      if(['left','top','width','height'].some(k=>Math.abs(r[k]-after[k])>.5)){delete node.dataset.appnotasTouchStatic;return false;}
+    }
+    const clip=doc.createElement('span'),ring=doc.createElement('span');
+    clip.dataset.appnotasTouchClip='';ring.dataset.appnotasTouchRing='';
+    clip.inert=true;clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');
+    clip.append(ring);node.append(clip);
+    const item={node,clip,animation:null,theme:theme()};touchRim=item;
+    try{
+      const a=ring.animate(touchRimFrames(),{duration:CSS_TOUCH_PULSE_MS,easing:'linear',fill:'none'});
+      item.animation=a;a.finished.catch(()=>{}).finally(()=>{if(touchRim===item)clearTouchRim();});
+      return true;
+    }catch{clearTouchRim();return false;}
+  }
+  function startRimTap(event,node){
+    if(event.pointerType!=='touch'||event.type!=='pointerdown'||event.button!==0||!touchEligible(node))return;
+    const r=rect(node);if(!r)return;
+    touchTap.begin(event.pointerId,event.clientX,event.clientY,r);
+    pendingRimTap={node,id:event.pointerId};
+  }
+  function finishRimTap(event){
+    const item=pendingRimTap;
+    if(!item||item.id!==event.pointerId)return;
+    const {node}=item;pendingRimTap=null;
+    const r=rect(node);
+    const complete=event.type==='pointerup'&&event.pointerType==='touch'&&event.isPrimary&&r&&
+      node.contains(event.target)&&touchEligible(node)&&touchTap.finish(item.id,event.clientX,event.clientY,r);
+    touchTap.cancel();
+    if(complete)animateTouchRim(node);
   }
   function paintGleam(){
     gleamFrame=0;if(!gleam||!point||!allowedMotion()){removeGleam();return;}
@@ -470,8 +536,13 @@ export function mountAppNotasGlass(doc=document){
     gleam.node.dataset.appnotasGleam='';
   }
   function followGleam(event){
+    if(event.type==='pointerdown')clearTouchFeedback();
     if(!allowedMotion()||!event.isPrimary)return;
-    if(event.type==='pointermove'&&event.pointerType==='touch'||event.type==='pointerover'&&event.pointerType==='touch')return;
+    if(event.pointerType==='touch'&&event.type==='pointermove'){
+      if(pendingRimTap?.id===event.pointerId)touchTap.move(event.pointerId,event.clientX,event.clientY);
+      return;
+    }
+    if(event.type==='pointerover'&&event.pointerType==='touch')return;
     const field=event.target?.closest?.(FIELD_TARGETS),rim=!field&&event.target?.closest?.(RIM_TARGETS),node=field||rim||event.target?.closest?.(BUTTONS);
     if(!node||!node.closest('.shell')||node.closest(EXCLUDE)||node.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||node.dataset.scholaOpticsReady||field&&(modal?.open||!isNativeGlassField(field))||rim&&!rimEligible(rim)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
@@ -486,14 +557,17 @@ export function mountAppNotasGlass(doc=document){
         node.style.setProperty(RIM_GLEAM[2],shadow==='none'?'0 0 0 0 transparent':shadow);
       }
     }
+    if(rim)startRimTap(event,node);
     point={x:event.clientX,y:event.clientY};
     if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
   }
   function leaveGleam(event){
-    if(!gleam)return;
-    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&gleam.node.contains(event.relatedTarget))return;
+    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&(gleam?.node.contains(event.relatedTarget)||pendingRimTap?.node.contains(event.relatedTarget)))return;
     if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+    if(pendingRimTap&&pendingRimTap.id!==event.pointerId)return;
     removeGleam();
+    if(event.type==='pointerup'||event.type==='pointercancel')finishRimTap(event);
+    else if(pendingRimTap?.id===event.pointerId)cancelRimTap();
   }
   function removeFinish(node){if(gleam?.node===node)removeGleam();delete node.dataset.appnotasFinish;finishes.delete(node);}
   function clearFinishes(){for(const node of [...finishes])removeFinish(node);finishShell=null;finishTheme='';}
@@ -729,8 +803,12 @@ export function mountAppNotasGlass(doc=document){
     watchLabels(shell);
     if(!motion.matches)void loadEngine();
     if(motion.matches){clearSummerMotion();cancelMotions();removeGleam();stopSweep();}
-    if(visualTheme&&visualTheme!==theme()){clearPlannerContours();cancelPopups();localSweep(shell);}
-    visualTheme=theme();resumeSummer(shell);refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
+    if(visualTheme&&visualTheme!==theme()){clearTouchFeedback();clearPlannerContours();cancelPopups();localSweep(shell);}
+    visualTheme=theme();
+    if(pendingRimTap&&(!pendingRimTap.node.isConnected||!touchEligible(pendingRimTap.node)))cancelRimTap();
+    if(touchRim&&(!touchRim.node.isConnected||!touchEligible(touchRim.node)||!rect(touchRim.node)||touchRim.theme!==theme()||touchRim.clip.parentNode!==touchRim.node))clearTouchRim();
+    resumeSummer(shell);refreshFinishes(shell);applyLenses(shell);animateView(shell);updateToast();
+
     if(modal?.open&&!modalWasOpen){cancelPopups();removeSurfaces();animate(modal,'popover');}
     modalWasOpen=!!modal?.open;
     suspended=motion.matches||shell.classList.contains('student-focus')||modal?.open||!!shell.querySelector(POPUP_OPEN+',dialog[open]');
@@ -774,8 +852,11 @@ export function mountAppNotasGlass(doc=document){
     if(summerMotion&&changes.some(change=>change.target===app&&change.type==='childList')){
       resumeSummer(app.querySelector(':scope > .shell'));
     }
+    if(changes.some(change=>change.target===root||change.target===modal)||
+      pendingRimTap&&!pendingRimTap.node.isConnected||touchRim&&!touchRim.node.isConnected)clearTouchFeedback();
     schedule();
   }),toastObserver=new MutationObserver(schedule);
+
   observer.observe(app,{childList:true});
   // Only top-level shell replacements, theme, dialog state, and toast
   // visibility are observed. No observer of grade or student text/values.
@@ -788,6 +869,7 @@ export function mountAppNotasGlass(doc=document){
   doc.addEventListener('click',event=>{
     if(!active)return;
     if(gleam?.rim)removeGleam();
+    if(touchRim&&!touchRim.node.contains(event.target))clearTouchRim();
     if(event.target?.closest?.(PLANNER_CONTOURS))clearPlannerContours();
     const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
     if(details?.matches('details')&&details.closest('.shell,#modal'))requestedDetails.add(details);
@@ -815,25 +897,29 @@ export function mountAppNotasGlass(doc=document){
   function interrupt(event){for(const host of [...plannerContours.keys()])if(host.contains(event.target)||!plannerEffects(app.querySelector(':scope > .shell')))clearPlannerContour(host);for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
   doc.addEventListener('focusin',interrupt,{signal,capture:true});
-  for(const type of ['focusin','focusout'])doc.addEventListener(type,()=>{if(gleam?.rim)removeGleam();},{signal,capture:true});
+  for(const type of ['focusin','focusout'])doc.addEventListener(type,event=>{
+    if(gleam?.rim)removeGleam();
+    const target=type==='focusin'?event.target:event.relatedTarget;
+    if(pendingRimTap&&!pendingRimTap.node.contains(target)||touchRim&&!touchRim.node.contains(target))clearTouchFeedback();
+  },{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
-  for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
-  window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
-  window.addEventListener('resize',()=>{clearPlannerContours();clearSummerMotion();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
-  window.addEventListener('scroll',()=>{clearPlannerContours();if(gleam?.field||gleam?.rim)removeGleam();cancelPopups();schedule();},{signal,passive:true});
-  doc.addEventListener('scroll',event=>{clearPlannerContours();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
-  window.addEventListener('blur',()=>{clearPlannerContours();stopLensMotion();clearSummerMotion();cancelPopups();removeGleam();},{signal});
-  for(const type of ['wheel','touchmove'])doc.addEventListener(type,clearPlannerContours,{signal,capture:true,passive:true});
+  for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',()=>{clearTouchFeedback();clearPlannerContours();schedule();},{signal});
+  window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){clearTouchFeedback();try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
+  window.addEventListener('resize',()=>{clearTouchFeedback();clearPlannerContours();clearSummerMotion();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
+  window.addEventListener('scroll',()=>{clearTouchFeedback();clearPlannerContours();if(gleam?.field||gleam?.rim)removeGleam();cancelPopups();schedule();},{signal,passive:true});
+  doc.addEventListener('scroll',event=>{clearTouchFeedback();clearPlannerContours();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
+  window.addEventListener('blur',()=>{clearTouchFeedback();clearPlannerContours();stopLensMotion();clearSummerMotion();cancelPopups();removeGleam();},{signal});
+  for(const type of ['wheel','touchmove'])doc.addEventListener(type,()=>{clearTouchFeedback();clearPlannerContours();},{signal,capture:true,passive:true});
   window.addEventListener('pagehide',()=>{clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
-  doc.addEventListener('visibilitychange',schedule,{signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTouchFeedback();schedule();},{signal});
   doc.addEventListener('change',captureSummer,{signal,capture:true});
   doc.addEventListener('change',event=>{
     const picker=event.target;
     if(gleam?.field&&gleam.node===picker)removeGleam();
     if(picker?.id==='appnotas-style'&&app.contains(picker)&&MODES.has(picker.value)){
-      choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}
+      clearTouchFeedback();choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}
     }
     if(active||picker?.id==='appnotas-style')schedule();
   },{signal});
