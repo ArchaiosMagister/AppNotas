@@ -174,3 +174,15 @@ test('GlassSwitch: exact native position spring, no replay after settlement or m
  assert.ok(css.includes('--an-switch-curve:'+switchCurve(stepSpring)));
  assert.match(css,/appnotas-switch-on 650ms var\(--an-switch-curve\) var\(--an-switch-delay,0ms\)/);
 });
+
+test('El menú Acciones de la tabla es un popover permitido; los registros de seguimiento se excluyen',async()=>{
+ const panel={matches:s=>s.includes('.notebook-more-actions[open]>.notebook-more-panel')};
+ assert.equal(isNativePopup(panel),true);
+ assert.equal(isNativePopup({matches:s=>s.includes('.tracking-panel')}),false);
+ const base=new URL('../src/glass/',import.meta.url),adapter=await readFile(new URL('adapter.js',base),'utf8'),css=await readFile(new URL('appnotas.css',base),'utf8');
+ assert.match(adapter,/POPUP_OPEN=.*\.notebook-more-actions\[open\]/);
+ assert.match(adapter,/const EXCLUDE=.*\.tracking-scroller,\.tracking-table,\.student-tracking/);
+ assert.match(adapter,/node\.closest\('[^']*\.tracking-panel,\.student-tracking'\)/);
+ assert.match(css,/\.notebook-more-panel,#modal\[open\]\)>\[data-appnotas-popup-clip\]/);
+ assert.match(css,/\.grade-colored,\.tracking-table \*\)/);
+});
