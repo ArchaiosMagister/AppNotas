@@ -413,7 +413,7 @@ try{
       await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='classic');
       await page.locator('#appnotas-style').selectOption('classic');
       await settings.click();
-      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint],[data-appnotas-rim-glint],[data-appnotas-switch-resume]'));
+      await page.waitForFunction(()=>document.documentElement.dataset.appnotasStyleChoice==='classic'&&!document.querySelector('[data-schola-glass-active],[data-schola-optics-canvas],[data-appnotas-lens],[data-appnotas-lens-clip],[data-appnotas-motion],[data-appnotas-gleam],[data-appnotas-action],[data-appnotas-finish],[data-appnotas-local-sweep],[data-appnotas-popup-clip],[data-appnotas-field-glint],[data-appnotas-rim-glint],[data-appnotas-switch-resume],[data-appnotas-planner-clip],[data-appnotas-planner-static]'));
       assert.deepEqual(errors,[]);
       await ctx.close();
       // Explicit failure of WebGL2; no reliance on a particular GPU driver.
@@ -431,11 +431,46 @@ try{
       await plain.locator('[data-create-mode="demo"]').click();
       await plain.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&document.querySelector('[data-schola-glass-active]'));
       assert.equal(await plain.locator('[data-schola-optics-canvas]').count(),0);
+      await plain.bringToFront();
+      // Real planner visit; measure the native panels and controls in
+      // the middle of a decorative arrival. No fixture data is changed.
+      await plain.evaluate(()=>{
+        const app=document.querySelector('#app'),seen=new WeakSet(),audit={samples:[]};window.__plannerContourAudit=audit;
+        const geometry=n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),control=n.querySelector('#plan-year,#plan-date');const q=control.getBoundingClientRect(),cs=getComputedStyle(control);return {w:r.width,h:r.height,control:[q.x-r.x,q.y-r.y,q.width,q.height],ink:cs.color,fill:cs.backgroundColor,transform:s.transform,scale:s.scale,opacity:s.opacity};};
+        const read=()=>{
+          for(const host of app.querySelectorAll('.planner-view > section.planner-intro,.planner-view > section.planner-controls')){
+            const clip=host.querySelector(':scope > [data-appnotas-planner-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+            if(!a||seen.has(a))continue;
+            seen.add(a);const timing=a.effect.getTiming();a.pause();a.currentTime=timing.delay+180;
+            const during=geometry(host);
+            clip.style.display='none';const without=geometry(host);clip.style.removeProperty('display');
+            audit.samples.push({intro:host.classList.contains('planner-intro'),duration:timing.duration,delay:timing.delay,during,without,inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),ringOpacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,hostAnimations:host.getAnimations().filter(x=>x.effect?.getKeyframes().some(k=>['transform','translate','scale','opacity'].some(p=>p in k))).length});
+          }
+        };
+        const observer=new MutationObserver(read);observer.observe(app,{childList:true,subtree:true});window.__stopPlannerContourAudit=()=>observer.disconnect();
+      });
       await plain.locator('.nav-primary [data-tab="planificador"]').click();
+      await plain.waitForFunction(()=>window.__plannerContourAudit.samples.length>=1);
+      const arrival=await plain.evaluate(()=>window.__plannerContourAudit.samples);
+      assert.ok(arrival.length<=2,JSON.stringify(arrival));
+      assert.deepEqual(arrival.map(x=>x.delay).sort((a,b)=>a-b),arrival.map((_,i)=>55*i));
+      assert.ok(arrival.some(x=>x.intro),'The fixed planner introduction must receive a contour');
+      for(const sample of arrival){
+        assert.equal(sample.duration,520);assert.equal(sample.inert,true);assert.equal(sample.aria,'true');assert.equal(sample.pointer,'none');assert.equal(sample.contained,true);assert.ok(sample.ringOpacity>.1&&sample.ringTransform!=='none');assert.equal(sample.hostAnimations,0);
+        assert.equal(sample.during.opacity,'1');assert.equal(sample.during.transform,'none');assert.deepEqual(sample.during,sample.without);
+      }
+      assert.equal(await plain.locator('.planner-content [data-appnotas-planner-clip],.planner-weekday [data-appnotas-planner-clip],.planner-bottom [data-appnotas-planner-clip]').count(),0);
+      await plain.screenshot({path:'glass-screenshots/'+name+'-planner-arrival.png',animations:'allow'});
+      await plain.evaluate(()=>{for(const ring of document.querySelectorAll('[data-appnotas-planner-ring]'))ring.getAnimations()[0]?.play();});
+      await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-planner-clip],[data-appnotas-planner-static]'));
       await plain.locator('[data-plan-mode="week"]').click();
       await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true'&&document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
       await plain.locator('[data-plan-mode="month"]').click();
       await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
+      await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.equal(await plain.evaluate(()=>window.__plannerContourAudit.samples.length),arrival.length,'Planner modes must not replay arrival');
+      await plain.evaluate(()=>{window.__stopPlannerContourAudit();delete window.__stopPlannerContourAudit;delete window.__plannerContourAudit;});
+      assert.equal(await plain.locator('[data-appnotas-planner-clip]').count(),0);
       assert.ok(await plain.locator('[data-appnotas-finish]').count()<=24);
       {
         // The same native control remains functional without WebGL. Audit a

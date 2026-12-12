@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,PLANNER_CONTOURS,isPlannerContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -222,4 +222,29 @@ test('GlassCard command rim: bounded reflection, fixed allowlist and no second o
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/\[data-appnotas-rim-glint\]:not\(\[data-schola-optics-ready\],\[data-appnotas-action\]\)/);
  assert.match(css,/var\(--appnotas-rim-base,0 0 0 0 transparent\)/);
+});
+
+test('Planner GlassCard: only the two fixed shell panels and one arrival per visit',async()=>{
+ assert.equal(PLANNER_CONTOURS,'.planner-view > section.planner-intro,.planner-view > section.planner-controls');
+ const panel={matches:s=>s===PLANNER_CONTOURS,closest:()=>null,querySelector:()=>null};
+ assert.equal(isPlannerContour(panel),true);assert.equal(isPlannerContour(null),false);
+ assert.equal(isPlannerContour({...panel,matches:()=>false}),false);assert.equal(isPlannerContour({...panel,closest:()=>({})}),false);assert.equal(isPlannerContour({...panel,querySelector:()=>({})}),false);
+ const initial={shown:false,pending:false},armed={shown:true,pending:true},consumed={shown:true,pending:false};
+ assert.deepEqual(plannerArrivalState(initial,true,{active:true}),armed);
+ assert.deepEqual(plannerArrivalState(armed,true,{active:true}),armed);
+ assert.deepEqual(plannerArrivalState(consumed,true,{active:true}),consumed);
+ for(const options of [{active:false},{active:true,blocked:true}]){
+   assert.deepEqual(plannerArrivalState(armed,true,options),consumed);
+   assert.deepEqual(plannerArrivalState(plannerArrivalState(armed,true,options),true,{active:true}),consumed);
+ }
+ assert.deepEqual(plannerArrivalState(consumed,false,{active:true}),initial);
+ assert.deepEqual(plannerArrivalState(initial,true,{active:true,blocked:true}),consumed);
+ assert.deepEqual([CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER],[520,55]);
+ const spring={omega:16,zeta:.6},calls=[];
+ const frames=cardContourFrames((state,target,profile,dt)=>{assert.equal(target,1);assert.equal(profile,spring);calls.push(dt);state.x+=(1-state.x)*.22;},spring);
+ assert.equal(frames.length,34);assert.ok(calls.every(dt=>Math.abs(dt-.52/32)<1e-8));assert.deepEqual(frames[0],{transform:'scale(0.95500)',opacity:0});assert.deepEqual(frames.at(-1),{transform:'none',opacity:0});
+ assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=.85));assert.ok(frames.some(f=>f.opacity>.7));
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/\[data-appnotas-planner-clip\]\{[^}]*contain:paint;pointer-events:none/);
+ assert.match(css,/\[data-appnotas-planner-ring\]\{[^}]*opacity:0;pointer-events:none/);
 });
