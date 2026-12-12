@@ -19,6 +19,24 @@
    --an-glass-sheen:rgb(255 255 255 / .08);
    --an-field-hairline:rgb(255 255 255 / .13);--an-field-face-light:rgb(255 255 255 / .075);--an-field-rim-light:rgb(255 255 255 / .24);
  }
+ /* GlassCard arrival only around the two fixed planner shell panels.
+    Their actual year/date inputs, text and navigation remain stationary. */
+ html[data-appnotas-style="glass"] [data-appnotas-planner-static]{position:relative}
+ html[data-appnotas-style="glass"] [data-appnotas-planner-clip]{
+   position:absolute;display:block;inset:0;min-width:0;min-height:0;
+   border-radius:inherit;overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;
+ }
+ html[data-appnotas-style="glass"] [data-appnotas-planner-ring]{
+   position:absolute;display:block;inset:1px;box-sizing:border-box;border-radius:inherit;
+   border:2px solid rgb(255 255 255 / .8);box-shadow:inset 0 0 0 1px var(--an-glass-rim),inset 0 1px 5px var(--an-glass-highlight);
+   transform-origin:center;opacity:0;pointer-events:none;
+ }
+ html:is([data-theme="dark"],[data-theme="oled"])[data-appnotas-style="glass"] [data-appnotas-planner-ring]{
+   border-color:rgb(210 235 255 / .58);box-shadow:inset 0 0 0 1px rgb(170 206 222 / .24);
+ }
+ @media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-appnotas-planner-clip]{display:none!important}
+ }
  /* Panel/card and navigation materials. Grade table cells and their
     semantic colors remain untouched; no transparency over student data. */
  html[data-appnotas-style="glass"] .shell :is(.topbar,.tabs,.toolbar,.panel,.curr-card,.curr-filters,.setting-box,.planner-weekday,.planner-schedule-day,.planner-patio-panel,.eval-workspace-header,.room-toolbar,.room-allocation-preview,.header-tools-panel,.group-actions-panel,.planner-create-options,.notebook-more-panel),
@@ -247,3 +265,5 @@
  }
 }
 @media print{[data-schola-optics-canvas],[data-appnotas-lens-clip],[data-appnotas-popup-clip]{display:none!important}}
+
+@media print{[data-appnotas-planner-clip]{display:none!important}}
