@@ -406,8 +406,12 @@ export function mountAppNotasGlass(doc=document){
   }
   function clearTouchFeedback(){cancelRimTap();clearTouchRim();}
   function touchEligible(node){
-    return allowedMotion()&&root.dataset.appnotasOptics==='fallback'&&rimEligible(node)&&
-      !node.closest('[data-schola-optics-ready]')&&!doc.activeElement?.matches('input:not([type="checkbox"]),textarea,[contenteditable]');
+    // Query the live media preferences at gesture boundaries as well as
+    // using the observed values: a media change and its notification can
+    // arrive in different frames (notably during WebKit emulation).
+    if(!allowedMotion()||choice==='classic'||root.dataset.appnotasOptics!=='fallback'||!rimEligible(node))return false;
+    if([motion,transparency,contrast,forced].some(query=>query.matches||matchMedia(query.media).matches))return false;
+    return !node.closest('[data-schola-optics-ready]')&&!doc.activeElement?.matches('input:not([type="checkbox"]),textarea,[contenteditable]');
   }
   function animateTouchRim(node){
     if(!touchEligible(node)||!node.isConnected||!node.animate||motions.size>=MAX_MOTIONS)return false;
@@ -783,7 +787,8 @@ export function mountAppNotasGlass(doc=document){
     if(summerMotion&&changes.some(change=>change.target===app&&change.type==='childList')){
       resumeSummer(app.querySelector(':scope > .shell'));
     }
-    if(pendingRimTap&&!pendingRimTap.node.isConnected||touchRim&&!touchRim.node.isConnected)clearTouchFeedback();
+    if(changes.some(change=>change.target===root||change.target===modal)||
+      pendingRimTap&&!pendingRimTap.node.isConnected||touchRim&&!touchRim.node.isConnected)clearTouchFeedback();
     schedule();
   }),toastObserver=new MutationObserver(schedule);
   observer.observe(app,{childList:true});
@@ -832,8 +837,8 @@ export function mountAppNotasGlass(doc=document){
   },{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
-  for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
-  window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
+  for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',()=>{clearTouchFeedback();schedule();},{signal});
+  window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){clearTouchFeedback();try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
   window.addEventListener('resize',()=>{clearTouchFeedback();clearSummerMotion();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
   window.addEventListener('scroll',()=>{clearTouchFeedback();if(gleam?.field||gleam?.rim)removeGleam();cancelPopups();schedule();},{signal,passive:true});
   doc.addEventListener('scroll',event=>{clearTouchFeedback();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
@@ -841,7 +846,7 @@ export function mountAppNotasGlass(doc=document){
   window.addEventListener('pagehide',()=>{clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   for(const type of ['wheel','touchmove'])doc.addEventListener(type,clearTouchFeedback,{signal,capture:true,passive:true});
   window.addEventListener('pageshow',schedule,{signal});
-  doc.addEventListener('visibilitychange',schedule,{signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearTouchFeedback();schedule();},{signal});
   doc.addEventListener('change',captureSummer,{signal,capture:true});
   doc.addEventListener('change',event=>{
     const picker=event.target;

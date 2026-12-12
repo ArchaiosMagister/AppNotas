@@ -534,7 +534,13 @@ try{
         assert.deepEqual(rejected,[0,0,0,0,0]);
         await plain.emulateMedia({reducedMotion:'reduce'});
         await plain.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('[data-appnotas-touch-clip]'));
-        await cmd.evaluate(n=>{const r=n.getBoundingClientRect();for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:70,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));});
+        const reducedAudit=await cmd.evaluate(n=>{
+          const r=n.getBoundingClientRect(),count=()=>document.querySelectorAll('[data-appnotas-touch-clip]').length;
+          const before=count(),motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+          for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:70,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+          return {before,motion,after:count(),style:document.documentElement.dataset.appnotasStyle,optics:document.documentElement.dataset.appnotasOptics};
+        });
+        assert.ok(reducedAudit.motion&&reducedAudit.before===0&&reducedAudit.after===0,name+' immediate reduced-motion touch: '+JSON.stringify(reducedAudit));
         assert.equal(await plain.locator('[data-appnotas-touch-clip]').count(),0);
         await plain.emulateMedia({reducedMotion:'no-preference'});
         await plain.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.appnotasOptics==='fallback');
