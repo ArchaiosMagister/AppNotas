@@ -239,16 +239,44 @@ try{
       const previousPeriod=await periods.evaluateAll(nodes=>nodes.findIndex(n=>n.getAttribute('aria-pressed')==='true'));
       assert.ok(previousPeriod>=0&&await periods.count()>1);
       const different=(previousPeriod+1)%await periods.count();
+      // Real period changes rebuild the shell. Pause the first physical
+      // contour at 110 ms and require the second to begin exactly there.
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
+      await page.evaluate(()=>{
+        const seen=new WeakSet(),box=(group,node)=>{const a=group.getBoundingClientRect(),b=node.getBoundingClientRect();return [b.x-a.x,b.y-a.y,b.width,b.height];};
+        const group=document.querySelector('.term-buttons');
+        window.__lensAudit={initial:box(group,group.querySelector('[data-appnotas-lens-ring]')),samples:[]};
+        const observer=new MutationObserver(()=>{
+          const group=document.querySelector('.term-buttons'),ring=group?.querySelector('[data-appnotas-lens-ring]'),a=ring?.getAnimations()[0];
+          if(!a||seen.has(a)||window.__lensAudit.samples.length>=2)return;
+          seen.add(a);a.pause();a.currentTime=window.__lensAudit.samples.length===0?110:0;
+          const selected=group.querySelector('button.term-button[aria-pressed="true"]');
+          window.__lensAudit.samples.push({actual:box(group,ring),target:box(group,selected),duration:a.effect.getTiming().duration,ordinal:[...group.querySelectorAll('button.term-button')].indexOf(selected),inert:ring.parentNode.inert,pointer:getComputedStyle(ring).pointerEvents});
+        });
+        observer.observe(document.querySelector('#app'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-appnotas-lens-moving']});
+        window.__stopLensAudit=()=>observer.disconnect();
+      });
       await periods.nth(different).click();
       await page.waitForFunction(i=>document.querySelectorAll('.term-buttons button[data-period-choice]')[i]?.getAttribute('aria-pressed')==='true',different);
       await page.waitForFunction(()=>document.querySelector('.term-buttons')?.hasAttribute('data-appnotas-lens'));
       const lens=await page.locator('.term-buttons').evaluate(n=>{
         const b=n.querySelector('button.term-button[aria-pressed="true"]'),r=b.getBoundingClientRect(),s=getComputedStyle(n);
-        return {width:parseFloat(s.getPropertyValue('--appnotas-lens-w')),actual:r.width,pointer:getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip]'),'::after').pointerEvents};
+        return {width:parseFloat(s.getPropertyValue('--appnotas-lens-w')),actual:r.width,pointer:getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]')).pointerEvents};
       });
       assert.ok(Math.abs(lens.width-lens.actual)<1&&lens.pointer==='none',name+' '+JSON.stringify(lens));
+      await page.waitForFunction(()=>window.__lensAudit.samples.length===1);
       await periods.nth(previousPeriod).click();
       await page.waitForFunction(i=>document.querySelectorAll('.term-buttons button[data-period-choice]')[i]?.getAttribute('aria-pressed')==='true',previousPeriod);
+      await page.waitForFunction(()=>window.__lensAudit.samples.length===2);
+      const continuity=await page.evaluate(()=>window.__lensAudit),[first,second]=continuity.samples;
+      assert.equal(first.ordinal,different);assert.equal(second.ordinal,previousPeriod);
+      assert.equal(first.duration,440);assert.equal(second.duration,440);
+      assert.ok(first.inert&&second.inert&&first.pointer==='none'&&second.pointer==='none');
+      const difference=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+      assert.ok(difference(first.actual,continuity.initial)>1&&difference(first.actual,first.target)>1,JSON.stringify(continuity));
+      assert.ok(difference(first.actual,second.actual)<1.5,'Selection rim jumped on rebuilt shell: '+JSON.stringify(continuity));
+      await page.evaluate(()=>{window.__stopLensAudit();delete window.__lensAudit;delete window.__stopLensAudit;document.querySelector('.term-buttons [data-appnotas-lens-ring]').getAnimations()[0]?.play();});
+      await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
       await verify();
       if(name==='chromium'){
         await page.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='webgl');
