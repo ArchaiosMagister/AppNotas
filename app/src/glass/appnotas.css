@@ -203,6 +203,12 @@
      background-image:radial-gradient(ellipse at var(--appnotas-gleam-x,50%) var(--appnotas-gleam-y,25%),var(--an-glass-sheen),transparent 75%);
      box-shadow:inset 0 1px 0 var(--an-glass-highlight),0 5px 16px var(--an-glass-depth);
    }
+   /* Directional inner rim on fixed commands without an active shader.
+      Do not replace the native fill, shape or pre-existing shadow. */
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-rim-glint]:not([data-schola-optics-ready],[data-appnotas-action]){
+     box-shadow:inset var(--appnotas-rim-x,0px) var(--appnotas-rim-y,0px) 3px -1px var(--an-field-rim-light),var(--appnotas-rim-base,0 0 0 0 transparent)!important;
+     transition:scale .22s cubic-bezier(.2,.8,.2,1.3),box-shadow .21s cubic-bezier(.2,.8,.2,1);
+   }
    html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]::before{
      transition:transform 650ms var(--an-switch-curve),scale .18s ease,box-shadow .22s ease;
    }

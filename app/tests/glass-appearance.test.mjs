@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -202,4 +202,24 @@ test('GlassTabs: continuidad desde la geometría pintada incluso tras reconstrui
  assert.deepEqual(recoverLensSample(sample,before,210),box);
  for(const wrong of [{...before,id:'2'},{...before,theme:'dark'},null])assert.equal(recoverLensSample(sample,wrong,210),null);
  assert.equal(recoverLensSample(sample,before,540),null);assert.equal(recoverLensSample(sample,before,99),null);
+});
+
+test('GlassCard command rim: bounded reflection, fixed allowlist and no second optical layer',async()=>{
+ const accepted='.nav-primary>button.tab,.nav-academic-links>button[data-tab],.academic-quick-nav>button[data-academic-quick],.planner-view-tabs>button.planner-view-btn,.eval-workspace-tabs>button[data-eval-workspace-tab],#toggle-navigation,#plan-prev,#plan-today,#plan-next,#notebook-zoom-in';
+ const native={matches:s=>s===accepted,closest:s=>s==='.shell:not(.student-focus)'?{}:null};
+ assert.equal(isNativeGlassRim(native),true);
+ assert.equal(isNativeGlassRim({...native,matches:()=>false}),false);
+ assert.equal(isNativeGlassRim({...native,matches:s=>s===accepted||s.includes('[data-schola-optics-ready]')}),false);
+ assert.equal(isNativeGlassRim({...native,closest:()=>({})}),false);
+ assert.equal(isNativeGlassRim({...native,closest:()=>null}),false);
+ assert.equal(isNativeGlassRim(null),false);
+ const r={left:10,top:20,width:200,height:40};
+ assert.deepEqual(rimLightOffsets(r,10,20),{x:5,y:4});
+ assert.deepEqual(rimLightOffsets(r,210,60),{x:-5,y:-4});
+ assert.deepEqual(rimLightOffsets(r,110,40),{x:0,y:0});
+ for(const [x,y] of [[9,40],[211,40],[110,19],[110,61],[NaN,40],[110,Infinity]])assert.equal(rimLightOffsets(r,x,y),null);
+ assert.equal(rimLightOffsets({...r,width:0},10,40),null);
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/\[data-appnotas-rim-glint\]:not\(\[data-schola-optics-ready\],\[data-appnotas-action\]\)/);
+ assert.match(css,/var\(--appnotas-rim-base,0 0 0 0 transparent\)/);
 });

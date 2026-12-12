@@ -34,6 +34,16 @@ const MOTION_CARDS='.work-area .headrow,.work-area .panel-header,.work-area .pan
 const INPUTS='input,select,textarea,button,a,summary,[contenteditable],table,[role="button"]';
 const GLEAM=['--appnotas-gleam-x','--appnotas-gleam-y'];
 const FIELD_GLEAM=['--appnotas-field-light-x','--appnotas-field-light-y'];
+// Fixed navigation only; no course/group names, grades, or teacher records.
+const RIM_GLEAM=['--appnotas-rim-x','--appnotas-rim-y','--appnotas-rim-base'];
+const RIM_TARGETS='.nav-primary>button.tab,.nav-academic-links>button[data-tab],.academic-quick-nav>button[data-academic-quick],.planner-view-tabs>button.planner-view-btn,.eval-workspace-tabs>button[data-eval-workspace-tab],#toggle-navigation,#plan-prev,#plan-today,#plan-next,#notebook-zoom-in';
+export function isNativeGlassRim(node){
+ return Boolean(node?.matches?.(RIM_TARGETS)&&node.closest('.shell:not(.student-focus)')&&!node.closest(EXCLUDE)&&!node.matches(':disabled,[aria-disabled="true"],[data-schola-optics-ready],[data-appnotas-action],'+SENSITIVE));
+}
+export function rimLightOffsets(rect,x,y){
+ const light=fieldLightOffsets(rect,x,y);
+ return light?{x:light.x/3*5,y:light.y*2}:null;
+}
 // Only fixed shell configuration fields and the curriculum search.
 // Transfer the tested geometry helper from Schola #213 (98c1680).
 const FIELD_TARGETS='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]';
@@ -371,7 +381,11 @@ export function mountAppNotasGlass(doc=document){
   }
   function removeGleam(){
     if(gleamFrame)cancelAnimationFrame(gleamFrame);gleamFrame=0;point=null;
-    if(!gleam)return;restore(gleam.node,gleam.vars);delete gleam.node.dataset.appnotasGleam;delete gleam.node.dataset.appnotasFieldGlint;gleam=null;
+    if(!gleam)return;restore(gleam.node,gleam.vars);delete gleam.node.dataset.appnotasGleam;delete gleam.node.dataset.appnotasFieldGlint;delete gleam.node.dataset.appnotasRimGlint;gleam=null;
+  }
+  function rimEligible(node){
+    const shell=node?.closest?.('.shell:not(.student-focus)');
+    return isNativeGlassRim(node)&&!modal?.open&&!node.closest('[data-appnotas-motion]')&&!shell.querySelector(POPUP_OPEN+',dialog[open]');
   }
   function paintGleam(){
     gleamFrame=0;if(!gleam||!point||!allowedMotion()){removeGleam();return;}
@@ -386,6 +400,15 @@ export function mountAppNotasGlass(doc=document){
       gleam.node.dataset.appnotasFieldGlint='';
       return;
     }
+    if(gleam.rim){
+      if(!rimEligible(gleam.node)){removeGleam();return;}
+      const light=rimLightOffsets(r,point.x,point.y);
+      if(!light){removeGleam();return;}
+      gleam.node.style.setProperty(RIM_GLEAM[0],light.x.toFixed(2)+'px');
+      gleam.node.style.setProperty(RIM_GLEAM[1],light.y.toFixed(2)+'px');
+      gleam.node.dataset.appnotasRimGlint='';
+      return;
+    }
     const clamp=n=>Math.min(100,Math.max(0,n)).toFixed(1)+'%';
     gleam.node.style.setProperty(GLEAM[0],clamp((point.x-r.left)*100/r.width));
     gleam.node.style.setProperty(GLEAM[1],clamp((point.y-r.top)*100/r.height));
@@ -394,14 +417,19 @@ export function mountAppNotasGlass(doc=document){
   function followGleam(event){
     if(!allowedMotion()||!event.isPrimary)return;
     if(event.type==='pointermove'&&event.pointerType==='touch'||event.type==='pointerover'&&event.pointerType==='touch')return;
-    const field=event.target?.closest?.(FIELD_TARGETS),node=field||event.target?.closest?.(BUTTONS);
-    if(!node||!node.closest('.shell')||node.closest(EXCLUDE)||node.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||node.dataset.scholaOpticsReady||field&&(modal?.open||!isNativeGlassField(field))){removeGleam();return;}
+    const field=event.target?.closest?.(FIELD_TARGETS),rim=!field&&event.target?.closest?.(RIM_TARGETS),node=field||rim||event.target?.closest?.(BUTTONS);
+    if(!node||!node.closest('.shell')||node.closest(EXCLUDE)||node.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||node.dataset.scholaOpticsReady||field&&(modal?.open||!isNativeGlassField(field))||rim&&!rimEligible(rim)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
-    if(gleam?.node!==node||gleam?.field!==Boolean(field)){
+    if(gleam?.node!==node||gleam?.field!==Boolean(field)||gleam?.rim!==Boolean(rim)){
       removeGleam();
-      // Native fields use only inset shadows; their arrow/clear glyph stays.
-      if(!field&&!finishes.has(node)&&getComputedStyle(node).backgroundImage!=='none')return;
-      gleam={node,field:Boolean(field),vars:vars(node,field?FIELD_GLEAM:GLEAM)};
+      // The fixed command rim preserves the actual native background and
+      // existing shadow; it never replaces the radial material or WebGL.
+      if(!field&&!rim&&!finishes.has(node)&&getComputedStyle(node).backgroundImage!=='none')return;
+      gleam={node,field:Boolean(field),rim:Boolean(rim),vars:vars(node,field?FIELD_GLEAM:rim?RIM_GLEAM:GLEAM)};
+      if(rim){
+        const shadow=getComputedStyle(node).boxShadow;
+        node.style.setProperty(RIM_GLEAM[2],shadow==='none'?'0 0 0 0 transparent':shadow);
+      }
     }
     point={x:event.clientX,y:event.clientY};
     if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
@@ -416,7 +444,7 @@ export function mountAppNotasGlass(doc=document){
   function clearFinishes(){for(const node of [...finishes])removeFinish(node);finishShell=null;finishTheme='';}
   function refreshFinishes(shell){
     // Visible controls only. Never traverse/paint a grade or a pupil's cell.
-    if(shell!==finishShell||theme()!==finishTheme){if(gleam?.field)removeGleam();clearFinishes();}
+    if(shell!==finishShell||theme()!==finishTheme){if(gleam?.field||gleam?.rim)removeGleam();clearFinishes();}
     finishShell=shell;finishTheme=theme();
     const keep=new Set();
     for(const node of shell.querySelectorAll(BUTTONS)){
@@ -427,7 +455,7 @@ export function mountAppNotasGlass(doc=document){
     }
     for(const node of [...finishes])if(!keep.has(node))removeFinish(node);
     for(const node of keep)if(!finishes.has(node)){node.dataset.appnotasFinish='';finishes.add(node);}
-    if(gleam&&(!gleam.node.isConnected||gleam.field&&(modal?.open||!isNativeGlassField(gleam.node)||!rect(gleam.node))))removeGleam();
+    if(gleam&&(!gleam.node.isConnected||gleam.field&&(modal?.open||!isNativeGlassField(gleam.node)||!rect(gleam.node))||gleam.rim&&(!rimEligible(gleam.node)||!rect(gleam.node))))removeGleam();
   }
   function stopSweep(){
     if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=0;
@@ -696,6 +724,7 @@ export function mountAppNotasGlass(doc=document){
   window.addEventListener('click',captureLensSelection,{signal,capture:true,passive:true});
   doc.addEventListener('click',event=>{
     if(!active)return;
+    if(gleam?.rim)removeGleam();
     const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
     if(details?.matches('details')&&details.closest('.shell,#modal'))requestedDetails.add(details);
     if(event.target?.closest?.('#plan-prev,#plan-next,#plan-today'))dateIntent=true;
@@ -722,13 +751,14 @@ export function mountAppNotasGlass(doc=document){
   function interrupt(event){for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
   doc.addEventListener('focusin',interrupt,{signal,capture:true});
+  for(const type of ['focusin','focusout'])doc.addEventListener(type,()=>{if(gleam?.rim)removeGleam();},{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
-  window.addEventListener('resize',()=>{clearSummerMotion();if(gleam?.field)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
-  window.addEventListener('scroll',()=>{if(gleam?.field)removeGleam();cancelPopups();schedule();},{signal,passive:true});
-  doc.addEventListener('scroll',event=>{if(gleam?.field)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
+  window.addEventListener('resize',()=>{clearSummerMotion();if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
+  window.addEventListener('scroll',()=>{if(gleam?.field||gleam?.rim)removeGleam();cancelPopups();schedule();},{signal,passive:true});
+  doc.addEventListener('scroll',event=>{if(gleam?.field||gleam?.rim)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
   window.addEventListener('blur',()=>{stopLensMotion();clearSummerMotion();cancelPopups();removeGleam();},{signal});
   window.addEventListener('pagehide',()=>{clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
