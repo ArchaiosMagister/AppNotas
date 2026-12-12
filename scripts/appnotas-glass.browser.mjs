@@ -441,34 +441,60 @@ try{
         // The same native control remains functional without WebGL. Audit a
         // fixed unselected command; use only the fictitious planner.
         const cmd=plain.locator('.planner-view-tabs>button[data-plan-mode="week"]');
+        await plain.bringToFront();
         await cmd.waitFor({state:'visible'});
-        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-motion]'));
-        const readRim=()=>cmd.evaluate(n=>{const s=getComputedStyle(n),r=n.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],fill:s.backgroundImage,color:s.color,shadow:s.boxShadow,selected:n.getAttribute('aria-pressed')};});
-        await cmd.dispatchEvent('pointerout',{pointerType:'mouse',isPrimary:true,pointerId:8,bubbles:true});
-        const original=await readRim(),cb=await cmd.boundingBox();assert.ok(cb&&cb.width>12&&cb.height>12);
-        const rimPointer=(type,x,y,pointerType='mouse')=>cmd.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:8,button:0,clientX:x,clientY:y,bubbles:true});
-        const waitRim=sign=>plain.waitForFunction(sign=>{
-          const n=document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]');
-          if(!n?.hasAttribute('data-appnotas-rim-glint'))return false;
-          const x=parseFloat(n.style.getPropertyValue('--appnotas-rim-x'));
-          const s=getComputedStyle(n).boxShadow;
-          const offset=s.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
-          return x*sign>3&&offset&&Number(offset[1])*sign>2;
-        },sign);
-        await rimPointer('pointermove',cb.x+4,cb.y+4);
+        await cmd.scrollIntoViewIfNeeded();
+        await plain.waitForFunction(()=>!document.hidden&&document.documentElement.dataset.appnotasOptics==='fallback'&&!document.querySelector('[data-appnotas-motion]'));
+        // A planner change rebuilds its buttons and may restore focus or
+        // scroll. Require a stable live rectangle before the pointer audit.
+        const stable=await cmd.evaluate(n=>new Promise(resolve=>{
+          let previous='',count=0,frames=0;
+          const tick=()=>{const r=n.getBoundingClientRect(),v=window.visualViewport;
+            const key=[r.left,r.top,r.width,r.height,scrollX,scrollY,v?.offsetLeft,v?.offsetTop,v?.width,v?.height].map(x=>Number(x||0).toFixed(2)).join('/');
+            count=key===previous?count+1:0;previous=key;
+            if(count>=6||++frames>=120)resolve({stable:count>=6,w:r.width,h:r.height,visible:r.left<innerWidth&&r.right>0&&r.top<innerHeight&&r.bottom>0,connected:n.isConnected});
+            else requestAnimationFrame(tick);
+          };requestAnimationFrame(tick);
+        }));
+        assert.ok(stable.stable&&stable.visible&&stable.connected&&stable.w>12&&stable.h>12,JSON.stringify(stable));
+        const readRim=()=>cmd.evaluate(n=>{const s=getComputedStyle(n),r=n.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],fill:s.backgroundImage,background:s.backgroundColor,color:s.color,shadow:s.boxShadow,selected:n.getAttribute('aria-pressed')};});
+        const rimPointer=(type,side,pointerType='mouse')=>cmd.evaluate((n,{type,side,pointerType})=>{
+          const r=n.getBoundingClientRect(),ratio=side==='left'?.1:.9;
+          n.dispatchEvent(new PointerEvent(type,{pointerType,isPrimary:true,pointerId:8,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio,bubbles:true}));
+        },{type,side,pointerType});
+        await rimPointer('pointerout','left');
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]')&&!document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').getAnimations().some(a=>a.transitionProperty==='box-shadow'));
+        const original=await readRim();
+        const waitRim=async sign=>{
+          try{await plain.waitForFunction(sign=>{
+            const n=document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]');
+            if(!n?.hasAttribute('data-appnotas-rim-glint'))return false;
+            const x=parseFloat(n.style.getPropertyValue('--appnotas-rim-x'));
+            const s=getComputedStyle(n).boxShadow;
+            const offset=s.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+            return x*sign>3&&offset&&Number(offset[1])*sign>2;
+          },sign,{timeout:10000});}
+          catch(error){
+            const state=await cmd.evaluate(n=>{const r=n.getBoundingClientRect(),v=window.visualViewport,s=getComputedStyle(n);return {
+              style:document.documentElement.dataset.appnotasStyle,optics:document.documentElement.dataset.appnotasOptics,visible:!document.hidden,active:document.hasFocus(),motion:matchMedia('(prefers-reduced-motion: reduce)').matches,dialog:!!document.querySelector('dialog[open]'),popup:!!document.querySelector('.header-tools[open],.group-actions-disclosure[open],.planner-create-menu[open],.notebook-more-actions[open]'),
+              ancestorMotion:!!n.closest('[data-appnotas-motion]'),ready:n.hasAttribute('data-schola-optics-ready'),rect:[r.left,r.top,r.width,r.height],scroll:[scrollX,scrollY],visual:[v?.offsetLeft,v?.offsetTop,v?.width,v?.height],offset:n.style.getPropertyValue('--appnotas-rim-x'),glint:n.hasAttribute('data-appnotas-rim-glint'),shadow:s.boxShadow,transition:s.transitionProperty};});
+            throw Error(name+' fallback command rim '+sign+': '+JSON.stringify(state),{cause:error});
+          }
+        };
+        await rimPointer('pointermove','left');
         await waitRim(1);
         const lit=await readRim();assert.notEqual(lit.shadow,original.shadow);assert.deepEqual({...lit,shadow:original.shadow},original);
-        await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4);
+        await rimPointer('pointermove','right');
         await waitRim(-1);
         const opposite=await readRim();assert.notEqual(opposite.shadow,lit.shadow);assert.deepEqual({...opposite,shadow:original.shadow},original);
         await plain.screenshot({path:'glass-screenshots/'+name+'-command-rim.png',animations:'disabled'});
-        await rimPointer('pointerout',cb.x+cb.width-4,cb.y+cb.height-4);
+        await rimPointer('pointerout','right');
         await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]')&&!document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').style.getPropertyValue('--appnotas-rim-base'));
-        await rimPointer('pointerdown',cb.x+4,cb.y+4,'touch');
+        await rimPointer('pointerdown','left','touch');
         await plain.waitForFunction(()=>document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').hasAttribute('data-appnotas-rim-glint'));
-        await rimPointer('pointercancel',cb.x+4,cb.y+4,'touch');
+        await rimPointer('pointercancel','left','touch');
         await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]'));
-        await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4,'touch');
+        await rimPointer('pointermove','right','touch');
         await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
         assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
         await cmd.click();
