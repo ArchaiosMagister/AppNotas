@@ -325,7 +325,7 @@ try{
       await month.click();
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
       await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
-      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip]'),'::after').pointerEvents),'none');
+      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]')).pointerEvents),'none');
       assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
       await page.locator('[data-plan-mode="schedule"]').click();
       const summer=page.locator('#plan-summer-toggle');
@@ -356,7 +356,7 @@ try{
       await page.waitForFunction(()=>performance.now()-window.__summerMotionAudit.started>700&&!document.querySelector('[data-appnotas-switch-resume]'));
       const summerAudit=await page.evaluate(()=>window.__summerMotionAudit);
       assert.ok(summerAudit.started!==null&&summerAudit.replacedAt>=0);
-      if(summerAudit.replacedAt<400)assert.ok(summerAudit.resume,'The replacement arrived within the active spring and must resume it');
+      if(summerAudit.replacedAt<400)assert.ok(summerAudit.resume,'The replacement arrived within the active spring and must resume it: '+JSON.stringify(summerAudit));
       if(summerAudit.resume){
         assert.equal(summerAudit.resume.mode,oldSummer?'off':'on');assert.equal(summerAudit.resume.animation,oldSummer?'appnotas-switch-off':'appnotas-switch-on');
         assert.equal(summerAudit.resume.duration,'0.65s');assert.equal(summerAudit.resume.role,'switch');assert.equal(summerAudit.resume.checked,!oldSummer);
