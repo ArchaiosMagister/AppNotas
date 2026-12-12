@@ -46,7 +46,7 @@ export function fieldLightOffsets(rect,x,y){
   return {x:3*(1-2*(x-rect.left)/rect.width),y:2*(1-2*(y-rect.top)/rect.height)};
 }
 const ACTION_VARS=['--glass-selected','--head-ink','--appnotas-action-gap'];
-const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-dx','--appnotas-lens-dy','--appnotas-lens-sx','--appnotas-lens-sy','--appnotas-lens-curve','--appnotas-lens-radius'];
+const LENS_VARS=['--appnotas-lens-x','--appnotas-lens-y','--appnotas-lens-w','--appnotas-lens-h','--appnotas-lens-radius'];
 // The original Switch's position spring. Only a fixed native switch and
 // its existing pseudo-element are allowed to use the replay below.
 export const SWITCH_SPRING=Object.freeze({omega:15,zeta:.7});
@@ -192,6 +192,18 @@ export function selectionBox(group,button,{clientLeft=0,clientTop=0,scrollLeft=0
   return Object.values(b).every(Number.isFinite)&&b.w>2&&b.h>2?b:null;
 }
 
+export const LENS_MS=440;
+export function lensTransition(from,to){
+  if(![from,to].every(b=>b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.w>2&&b.h>2))return null;
+  const x=from.x-to.x,y=from.y-to.y,sx=from.w/to.w,sy=from.h/to.h;
+  return [x,y,sx,sy].every(Number.isFinite)?'translate('+x+'px,'+y+'px) scale('+sx+','+sy+')':null;
+}
+export function recoverLensSample(sample,before,now){
+  // The pending sample is just an ordinal/enum, palette and geometry.
+  return sample&&before&&sample.id===before.id&&sample.theme===before.theme&&
+    Number.isFinite(now)&&Number.isFinite(sample.at)&&now>=sample.at&&now-sample.at<LENS_MS
+    ?sample.box:null;
+}
 export function mountAppNotasGlass(doc=document){
   const root=doc.documentElement,app=doc.querySelector('#app'),modal=doc.querySelector('#modal');
   if(!app)return null;
@@ -204,7 +216,7 @@ export function mountAppNotasGlass(doc=document){
   let session=null,frame=0,disposed=false,active=false,suspended=false,engine=null,enginePromise=null,lastView='',lastTheme='',dateIntent=false,modalWasOpen=false;
   let observedToast=null,toastWasVisible=false,gleam=null,gleamFrame=0,point=null;
   let summerMotion=null,summerTimer=0;
-  const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),requestedDetails=new WeakSet(),finishes=new Set(),popupClips=new Map();
+  const records=new Map(),motions=new Map(),lensRecords=new Map(),priorBoxes=new Map(),pendingLensSamples=new Map(),requestedDetails=new WeakSet(),finishes=new Set(),popupClips=new Map();
   let finishShell=null,finishTheme='',sweep=null,sweepTimer=0,visualTheme='',lensViewport='';
   const labelStates=new WeakMap();let labelNodes=[];
   const labelObserver=new MutationObserver(()=>refreshLabels());
@@ -432,70 +444,101 @@ export function mountAppNotasGlass(doc=document){
     for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,reset,{signal:s,passive:true});
     return ()=>{ac.abort();reset();};
   }
+  function cancelLens(node,item){
+    item.animation?.cancel();item.animation=null;delete node.dataset.appnotasLensMoving;
+  }
+  function stopLensMotion(){
+    pendingLensSamples.clear();
+    for(const [node,item] of lensRecords)cancelLens(node,item);
+  }
   function removeLens(node){
     const item=lensRecords.get(node);if(!item)return;
-    item.clip.remove();restore(node,item.vars);delete node.dataset.appnotasLens;delete node.dataset.appnotasLensMoving;delete node.dataset.appnotasLensStatic;
+    cancelLens(node,item);item.clip.remove();restore(node,item.vars);delete node.dataset.appnotasLens;delete node.dataset.appnotasLensStatic;
     lensRecords.delete(node);
   }
-  function clearLenses(){for(const node of [...lensRecords.keys()])removeLens(node);priorBoxes.clear();lensViewport='';}
+  function clearLenses(){for(const node of [...lensRecords.keys()])removeLens(node);priorBoxes.clear();pendingLensSamples.clear();lensViewport='';}
+  function lensMotionAllowed(shell){
+    return allowedMotion()&&engine&&shell&&!shell.classList.contains('student-focus')&&!modal?.open&&!shell.querySelector(POPUP_OPEN+',dialog[open]');
+  }
+  function paintedLens(group,item){
+    if(!group.isConnected||item.clip.parentNode!==group||item.ring.parentNode!==item.clip)return null;
+    return selectionBox(group.getBoundingClientRect(),item.ring.getBoundingClientRect(),group);
+  }
+  function captureLensSelection(event){
+    // Native click (including keyboard activation) precedes the app's
+    // synchronous shell replacement. Save geometry only for a real
+    // change of selection, never labels, grades or data identifiers.
+    const shell=event.target?.closest?.('.shell');
+    if(!lensMotionAllowed(shell)||event.button!==0||event.defaultPrevented)return;
+    for(const [key,selector,buttons,field,nested] of LENS_GROUPS){
+      const group=event.target?.closest?.(selector),button=event.target?.closest?.(buttons),item=lensRecords.get(group),before=priorBoxes.get(key);
+      if(!group||!button||!group.contains(button)||!item||!before||button.matches(':disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-current="page"]')||(!nested&&button.parentElement!==group)||item.id!==before.id||item.theme!==before.theme)continue;
+      const box=paintedLens(group,item);
+      if(box)pendingLensSamples.set(key,{id:before.id,theme:before.theme,at:performance.now(),box});
+    }
+  }
   function applyLenses(shell){
     const next=new Set(),boxes=new Map(),viewport=innerWidth+'x'+innerHeight;
     const resized=lensViewport!==viewport;
     if(resized)priorBoxes.clear();
+    if(resized||!lensMotionAllowed(shell))stopLensMotion();
     lensViewport=viewport;
     for(const [key,selector,buttons,field,nested] of LENS_GROUPS){
       if(next.size>=MAX_LENSES)break;
-      const group=shell.querySelector(selector),selected=group&&selection(group,buttons,nested);
-      if(!group||!selected||!rect(group)||!rect(selected))continue;
+      const group=shell.querySelector(selector),selected=group&&selection(group,buttons,nested),g=rect(group);
+      if(!group||!selected||!g||!rect(selected))continue;
       // Scrollable strips retain native selection: an absolute overlay would
       // otherwise move with their scrolled content instead of the viewport.
       if(group.scrollWidth>group.clientWidth+2||group.scrollHeight>group.clientHeight+2)continue;
       if(!lensRecords.has(group)){
         const css=getComputedStyle(group);
         if(css.display==='contents'||!['none','normal'].includes(getComputedStyle(group,'::after').content))continue;
-        // Clip the decoration, not the native buttons or their focus rings.
-        // A stale pre-resize animation can never enlarge document overflow.
-        const clip=doc.createElement('span');
-        clip.dataset.appnotasLensClip='';clip.setAttribute('aria-hidden','true');clip.inert=true;
-        lensRecords.set(group,{vars:vars(group,LENS_VARS),clip});
+        // The contour is a real inert span, so its painted bounds can
+        // be sampled in both Chromium and WebKit before interruption.
+        const clip=doc.createElement('span'),ring=doc.createElement('span');
+        clip.dataset.appnotasLensClip='';clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');clip.inert=true;
+        ring.dataset.appnotasLensRing='';clip.append(ring);
+        lensRecords.set(group,{vars:vars(group,LENS_VARS),clip,ring,animation:null});
         if(css.position==='static')group.dataset.appnotasLensStatic='';
-        group.append(clip);
+        group.dataset.appnotasLens='';group.append(clip);
       }
-      const box=selectionBox(group.getBoundingClientRect(),selected.getBoundingClientRect(),group);
+      const box=selectionBox(g,selected.getBoundingClientRect(),group);
       if(!box){removeLens(group);continue;}
       next.add(group);
-      // Only a fixed view enum or position within the visible control
-      // list is retained, never a course/group/period identifier or label.
       const id=field?selected.dataset[field]||'':String([...group.querySelectorAll(buttons)].indexOf(selected)),before=priorBoxes.get(key);
       const radius=getComputedStyle(selected).borderTopLeftRadius;
       const item=lensRecords.get(group);
-      if(item.clip.parentElement!==group)group.append(item.clip);
-      const moving=!resized&&allowedMotion()&&engine&&before&&before.id!==id&&before.theme===theme();
+      if(item.clip.parentElement!==group){cancelLens(group,item);group.append(item.clip);}
+      const moving=!resized&&lensMotionAllowed(shell)&&before&&before.id!==id&&before.theme===theme()&&Math.abs(before.groupWidth-g.width)<2&&Math.abs(before.groupHeight-g.height)<2;
       const geometryChanged=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.75);
-      // Do not reset the from-position on the next scroll/click frame.
-      // Only a new selection, theme or geometry change updates the curve.
       const needsUpdate=resized||geometryChanged||item.id!==id||item.theme!==theme()||item.motion!==motion.matches||item.radius!==radius;
-      const values=[box.x+'px',box.y+'px',box.w+'px',box.h+'px',
-        (moving?before.x-box.x:0)+'px',(moving?before.y-box.y:0)+'px',
-        moving?String(before.w/box.w):'1',moving?String(before.h/box.h):'1'];
       if(needsUpdate){
-        delete group.dataset.appnotasLensMoving;
-        if(moving)void group.offsetWidth;
-        for(let i=0;i<values.length;i++)group.style.setProperty(LENS_VARS[i],values[i]);
-        group.style.setProperty(LENS_VARS[9],radius);
+        let from=null;
+        if(moving){
+          const sample=pendingLensSamples.get(key);
+          from=item.animation&&item.id===before.id?paintedLens(group,item):recoverLensSample(sample,before,performance.now());
+          from??=before;
+        }
+        pendingLensSamples.delete(key);
+        const start=lensTransition(from,box);
+        cancelLens(group,item);
+        for(const [i,k] of ['x','y','w','h'].entries())group.style.setProperty(LENS_VARS[i],box[k]+'px');
+        group.style.setProperty(LENS_VARS[4],radius);
         item.box=box;item.id=id;item.theme=theme();item.motion=motion.matches;item.radius=radius;
-        if(moving)group.dataset.appnotasLensMoving='';
-      }
-      if(engine&&!item.curve){
-        const curve=slideCurve(engine.stepSpring,engine.SPRINGS.slide);
-        if(CSS.supports('animation-timing-function',curve))group.style.setProperty(LENS_VARS[8],curve);
-        item.curve=true;
+        if(start&&item.ring.animate){
+          try{
+            const animation=item.ring.animate([{transform:start},{transform:'none'}],{duration:LENS_MS,easing:slideCurve(engine.stepSpring,engine.SPRINGS.slide)});
+            item.animation=animation;group.dataset.appnotasLensMoving='';
+            animation.finished.catch(()=>{}).finally(()=>{if(item.animation===animation){item.animation=null;delete group.dataset.appnotasLensMoving;}});
+          }catch{}
+        }
       }
       group.dataset.appnotasLens='';
-      boxes.set(key,{...box,id,theme:theme()});
+      boxes.set(key,{...box,id,theme:theme(),groupWidth:g.width,groupHeight:g.height});
     }
     for(const node of [...lensRecords.keys()])if(!next.has(node))removeLens(node);
     priorBoxes.clear();for(const [key,box] of boxes)priorBoxes.set(key,box);
+    for(const [key,sample] of pendingLensSamples)if(!boxes.has(key)||performance.now()-sample.at>=LENS_MS)pendingLensSamples.delete(key);
   }
   function ensurePicker(shell){
     const panel=shell?.querySelector('.topbar > .header-tools > .header-tools-panel');
@@ -617,6 +660,7 @@ export function mountAppNotasGlass(doc=document){
   if(modal)observer.observe(modal,{attributes:true,attributeFilter:['open']});
   doc.addEventListener('click',event=>{
     if(!active)return;
+    captureLensSelection(event);
     const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
     if(details?.matches('details')&&details.closest('.shell,#modal'))requestedDetails.add(details);
     if(event.target?.closest?.('#plan-prev,#plan-next,#plan-today'))dateIntent=true;
@@ -643,19 +687,14 @@ export function mountAppNotasGlass(doc=document){
   function interrupt(event){for(const node of [...motions.keys()])if(node.contains(event.target))cancel(node);}
   doc.addEventListener('pointerdown',interrupt,{signal,capture:true,passive:true});
   doc.addEventListener('focusin',interrupt,{signal,capture:true});
-  doc.addEventListener('animationend',event=>{
-    if(event.animationName==='appnotas-liquid-slide'&&event.target.matches?.('[data-appnotas-lens-clip]')){
-      const group=event.target.parentElement;if(group)delete group.dataset.appnotasLensMoving;
-    }
-  },{signal,capture:true});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{signal,capture:true,passive:true});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{signal,capture:true,passive:true});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',schedule,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY){try{choice=readStyle(localStorage);}catch{choice='classic';}schedule();}},{signal});
-  window.addEventListener('resize',()=>{clearSummerMotion();if(gleam?.field)removeGleam();for(const node of popupClips.keys())cancel(node);for(const node of lensRecords.keys())delete node.dataset.appnotasLensMoving;schedule();},{signal,passive:true});
+  window.addEventListener('resize',()=>{clearSummerMotion();if(gleam?.field)removeGleam();for(const node of popupClips.keys())cancel(node);stopLensMotion();schedule();},{signal,passive:true});
   window.addEventListener('scroll',()=>{if(gleam?.field)removeGleam();cancelPopups();schedule();},{signal,passive:true});
   doc.addEventListener('scroll',event=>{if(gleam?.field)removeGleam();for(const node of popupClips.keys())if(event.target===node||node.contains(event.target))cancel(node);},{signal,capture:true,passive:true});
-  window.addEventListener('blur',()=>{clearSummerMotion();cancelPopups();removeGleam();},{signal});
+  window.addEventListener('blur',()=>{stopLensMotion();clearSummerMotion();cancelPopups();removeGleam();},{signal});
   window.addEventListener('pagehide',()=>{clearSummerMotion();stopLabelWatch();removeSurfaces();cancelMotions();clearLenses();clearFinishes();removeGleam();stopSweep();},{signal});
   window.addEventListener('pageshow',schedule,{signal});
   doc.addEventListener('visibilitychange',schedule,{signal});
