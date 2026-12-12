@@ -249,12 +249,26 @@ try{
         const observer=new MutationObserver(()=>{
           const group=document.querySelector('.term-buttons'),ring=group?.querySelector('[data-appnotas-lens-ring]'),a=ring?.getAnimations()[0];
           if(!a||seen.has(a)||window.__lensAudit.samples.length>=2)return;
-          seen.add(a);a.pause();a.currentTime=window.__lensAudit.samples.length===0?110:0;
-          const selected=group.querySelector('button.term-button[aria-pressed="true"]');
-          window.__lensAudit.samples.push({actual:box(group,ring),target:box(group,selected),duration:a.effect.getTiming().duration,ordinal:[...group.querySelectorAll('button.term-button')].indexOf(selected),inert:ring.parentNode.inert,pointer:getComputedStyle(ring).pointerEvents});
+          const selected=group.querySelector('button.term-button[aria-pressed="true"]'),ordinal=[...group.querySelectorAll('button.term-button')].indexOf(selected);
+          seen.add(a);
+          // A same-selection rebuild may replay the in-flight spring.
+          // It must resume the original phase, not count as another choice.
+          if(window.__lensAudit.samples[0]?.ordinal===ordinal){
+            const replay={actual:box(group,ring),time:a.currentTime,state:a.playState};
+            (window.__lensAudit.replays??=[]).push(replay);return;
+          }
+          a.pause();a.currentTime=window.__lensAudit.samples.length===0?110:0;
+          window.__lensAudit.samples.push({actual:box(group,ring),target:box(group,selected),duration:a.effect.getTiming().duration,ordinal,inert:ring.parentNode.inert,pointer:getComputedStyle(ring).pointerEvents});
         });
         observer.observe(document.querySelector('#app'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-appnotas-lens-moving']});
-        window.__stopLensAudit=()=>observer.disconnect();
+        const click=e=>{
+          const button=e.target.closest?.('.term-buttons button.term-button'),group=button?.closest('.term-buttons');
+          if(!group||!window.__lensAudit.samples.length||button.getAttribute('aria-pressed')==='true')return;
+          const ring=group.querySelector('[data-appnotas-lens-ring]'),a=ring?.getAnimations()[0];
+          window.__lensAudit.beforeClick=ring?{actual:box(group,ring),time:a?.currentTime,state:a?.playState}:null;
+        };
+        window.addEventListener('click',click,{capture:true});
+        window.__stopLensAudit=()=>{observer.disconnect();window.removeEventListener('click',click,true);};
       });
       await periods.nth(different).click();
       await page.waitForFunction(i=>document.querySelectorAll('.term-buttons button[data-period-choice]')[i]?.getAttribute('aria-pressed')==='true',different);
@@ -274,7 +288,9 @@ try{
       assert.ok(first.inert&&second.inert&&first.pointer==='none'&&second.pointer==='none');
       const difference=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
       assert.ok(difference(first.actual,continuity.initial)>1&&difference(first.actual,first.target)>1,JSON.stringify(continuity));
-      assert.ok(difference(first.actual,second.actual)<1.5,'Selection rim jumped on rebuilt shell: '+JSON.stringify(continuity));
+      assert.ok(continuity.beforeClick&&difference(first.actual,continuity.beforeClick.actual)<1.5,'Previous spring was lost before the next selection: '+JSON.stringify(continuity));
+      assert.ok(difference(continuity.beforeClick.actual,second.actual)<1.5,'Selection rim jumped on rebuilt shell: '+JSON.stringify(continuity));
+      for(const replay of continuity.replays??[])assert.ok(difference(first.actual,replay.actual)<1.5,'Same-selection rebuild lost the spring: '+JSON.stringify(continuity));
       await page.evaluate(()=>{window.__stopLensAudit();delete window.__lensAudit;delete window.__stopLensAudit;document.querySelector('.term-buttons [data-appnotas-lens-ring]').getAnimations()[0]?.play();});
       await page.waitForFunction(()=>!document.querySelector('[data-appnotas-lens-moving]'));
       await verify();
