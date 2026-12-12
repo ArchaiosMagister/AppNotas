@@ -437,42 +437,44 @@ try{
       await plain.locator('[data-plan-mode="month"]').click();
       await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
       assert.ok(await plain.locator('[data-appnotas-finish]').count()<=24);
-      // The same native control remains functional without WebGL. Audit a
-      // fixed unselected command; use only the fictitious planner.
-      const cmd=plain.locator('.planner-view-tabs>button[data-plan-mode="week"]');
-      await cmd.waitFor({state:'visible'});
-      await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-motion]'));
-      const readRim=()=>cmd.evaluate(n=>{const s=getComputedStyle(n),r=n.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],fill:s.backgroundImage,color:s.color,shadow:s.boxShadow,selected:n.getAttribute('aria-pressed')};});
-      await cmd.dispatchEvent('pointerout',{pointerType:'mouse',isPrimary:true,pointerId:8,bubbles:true});
-      const original=await readRim(),cb=await cmd.boundingBox();assert.ok(cb&&cb.width>12&&cb.height>12);
-      const rimPointer=(type,x,y,pointerType='mouse')=>cmd.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:8,button:0,clientX:x,clientY:y,bubbles:true});
-      const waitRim=sign=>plain.waitForFunction(sign=>{
-        const n=document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]');
-        if(!n?.hasAttribute('data-appnotas-rim-glint'))return false;
-        const x=parseFloat(n.style.getPropertyValue('--appnotas-rim-x'));
-        const s=getComputedStyle(n).boxShadow;
-        const offset=s.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
-        return x*sign>3&&offset&&Number(offset[1])*sign>2;
-      },sign);
-      await rimPointer('pointermove',cb.x+4,cb.y+4);
-      await waitRim(1);
-      const lit=await readRim();assert.notEqual(lit.shadow,original.shadow);assert.deepEqual({...lit,shadow:original.shadow},original);
-      await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4);
-      await waitRim(-1);
-      const opposite=await readRim();assert.notEqual(opposite.shadow,lit.shadow);assert.deepEqual({...opposite,shadow:original.shadow},original);
-      await plain.screenshot({path:'glass-screenshots/'+name+'-command-rim.png',animations:'disabled'});
-      await rimPointer('pointerout',cb.x+cb.width-4,cb.y+cb.height-4);
-      await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]')&&!document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').style.getPropertyValue('--appnotas-rim-base'));
-      await rimPointer('pointerdown',cb.x+4,cb.y+4,'touch');
-      await plain.waitForFunction(()=>document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').hasAttribute('data-appnotas-rim-glint'));
-      await rimPointer('pointercancel',cb.x+4,cb.y+4,'touch');
-      await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]'));
-      await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4,'touch');
-      await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-      assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
-      await cmd.click();
-      await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
-      assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
+      {
+        // The same native control remains functional without WebGL. Audit a
+        // fixed unselected command; use only the fictitious planner.
+        const cmd=plain.locator('.planner-view-tabs>button[data-plan-mode="week"]');
+        await cmd.waitFor({state:'visible'});
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-motion]'));
+        const readRim=()=>cmd.evaluate(n=>{const s=getComputedStyle(n),r=n.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],fill:s.backgroundImage,color:s.color,shadow:s.boxShadow,selected:n.getAttribute('aria-pressed')};});
+        await cmd.dispatchEvent('pointerout',{pointerType:'mouse',isPrimary:true,pointerId:8,bubbles:true});
+        const original=await readRim(),cb=await cmd.boundingBox();assert.ok(cb&&cb.width>12&&cb.height>12);
+        const rimPointer=(type,x,y,pointerType='mouse')=>cmd.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:8,button:0,clientX:x,clientY:y,bubbles:true});
+        const waitRim=sign=>plain.waitForFunction(sign=>{
+          const n=document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]');
+          if(!n?.hasAttribute('data-appnotas-rim-glint'))return false;
+          const x=parseFloat(n.style.getPropertyValue('--appnotas-rim-x'));
+          const s=getComputedStyle(n).boxShadow;
+          const offset=s.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+          return x*sign>3&&offset&&Number(offset[1])*sign>2;
+        },sign);
+        await rimPointer('pointermove',cb.x+4,cb.y+4);
+        await waitRim(1);
+        const lit=await readRim();assert.notEqual(lit.shadow,original.shadow);assert.deepEqual({...lit,shadow:original.shadow},original);
+        await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4);
+        await waitRim(-1);
+        const opposite=await readRim();assert.notEqual(opposite.shadow,lit.shadow);assert.deepEqual({...opposite,shadow:original.shadow},original);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-command-rim.png',animations:'disabled'});
+        await rimPointer('pointerout',cb.x+cb.width-4,cb.y+cb.height-4);
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]')&&!document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').style.getPropertyValue('--appnotas-rim-base'));
+        await rimPointer('pointerdown',cb.x+4,cb.y+4,'touch');
+        await plain.waitForFunction(()=>document.querySelector('.planner-view-tabs>button[data-plan-mode="week"]').hasAttribute('data-appnotas-rim-glint'));
+        await rimPointer('pointercancel',cb.x+4,cb.y+4,'touch');
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-rim-glint]'));
+        await rimPointer('pointermove',cb.x+cb.width-4,cb.y+cb.height-4,'touch');
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
+        await cmd.click();
+        await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
+        assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
+      }
       await plain.screenshot({path:'glass-screenshots/'+name+'-fallback.png',animations:'disabled'});
       assert.deepEqual(fallbackErrors,[]);
       await fallback.close();
