@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -222,4 +222,22 @@ test('GlassCard command rim: bounded reflection, fixed allowlist and no second o
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/\[data-appnotas-rim-glint\]:not\(\[data-schola-optics-ready\],\[data-appnotas-action\]\)/);
  assert.match(css,/var\(--appnotas-rim-base,0 0 0 0 transparent\)/);
+});
+
+test('CSS fallback: short touch echo uses the upstream pulse duration and bounded inert contour',async()=>{
+ const {TOUCH_PULSE,createTouchTap}=await import('../src/glass/surface.js');
+ assert.equal(CSS_TOUCH_PULSE_MS,160);assert.equal(CSS_TOUCH_PULSE_MS,TOUCH_PULSE*1000);
+ const frames=touchRimFrames();
+ assert.deepEqual(frames.map(f=>f.offset),[0,.18,.50,1]);
+ assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=.85));
+ assert.deepEqual(frames.at(-1),{offset:1,opacity:0,transform:'none'});
+ const tap=createTouchTap(),r={left:0,top:0,right:100,bottom:44};
+ tap.begin(1,20,20,r);assert.equal(tap.finish(1,21,21,r),true);
+ tap.begin(2,20,20,r);tap.move(2,32,20);tap.move(2,20,20);assert.equal(tap.finish(2,20,20,r),false);
+ tap.begin(3,20,20,r);tap.cancel(3);assert.equal(tap.finish(3,20,20,r),false);
+ tap.begin(4,20,20,r);assert.equal(tap.finish(9,20,20,r),false);assert.equal(tap.finish(4,20,20,r),true);
+ tap.begin(5,2,20,r);assert.equal(tap.finish(5,-1,20,r),false);
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/\[data-appnotas-touch-clip\]\{[^}]*contain:paint;pointer-events:none/);
+ assert.match(css,/\[data-appnotas-touch-ring\]\{[^}]*opacity:0;pointer-events:none/);
 });

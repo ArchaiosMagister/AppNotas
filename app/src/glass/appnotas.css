@@ -209,6 +209,18 @@
      box-shadow:inset var(--appnotas-rim-x,0px) var(--appnotas-rim-y,0px) 3px -1px var(--an-field-rim-light),var(--appnotas-rim-base,0 0 0 0 transparent)!important;
      transition:scale .22s cubic-bezier(.2,.8,.2,1.3),box-shadow .21s cubic-bezier(.2,.8,.2,1);
    }
+   /* The touch echo uses the original .16 s pulse duration without
+      moving a native control or holding its click. One inert light only. */
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-touch-static]{position:relative}
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-touch-clip]{
+     position:absolute;display:block;inset:0;min-width:0;min-height:0;
+     overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;border-radius:inherit;
+   }
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-touch-ring]{
+     display:block;position:absolute;inset:1px;box-sizing:border-box;border-radius:inherit;
+     border:2px solid var(--an-field-rim-light);box-shadow:inset 0 1px 5px var(--an-glass-highlight);
+     transform-origin:center;opacity:0;pointer-events:none;
+   }
    html[data-appnotas-style="glass"] .shell .planner-summer-switch input[role="switch"]::before{
      transition:transform 650ms var(--an-switch-curve),scale .18s ease,box-shadow .22s ease;
    }
@@ -238,7 +250,7 @@
    @keyframes appnotas-local-sweep{from{background-position:100% 0}to{background-position:0 0}}
  }
  @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-   [data-schola-optics-canvas]{display:none!important}
+   [data-schola-optics-canvas],[data-appnotas-touch-clip]{display:none!important}
    [data-appnotas-local-sweep]::after{animation:none!important}
    [data-appnotas-lens-ring]{transform:none!important}
  }
