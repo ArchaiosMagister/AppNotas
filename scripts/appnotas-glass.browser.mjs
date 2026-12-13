@@ -604,7 +604,7 @@ try{
           event('pointerdown',66);window.dispatchEvent(new Event('scroll'));event('pointerup',66);check();
           return events;
         });
-        assert.deepEqual(rejected,[0,0,0,0,0]);
+        assert.deepEqual(rejected,[0,0,0,0,0,0]);
         await plain.emulateMedia({reducedMotion:'reduce'});
         await plain.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('[data-appnotas-touch-clip]'));
         const reducedAudit=await cmd.evaluate(n=>{
