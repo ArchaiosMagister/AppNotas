@@ -169,6 +169,9 @@ export function safeSurfaces(shell){
   return [...found.values()].slice(0,MAX_OPTICS);
 }
 export const PLANNER_CONTOURS='.planner-view > section.planner-intro,.planner-view > section.planner-controls';
+// Only the fixed evaluation header, not its statistics, body or records.
+export const EVALUATION_CONTOUR='.evaluation-workspace > header.eval-workspace-header';
+export const DIRECTIONAL_CONTOURS=PLANNER_CONTOURS+','+EVALUATION_CONTOUR;
 // Directional GlassCard light: one decorative shadow, no second renderer.
 export function plannerLightOffsets(r,x,y){
  const light=fieldLightOffsets(r,x,y);
@@ -177,6 +180,11 @@ export function plannerLightOffsets(r,x,y){
 export const CARD_CONTOUR_MS=520,CARD_CONTOUR_STAGGER=55;
 export function isPlannerContour(node){
  return Boolean(node?.matches?.(PLANNER_CONTOURS)&&!node.closest(EXCLUDE+',.student-focus')&&!node.querySelector('table,iframe,canvas:not([data-schola-optics-canvas]),textarea,[contenteditable],.student-tracking'));
+}
+export function isDirectionalContour(node){
+ return isPlannerContour(node)||Boolean(node?.matches?.(EVALUATION_CONTOUR)&&
+   !node.closest(EXCLUDE+',.student-focus,.eval-workspace-stats,.eval-workspace-body')&&
+   !node.querySelector('table,iframe,canvas:not([data-schola-optics-canvas]),textarea,[contenteditable],.student-tracking,.eval-workspace-stats,.eval-workspace-body'));
 }
 // Same decorative contour as the public cards in ScholaClassica.
 // The only state retained is whether the native planner is displayed.
@@ -462,7 +470,7 @@ export function mountAppNotasGlass(doc=document){
   }
   function cardEligible(node){
     const shell=node?.closest?.('.shell:not(.student-focus)');
-    return !!shell&&isPlannerContour(node)&&plannerEffects(shell)&&
+    return !!shell&&isDirectionalContour(node)&&plannerEffects(shell)&&
       ![motion,transparency,contrast,forced].some(q=>q.matches||matchMedia(q.media).matches)&&
       !plannerContours.has(node)&&!node.closest('[data-appnotas-motion]')&&
       !node.querySelector('[data-appnotas-motion],[data-appnotas-touch-clip]')&&
@@ -557,10 +565,10 @@ export function mountAppNotasGlass(doc=document){
     }
     if(event.type==='pointerover'&&event.pointerType==='touch')return;
     const field=event.target?.closest?.(FIELD_TARGETS),rim=!field&&event.target?.closest?.(RIM_TARGETS),button=!field&&!rim&&event.target?.closest?.(BUTTONS);
-    // Hover only on the two fixed planner shell panels, never through an
+    // Hover only on fixed planner/evaluation headers, never through an
     // interactive descendant, a touch, or a protected data surface.
     const card=!field&&!rim&&!button&&['mouse','pen'].includes(event.pointerType)&&event.type!=='pointerdown'&&
-      !event.target?.closest?.(INPUTS+',label,'+EXCLUDE+','+SENSITIVE)&&event.target?.closest?.(PLANNER_CONTOURS);
+      !event.target?.closest?.(INPUTS+',label,'+EXCLUDE+','+SENSITIVE)&&event.target?.closest?.(DIRECTIONAL_CONTOURS);
     const node=field||rim||button||card;
     if(!node||!node.closest('.shell')||node.closest(EXCLUDE)||node.matches(':disabled,[aria-disabled="true"],'+SENSITIVE)||node.dataset.scholaOpticsReady||field&&(modal?.open||!isNativeGlassField(field))||rim&&!rimEligible(rim)||card&&!cardEligible(card)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;

@@ -621,6 +621,58 @@ try{
         await plain.emulateMedia({reducedMotion:'no-preference'});
       }
       await plain.screenshot({path:'glass-screenshots/'+name+'-fallback.png',animations:'disabled'});
+      // The evaluation header is fixed presentation. Its selector, the
+      // statistics and the evaluation records must retain native behavior.
+      await plain.locator('.nav-primary [data-tab="evaluaciones"]').click();
+      {
+        const card=plain.locator('.evaluation-workspace > header.eval-workspace-header');
+        const year=card.locator('#eval-workspace-year');
+        await card.scrollIntoViewIfNeeded();
+        await plain.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&!document.querySelector('[data-appnotas-motion],[data-appnotas-planner-clip]'));
+        await plain.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+        await plain.mouse.move(1,1);
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        const read=()=>card.evaluate(n=>{
+          const r=n.getBoundingClientRect(),s=getComputedStyle(n),input=n.querySelector('#eval-workspace-year'),q=input.getBoundingClientRect(),h=n.querySelector('h2').getBoundingClientRect();
+          return {geometry:[r.x,r.y,r.width,r.height],control:[q.x-r.x,q.y-r.y,q.width,q.height],label:[h.x-r.x,h.y-r.y,h.width,h.height],value:input.value,fill:s.backgroundImage,background:s.backgroundColor,ink:s.color,opacity:s.opacity,transform:s.transform,shadow:s.boxShadow};
+        });
+        const pointer=(ratio,pointerType='mouse')=>card.evaluate((n,{ratio,pointerType})=>{
+          const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerType,pointerId:82,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+        },{ratio,pointerType});
+        const waitLight=sign=>plain.waitForFunction(sign=>{
+          const n=document.querySelector('.evaluation-workspace > header.eval-workspace-header');
+          const offset=getComputedStyle(n).boxShadow.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+          return n.hasAttribute('data-appnotas-card-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-rim-x'))*sign>5&&offset&&Number(offset[1])*sign>4;
+        },sign);
+        const before=await read();
+        await pointer(.1);await waitLight(1);
+        const first=await read();assert.notEqual(first.shadow,before.shadow);assert.deepEqual({...first,shadow:before.shadow},before);
+        await pointer(.9);await waitLight(-1);
+        const second=await read();assert.notEqual(second.shadow,first.shadow);assert.deepEqual({...second,shadow:before.shadow},before);
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),1);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-evaluation-directional-light.png',animations:'disabled'});
+        // Moving onto the real year select, or the statistics panel,
+        // removes the decoration rather than lighting the controls/data.
+        for(const target of [year,plain.locator('.evaluation-workspace > .eval-workspace-stats')]){
+          await pointer(.1);await waitLight(1);
+          await target.evaluate(n=>{const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerType:'mouse',pointerId:82,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));});
+          await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+          assert.equal(await plain.locator('.eval-workspace-stats [data-appnotas-card-glint],.eval-workspace-body [data-appnotas-card-glint]').count(),0);
+        }
+        await year.focus();await pointer(.1);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        assert.equal(await year.evaluate(n=>document.activeElement===n),true);
+        assert.equal(await year.inputValue(),before.value);
+        await year.blur();
+        await pointer(.1);await waitLight(1);
+        await plain.emulateMedia({reducedMotion:'reduce'});
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        await pointer(.9);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await plain.emulateMedia({reducedMotion:'no-preference'});
+      }
       assert.deepEqual(fallbackErrors,[]);
       await fallback.close();
     }finally{await browser.close();}

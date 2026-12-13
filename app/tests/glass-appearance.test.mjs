@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,plannerLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,isPlannerContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,plannerLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,EVALUATION_CONTOUR,DIRECTIONAL_CONTOURS,isPlannerContour,isDirectionalContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -277,4 +277,25 @@ test('Planner directional card light: bounded offsets, no paint outside native r
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/section:is\(\.planner-intro,\.planner-controls\)\[data-appnotas-card-glint\]/);
  assert.match(css,/\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
+});
+
+test('Evaluation directional light stays on the fixed header, not academic data',async()=>{
+ assert.equal(EVALUATION_CONTOUR,'.evaluation-workspace > header.eval-workspace-header');
+ assert.equal(DIRECTIONAL_CONTOURS,PLANNER_CONTOURS+','+EVALUATION_CONTOUR);
+ const header={matches:s=>s===EVALUATION_CONTOUR,closest:()=>null,querySelector:()=>null};
+ assert.equal(isDirectionalContour(header),true);
+ assert.equal(isPlannerContour(header),false);
+ assert.equal(isDirectionalContour({matches:s=>s===PLANNER_CONTOURS,closest:()=>null,querySelector:()=>null}),true);
+ assert.equal(isDirectionalContour(null),false);
+ assert.equal(isDirectionalContour({...header,matches:s=>s==='.eval-workspace-stats'}),false);
+ assert.equal(isDirectionalContour({...header,matches:s=>s==='.eval-workspace-body'}),false);
+ for(const blocker of ['dialog','.student-focus','.grade-table','.eval-workspace-body','.eval-workspace-stats']){
+   assert.equal(isDirectionalContour({...header,closest:s=>s.includes(blocker)?{}:null}),false);
+ }
+ for(const nested of ['table','textarea','.student-tracking','.eval-workspace-body','.eval-workspace-stats']){
+   assert.equal(isDirectionalContour({...header,querySelector:s=>s.includes(nested)?{}:null}),false);
+ }
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/\.evaluation-workspace > header\.eval-workspace-header\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
+ assert.equal(css.split('.evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]').length,3);
 });

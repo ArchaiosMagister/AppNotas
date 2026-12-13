@@ -229,13 +229,15 @@
    }
    /* Directional card rim: preserve the entire existing shadow and native
       fill. The shared pointer tracker decorates at most one fixed panel. */
-   html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint]{
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint],
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]{
      box-shadow:inset var(--appnotas-rim-x,0px) var(--appnotas-rim-y,0px) 7px -3px var(--an-field-rim-light),var(--appnotas-rim-base,0 0 0 0 transparent)!important;
      transition:box-shadow .21s cubic-bezier(.2,.8,.2,1);
    }
    /* Unsupported media features must not disable the normal appearance. */
    @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-     html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint]{
+     html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint],
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]{
        box-shadow:var(--appnotas-rim-base,0 0 0 0 transparent)!important;
        transition:none!important;
      }
