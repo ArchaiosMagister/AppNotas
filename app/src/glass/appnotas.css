@@ -174,7 +174,7 @@
  }
  /* GlassInput / GlassSearch material only on allowlisted shell fields.
     The opaque dark course picker remains dark even in light appearance. */
- html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
    /* The old skin transitions box-shadow for every select. A pointer
       reflection is sampled on demand and must not chase that transition. */
    transition:none;
@@ -184,7 +184,7 @@
    --an-field-hairline:rgb(255 255 255 / .13);--an-field-face-light:rgb(255 255 255 / .075);--an-field-rim-light:rgb(255 255 255 / .32);
  }
  @media (prefers-reduced-motion:no-preference){
-   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){transition:border-color .12s ease,background-color .12s ease}
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){transition:border-color .12s ease,background-color .12s ease}
    html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-field-glint]{
      --an-field-light:inset var(--appnotas-field-light-x,0px) var(--appnotas-field-light-y,0px) 2px -1px var(--an-field-rim-light);
    }

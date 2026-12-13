@@ -151,7 +151,7 @@ test('Los cuatro popovers nativos y el GlassDialog original animan solo decoraci
 });
 
 test('GlassInput directional reflection: only allowlisted configuration fields, bounded offsets',()=>{
- const accepted='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]';
+ const accepted='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
  const native={matches:s=>s===accepted,closest:s=>s==='.shell:not(.student-focus)'?{}:null};
  assert.equal(isNativeGlassField(native),true);
  assert.equal(isNativeGlassField({...native,matches:()=>false}),false);
@@ -298,4 +298,16 @@ test('Evaluation directional light stays on the fixed header, not academic data'
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/\.evaluation-workspace > header\.eval-workspace-header\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
  assert.equal(css.split('.evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]').length,3);
+});
+
+
+test('GlassInput consultation scope: only the three additional native selects, no participation or grades',async()=>{
+ const selectors='.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ for(const selector of selectors.split(','))assert.equal(css.split(selector).length,3);
+ const node={matches:s=>s.endsWith(selectors),closest:s=>s==='.shell:not(.student-focus)'?{}:null};
+ assert.equal(isNativeGlassField(node),true);
+ assert.equal(isNativeGlassField({...node,matches:s=>s.endsWith(selectors)||s.includes('aria-disabled')}),false);
+ assert.equal(isNativeGlassField({...node,closest:s=>s==='.shell:not(.student-focus)'||s.includes('.table-scroller')?{}:null}),false);
+ for(const id of ['#plan-date','[data-extra-answer]','.grade-entry','.note-input','input[name="name"]'])assert.equal(isNativeGlassField({...node,matches:s=>s.includes(id)}),false);
 });

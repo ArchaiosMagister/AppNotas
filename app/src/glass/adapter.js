@@ -57,7 +57,8 @@ export function rimLightOffsets(rect,x,y){
 }
 // Only fixed shell configuration fields and the curriculum search.
 // Transfer the tested geometry helper from Schola #213 (98c1680).
-const FIELD_TARGETS='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]';
+// Native consultation selectors: no student, grade, date or record fields.
+const FIELD_TARGETS='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
 export function isNativeGlassField(node){
  return Boolean(node?.matches?.(FIELD_TARGETS)&&node.closest('.shell:not(.student-focus)')&&!node.closest(EXCLUDE)&&!node.matches(':disabled,[aria-disabled="true"]'));
 }
