@@ -596,7 +596,10 @@ try{
           const check=()=>events.push(document.querySelectorAll('[data-appnotas-touch-clip]').length);
           event('pointerdown',61);event('pointermove',61,15);event('pointermove',61);event('pointerup',61);check();
           event('pointerdown',62);event('pointercancel',62);event('pointerup',62);check();
+          // Release both synthetic pointers: the native application also
+          // tracks active pointer IDs to defer rendering during interaction.
           event('pointerdown',63);event('pointerdown',64,0,false);event('pointerup',63);check();
+          event('pointerup',64,0,false);check();
           event('pointerdown',65);event('pointerup',65,r.width,true,document.body);check();
           event('pointerdown',66);window.dispatchEvent(new Event('scroll'));event('pointerup',66);check();
           return events;
@@ -715,11 +718,19 @@ try{
       await plain.locator('#extracurricular-add').click();
       const form=plain.locator('#modal form');
       await form.locator('input[name="name"]').fill('Actividad ficticia · prueba de interfaz');
-      await form.locator('input[name="course"]').first().check();
+      await form.locator('input[name="date"]').fill('2026-10-15');
+      const courses=form.locator('input[name="course"]');
+      assert.ok(await courses.count()>0);
+      for(const course of await courses.all())await course.check();
+      assert.equal(await form.evaluate(n=>n.checkValidity()),true);
       await form.locator('button[type="submit"]').click();
+      // Report a native validation/save error rather than masking it as
+      // a missing control. Do not bypass the encrypted mutation queue.
+      await plain.waitForFunction(()=>!document.querySelector('#modal[open]')||Boolean(document.querySelector('#modal .modal-error')?.textContent.trim()));
+      const saveError=await plain.locator('#modal').evaluate(n=>n.open?n.querySelector('.modal-error')?.textContent.trim()||'Modal abierto':'');
+      assert.equal(saveError,'','Fallo al guardar la actividad ficticia');
       const language=plain.locator('#extracurricular-language');
       await language.waitFor();
-      await plain.waitForFunction(()=>!document.querySelector('#modal[open]'));
       await auditConsultationField(language,'extra-language');
       // The adjacent participation input is never a presentation field.
       const participation=plain.locator('select[data-extra-answer]').first();
