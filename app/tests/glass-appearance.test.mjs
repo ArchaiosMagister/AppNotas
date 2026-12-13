@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,isPlannerContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,plannerLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,EVALUATION_CONTOUR,DIRECTIONAL_CONTOURS,isPlannerContour,isDirectionalContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -151,7 +151,7 @@ test('Los cuatro popovers nativos y el GlassDialog original animan solo decoraci
 });
 
 test('GlassInput directional reflection: only allowlisted configuration fields, bounded offsets',()=>{
- const accepted='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]';
+ const accepted='.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
  const native={matches:s=>s===accepted,closest:s=>s==='.shell:not(.student-focus)'?{}:null};
  assert.equal(isNativeGlassField(native),true);
  assert.equal(isNativeGlassField({...native,matches:()=>false}),false);
@@ -265,4 +265,53 @@ test('CSS fallback: short touch echo uses the upstream pulse duration and bounde
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/\[data-appnotas-touch-clip\]\{[^}]*contain:paint;pointer-events:none/);
  assert.match(css,/\[data-appnotas-touch-ring\]\{[^}]*opacity:0;pointer-events:none/);
+});
+
+test('Planner directional card light: bounded offsets, no paint outside native rectangle',async()=>{
+ const r={left:10,top:20,width:200,height:100};
+ assert.deepEqual(plannerLightOffsets(r,10,20),{x:8,y:6});
+ assert.deepEqual(plannerLightOffsets(r,210,120),{x:-8,y:-6});
+ assert.deepEqual(plannerLightOffsets(r,110,70),{x:0,y:0});
+ for(const [x,y] of [[9,70],[211,70],[110,19],[110,121],[NaN,70],[110,Infinity]])assert.equal(plannerLightOffsets(r,x,y),null);
+ assert.equal(plannerLightOffsets({...r,width:0},10,20),null);
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/section:is\(\.planner-intro,\.planner-controls\)\[data-appnotas-card-glint\]/);
+ assert.match(css,/\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
+});
+
+test('Evaluation directional light stays on the fixed header, not academic data',async()=>{
+ assert.equal(EVALUATION_CONTOUR,'.evaluation-workspace > header.eval-workspace-header');
+ assert.equal(DIRECTIONAL_CONTOURS,PLANNER_CONTOURS+','+EVALUATION_CONTOUR);
+ const header={matches:s=>s===EVALUATION_CONTOUR,closest:()=>null,querySelector:()=>null};
+ assert.equal(isDirectionalContour(header),true);
+ assert.equal(isPlannerContour(header),false);
+ assert.equal(isDirectionalContour({matches:s=>s===PLANNER_CONTOURS,closest:()=>null,querySelector:()=>null}),true);
+ assert.equal(isDirectionalContour(null),false);
+ assert.equal(isDirectionalContour({...header,matches:s=>s==='.eval-workspace-stats'}),false);
+ assert.equal(isDirectionalContour({...header,matches:s=>s==='.eval-workspace-body'}),false);
+ for(const blocker of ['dialog','.student-focus','.grade-table','.eval-workspace-body','.eval-workspace-stats']){
+   assert.equal(isDirectionalContour({...header,closest:s=>s.includes(blocker)?{}:null}),false);
+ }
+ for(const nested of ['table','textarea','.student-tracking','.eval-workspace-body','.eval-workspace-stats']){
+   assert.equal(isDirectionalContour({...header,querySelector:s=>s.includes(nested)?{}:null}),false);
+ }
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/\.evaluation-workspace > header\.eval-workspace-header\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
+ assert.equal(css.split('.evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]').length,3);
+});
+
+
+test('GlassInput consultation scope: only the three additional native selects, no participation or grades',async()=>{
+ const selectors='.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ for(const selector of selectors.split(','))assert.equal(css.split(selector).length,5);
+ assert.ok(css.includes(':is('+selectors+'){\n   -webkit-appearance:none;appearance:none;'));
+ assert.ok(css.includes('padding-inline-end:28px;box-sizing:border-box;'));
+ assert.ok(css.includes('background-position:right 15px center,right 11px center;'));
+ assert.ok(css.includes('-webkit-appearance:auto;appearance:auto;background-image:none;'));
+ const node={matches:s=>s.endsWith(selectors),closest:s=>s==='.shell:not(.student-focus)'?{}:null};
+ assert.equal(isNativeGlassField(node),true);
+ assert.equal(isNativeGlassField({...node,matches:s=>s.endsWith(selectors)||s.includes('aria-disabled')}),false);
+ assert.equal(isNativeGlassField({...node,closest:s=>s==='.shell:not(.student-focus)'||s.includes('.table-scroller')?{}:null}),false);
+ for(const id of ['#plan-date','[data-extra-answer]','.grade-entry','.note-input','input[name="name"]'])assert.equal(isNativeGlassField({...node,matches:s=>s.includes(id)}),false);
 });

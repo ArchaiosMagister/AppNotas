@@ -172,9 +172,24 @@
  html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select option{
    color:#fff;background:#293b4b;
  }
+ /* Some WebKit menulist appearances suppress authored inner shadows.
+    Paint only these three fixed consultation selects, retaining the native
+    picker, focus, options, constraints and change events. */
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
+   -webkit-appearance:none;appearance:none;
+   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+   background-position:right 15px center,right 11px center;
+   background-size:4px 4px;background-repeat:no-repeat;
+   padding-inline-end:28px;box-sizing:border-box;
+ }
+ @media(forced-colors:active){
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
+     -webkit-appearance:auto;appearance:auto;background-image:none;padding-inline-end:12px;
+   }
+ }
  /* GlassInput / GlassSearch material only on allowlisted shell fields.
     The opaque dark course picker remains dark even in light appearance. */
- html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
    /* The old skin transitions box-shadow for every select. A pointer
       reflection is sampled on demand and must not chase that transition. */
    transition:none;
@@ -184,7 +199,7 @@
    --an-field-hairline:rgb(255 255 255 / .13);--an-field-face-light:rgb(255 255 255 / .075);--an-field-rim-light:rgb(255 255 255 / .32);
  }
  @media (prefers-reduced-motion:no-preference){
-   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"]){transition:border-color .12s ease,background-color .12s ease}
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){transition:border-color .12s ease,background-color .12s ease}
    html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-field-glint]{
      --an-field-light:inset var(--appnotas-field-light-x,0px) var(--appnotas-field-light-y,0px) 2px -1px var(--an-field-rim-light);
    }
@@ -226,6 +241,21 @@
    html[data-appnotas-style="glass"] .shell:not(.student-focus) [data-appnotas-rim-glint]:not([data-schola-optics-ready],[data-appnotas-action]){
      box-shadow:inset var(--appnotas-rim-x,0px) var(--appnotas-rim-y,0px) 3px -1px var(--an-field-rim-light),var(--appnotas-rim-base,0 0 0 0 transparent)!important;
      transition:scale .22s cubic-bezier(.2,.8,.2,1.3),box-shadow .21s cubic-bezier(.2,.8,.2,1);
+   }
+   /* Directional card rim: preserve the entire existing shadow and native
+      fill. The shared pointer tracker decorates at most one fixed panel. */
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint],
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]{
+     box-shadow:inset var(--appnotas-rim-x,0px) var(--appnotas-rim-y,0px) 7px -3px var(--an-field-rim-light),var(--appnotas-rim-base,0 0 0 0 transparent)!important;
+     transition:box-shadow .21s cubic-bezier(.2,.8,.2,1);
+   }
+   /* Unsupported media features must not disable the normal appearance. */
+   @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+     html[data-appnotas-style="glass"] .shell:not(.student-focus) .planner-view > section:is(.planner-intro,.planner-controls)[data-appnotas-card-glint],
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) .evaluation-workspace > header.eval-workspace-header[data-appnotas-card-glint]{
+       box-shadow:var(--appnotas-rim-base,0 0 0 0 transparent)!important;
+       transition:none!important;
+     }
    }
    /* The touch echo uses the original .16 s pulse duration without
       moving a native control or holding its click. One inert light only. */

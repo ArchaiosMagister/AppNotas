@@ -324,8 +324,12 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
       await month.click();
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
-      await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
-      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]')).pointerEvents),'none');
+      // A native reconstruction may leave the marker before its decoration
+      // is reattached. Require the actual connected ring and its inertness.
+      await page.waitForFunction(()=>{
+        const n=document.querySelector('.planner-view-tabs[data-appnotas-lens] > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]');
+        return n instanceof HTMLElement&&n.isConnected&&getComputedStyle(n).pointerEvents==='none';
+      });
       assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
       await page.locator('[data-plan-mode="schedule"]').click();
       const summer=page.locator('#plan-summer-toggle');
@@ -432,6 +436,47 @@ try{
       await plain.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&document.querySelector('[data-schola-glass-active]'));
       assert.equal(await plain.locator('[data-schola-optics-canvas]').count(),0);
       await plain.bringToFront();
+      // Each additional control stays a real native select. No production
+      // value or option text is used by the decoration; the test uses demo data.
+      const auditConsultationField=async(field,label)=>{
+        await field.scrollIntoViewIfNeeded();
+        await field.focus();
+        const read=()=>field.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {geometry:[r.x,r.y,r.width,r.height],ink:s.color,fill:s.backgroundColor,image:s.backgroundImage,appearance:s.appearance,value:n.value,focused:n===document.activeElement,shadow:s.boxShadow,outline:s.outline};});
+        const pointer=(type,ratio,pointerType='mouse')=>field.evaluate((n,{type,ratio,pointerType})=>{
+          const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:96,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height/2}));
+        },{type,ratio,pointerType});
+        await pointer('pointerout',.5);
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint],[data-appnotas-card-glint]'));
+        await plain.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='glass'&&matchMedia('(prefers-reduced-motion:no-preference)').matches);
+        const before=await read();assert.equal(before.focused,true);
+        assert.equal(before.appearance,'none',name+' '+label+' appearance');
+        assert.notEqual(before.shadow,'none',name+' '+label+' baseline shadow');
+        assert.match(before.image,/linear-gradient/);
+        const reserved=await field.evaluate(n=>{const s=getComputedStyle(n);return {end:parseFloat(s.paddingInlineEnd),native:n instanceof HTMLSelectElement,options:n.options.length,arrow:s.backgroundPosition};});
+        assert.ok(reserved.native&&reserved.options>0&&reserved.end>=28,JSON.stringify(reserved));
+        const id=await field.getAttribute('id');
+        const waitLight=sign=>plain.waitForFunction(({id,sign})=>{
+          const n=document.getElementById(id);
+          return n?.hasAttribute('data-appnotas-field-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-field-light-x'))*sign>2;
+        },{id,sign});
+        await pointer('pointermove',.08);await waitLight(1);
+        const left=await read();assert.notEqual(left.shadow,before.shadow,name+' '+label+' painted left reflection');assert.deepEqual({...left,shadow:before.shadow},before);
+        await pointer('pointermove',.92);await waitLight(-1);
+        const right=await read();assert.notEqual(right.shadow,left.shadow,name+' '+label+' painted right reflection');assert.deepEqual({...right,shadow:before.shadow},before);
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-'+label+'-field-light.png',animations:'disabled'});
+        await pointer('pointerout',.92);
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint]'));
+        assert.deepEqual(await read(),before);
+        await pointer('pointerdown',.08,'touch');await waitLight(1);
+        await pointer('pointercancel',.08,'touch');
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint]'));
+        await pointer('pointermove',.92,'touch');
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-field-glint]').count(),0);
+        assert.equal(await field.inputValue(),before.value);
+        await field.blur();
+      };
       // Real planner visit; measure the native panels and controls in
       // the middle of a decorative arrival. No fixture data is changed.
       await plain.evaluate(()=>{
@@ -561,12 +606,15 @@ try{
           const check=()=>events.push(document.querySelectorAll('[data-appnotas-touch-clip]').length);
           event('pointerdown',61);event('pointermove',61,15);event('pointermove',61);event('pointerup',61);check();
           event('pointerdown',62);event('pointercancel',62);event('pointerup',62);check();
+          // Release both synthetic pointers: the native application also
+          // tracks active pointer IDs to defer rendering during interaction.
           event('pointerdown',63);event('pointerdown',64,0,false);event('pointerup',63);check();
+          event('pointerup',64,0,false);check();
           event('pointerdown',65);event('pointerup',65,r.width,true,document.body);check();
           event('pointerdown',66);window.dispatchEvent(new Event('scroll'));event('pointerup',66);check();
           return events;
         });
-        assert.deepEqual(rejected,[0,0,0,0,0]);
+        assert.deepEqual(rejected,[0,0,0,0,0,0]);
         await plain.emulateMedia({reducedMotion:'reduce'});
         await plain.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('[data-appnotas-touch-clip]'));
         const reducedAudit=await cmd.evaluate(n=>{
@@ -584,7 +632,128 @@ try{
         await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
         assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
       }
+      // Directional card light on the actual, non-interactive planner shell.
+      {
+        const card=plain.locator('.planner-view > section.planner-intro');
+        await card.scrollIntoViewIfNeeded();
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-motion],[data-appnotas-planner-clip]'));
+        await plain.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+        const read=()=>card.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),input=n.querySelector('#plan-year'),q=input.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],control:[q.x-r.x,q.y-r.y,q.width,q.height],fill:s.backgroundImage,background:s.backgroundColor,opacity:s.opacity,transform:s.transform,shadow:s.boxShadow};});
+        const pointer=(type,ratio,pointerType='mouse')=>card.evaluate((n,{type,ratio,pointerType})=>{
+          const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:81,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+        },{type,ratio,pointerType});
+        await pointer('pointerout',.1);
+        const before=await read();
+        const waitLight=sign=>plain.waitForFunction(sign=>{
+          const n=document.querySelector('.planner-view > section.planner-intro');
+          const offset=getComputedStyle(n).boxShadow.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+          return n.hasAttribute('data-appnotas-card-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-rim-x'))*sign>5&&offset&&Number(offset[1])*sign>4;
+        },sign);
+        await pointer('pointermove',.1);await waitLight(1);
+        const first=await read();assert.notEqual(first.shadow,before.shadow);assert.deepEqual({...first,shadow:before.shadow},before);
+        await pointer('pointermove',.9);await waitLight(-1);
+        const second=await read();assert.notEqual(second.shadow,first.shadow);assert.deepEqual({...second,shadow:before.shadow},before);
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),1);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-planner-directional-light.png',animations:'disabled'});
+        await plain.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]')&&!document.querySelector('.planner-intro').style.getPropertyValue('--appnotas-rim-base'));
+        await pointer('pointermove',.1,'touch');
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await pointer('pointermove',.1);await waitLight(1);
+        await plain.emulateMedia({reducedMotion:'reduce'});
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        await pointer('pointermove',.9);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await plain.emulateMedia({reducedMotion:'no-preference'});
+      }
+      await auditConsultationField(plain.locator('#plan-year'),'planner-year');
       await plain.screenshot({path:'glass-screenshots/'+name+'-fallback.png',animations:'disabled'});
+      // The evaluation header is fixed presentation. Its selector, the
+      // statistics and the evaluation records must retain native behavior.
+      await plain.locator('.nav-primary [data-tab="evaluaciones"]').click();
+      {
+        const card=plain.locator('.evaluation-workspace > header.eval-workspace-header');
+        const year=card.locator('#eval-workspace-year');
+        await card.scrollIntoViewIfNeeded();
+        await plain.waitForFunction(()=>document.documentElement.dataset.appnotasOptics==='fallback'&&!document.querySelector('[data-appnotas-motion],[data-appnotas-planner-clip]'));
+        await plain.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+        await plain.mouse.move(1,1);
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        const read=()=>card.evaluate(n=>{
+          const r=n.getBoundingClientRect(),s=getComputedStyle(n),input=n.querySelector('#eval-workspace-year'),q=input.getBoundingClientRect(),h=n.querySelector('h2').getBoundingClientRect();
+          return {geometry:[r.x,r.y,r.width,r.height],control:[q.x-r.x,q.y-r.y,q.width,q.height],label:[h.x-r.x,h.y-r.y,h.width,h.height],value:input.value,fill:s.backgroundImage,background:s.backgroundColor,ink:s.color,opacity:s.opacity,transform:s.transform,shadow:s.boxShadow};
+        });
+        const pointer=(ratio,pointerType='mouse')=>card.evaluate((n,{ratio,pointerType})=>{
+          const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerType,pointerId:82,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+        },{ratio,pointerType});
+        const waitLight=sign=>plain.waitForFunction(sign=>{
+          const n=document.querySelector('.evaluation-workspace > header.eval-workspace-header');
+          const offset=getComputedStyle(n).boxShadow.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+          return n.hasAttribute('data-appnotas-card-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-rim-x'))*sign>5&&offset&&Number(offset[1])*sign>4;
+        },sign);
+        const before=await read();
+        await pointer(.1);await waitLight(1);
+        const first=await read();assert.notEqual(first.shadow,before.shadow);assert.deepEqual({...first,shadow:before.shadow},before);
+        await pointer(.9);await waitLight(-1);
+        const second=await read();assert.notEqual(second.shadow,first.shadow);assert.deepEqual({...second,shadow:before.shadow},before);
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),1);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-evaluation-directional-light.png',animations:'disabled'});
+        // Moving onto the real year select, or the statistics panel,
+        // removes the decoration rather than lighting the controls/data.
+        for(const target of [year,plain.locator('.evaluation-workspace > .eval-workspace-stats')]){
+          await pointer(.1);await waitLight(1);
+          await target.evaluate(n=>{const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerType:'mouse',pointerId:82,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));});
+          await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+          assert.equal(await plain.locator('.eval-workspace-stats [data-appnotas-card-glint],.eval-workspace-body [data-appnotas-card-glint]').count(),0);
+        }
+        await year.focus();await pointer(.1);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        assert.equal(await year.evaluate(n=>document.activeElement===n),true);
+        assert.equal(await year.inputValue(),before.value);
+        await year.blur();
+        await pointer(.1);await waitLight(1);
+        await plain.emulateMedia({reducedMotion:'reduce'});
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        await pointer(.9);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await plain.emulateMedia({reducedMotion:'no-preference'});
+      }
+      await auditConsultationField(plain.locator('#eval-workspace-year'),'evaluation-year');
+      // Create one activity only in this isolated fictitious notebook.
+      await plain.locator('.nav-primary [data-tab="extraescolares"]').click();
+      await plain.locator('#extracurricular-add').click();
+      const form=plain.locator('#modal form');
+      await form.locator('input[name="name"]').fill('Actividad ficticia · prueba de interfaz');
+      await form.locator('input[name="date"]').fill('2026-10-15');
+      const courses=form.locator('input[name="course"]');
+      assert.ok(await courses.count()>0);
+      for(const course of await courses.all())await course.check();
+      assert.equal(await form.evaluate(n=>n.checkValidity()),true);
+      await form.locator('button[type="submit"]').click();
+      // Report a native validation/save error rather than masking it as
+      // a missing control. Do not bypass the encrypted mutation queue.
+      await plain.waitForFunction(()=>!document.querySelector('#modal[open]')||Boolean(document.querySelector('#modal .modal-error')?.textContent.trim()));
+      const saveError=await plain.locator('#modal').evaluate(n=>n.open?n.querySelector('.modal-error')?.textContent.trim()||'Modal abierto':'');
+      assert.equal(saveError,'','Fallo al guardar la actividad ficticia');
+      const language=plain.locator('#extracurricular-language');
+      await language.waitFor();
+      await auditConsultationField(language,'extra-language');
+      // The adjacent participation input is never a presentation field.
+      const participation=plain.locator('select[data-extra-answer]').first();
+      await participation.waitFor();
+      await participation.scrollIntoViewIfNeeded();
+      const negative=await participation.evaluate(n=>{
+        const r=n.getBoundingClientRect(),value=n.value;
+        n.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerType:'mouse',pointerId:96,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+        return value;
+      });
+      await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.equal(await plain.locator('[data-appnotas-field-glint],[data-appnotas-card-glint]').count(),0);
+      assert.equal(await participation.inputValue(),negative);
       assert.deepEqual(fallbackErrors,[]);
       await fallback.close();
     }finally{await browser.close();}
