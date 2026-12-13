@@ -5033,3 +5033,22 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 /* Entregas fuera de plazo: color propio y etiqueta explícita, sin penalización. */
 .tracking-select[data-tracking-status=late],.tracking-chip[data-tracking-status=late]{border-color:#c26d24;background:color-mix(in srgb,var(--surface) 85%,#c26d24)}
 .tracking-panel,.tracking-scroller{min-width:0;max-width:100%}
+
+/* Auditoría visual 13/12/2026: objetivos táctiles secundarios medidos
+   en el cuaderno ficticio. Mantener marcadores y acciones nativas.
+   No ampliar indiscriminadamente tablas, barras o controles de escritorio. */
+@media screen and (max-width:900px), screen and (pointer:coarse){
+  .notebook-eval-open{
+    min-height:44px;box-sizing:border-box;align-items:center;
+    padding-block:8px;overflow-wrap:anywhere
+  }
+  .category-color-reset{
+    min-height:44px;min-width:44px;max-width:100%;
+    box-sizing:border-box;padding:8px;white-space:normal;
+    overflow-wrap:anywhere
+  }
+  :is(.curr-details,.comp-weights,.custom-competencies)>summary{
+    min-height:44px;box-sizing:border-box;padding-block:10px;
+    line-height:1.4;overflow-wrap:anywhere
+  }
+}

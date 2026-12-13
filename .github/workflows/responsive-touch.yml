@@ -1,0 +1,44 @@
+name: Regresiones tactiles de AppNotas
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'scripts/responsive-touch-browser.mjs'
+      - 'scripts/build-static-site.mjs'
+      - '.github/workflows/responsive-touch.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'scripts/responsive-touch-browser.mjs'
+      - 'scripts/build-static-site.mjs'
+      - '.github/workflows/responsive-touch.yml'
+permissions:
+  contents: read
+jobs:
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-static-site.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/responsive-touch-browser.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-touch-${{ matrix.engine }}
+          path: build/touch-layout-${{ matrix.engine }}/
+          if-no-files-found: warn
+          retention-days: 7
