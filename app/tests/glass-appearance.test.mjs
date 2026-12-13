@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,isPlannerContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
+import {readStyle,wantsGlass,STYLE_KEY,privateSnapshot,springFrames,slideCurve,selectionBox,LENS_MS,lensTransition,interpolateLensBox,recoverLensSample,glassSwapFrames,pwaLabelState,popoverRimFrames,isNativePopup,isNativeGlassField,fieldLightOffsets,isNativeGlassRim,rimLightOffsets,plannerLightOffsets,CSS_TOUCH_PULSE_MS,touchRimFrames,PLANNER_CONTOURS,isPlannerContour,plannerArrivalState,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,SWITCH_SPRING,SWITCH_MS,switchCurve,switchResumeDelay,DIALOG_ARRIVE,dialogRimFrames,TOAST_ARRIVE,allowsOpticalPull,MAX_OPTICS,MAX_MOTIONS,MAX_LENSES} from '../src/glass/adapter.js';
 test('preferencia visual separada, clásico de fábrica y accesibilidad',()=>{
   assert.equal(readStyle(null),'classic');
   assert.equal(readStyle({getItem:key=>{assert.equal(key,STYLE_KEY);return 'glass'}}),'glass');
@@ -265,4 +265,16 @@ test('CSS fallback: short touch echo uses the upstream pulse duration and bounde
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
  assert.match(css,/\[data-appnotas-touch-clip\]\{[^}]*contain:paint;pointer-events:none/);
  assert.match(css,/\[data-appnotas-touch-ring\]\{[^}]*opacity:0;pointer-events:none/);
+});
+
+test('Planner directional card light: bounded offsets, no paint outside native rectangle',async()=>{
+ const r={left:10,top:20,width:200,height:100};
+ assert.deepEqual(plannerLightOffsets(r,10,20),{x:8,y:6});
+ assert.deepEqual(plannerLightOffsets(r,210,120),{x:-8,y:-6});
+ assert.deepEqual(plannerLightOffsets(r,110,70),{x:0,y:0});
+ for(const [x,y] of [[9,70],[211,70],[110,19],[110,121],[NaN,70],[110,Infinity]])assert.equal(plannerLightOffsets(r,x,y),null);
+ assert.equal(plannerLightOffsets({...r,width:0},10,20),null);
+ const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
+ assert.match(css,/section:is\(\.planner-intro,\.planner-controls\)\[data-appnotas-card-glint\]/);
+ assert.match(css,/\[data-appnotas-card-glint\]\{[^}]*box-shadow:inset[^}]*var\(--appnotas-rim-base/);
 });

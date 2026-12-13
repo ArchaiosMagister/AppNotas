@@ -584,6 +584,42 @@ try{
         await plain.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
         assert.equal(await plain.locator('[data-appnotas-rim-glint]').count(),0);
       }
+      // Directional card light on the actual, non-interactive planner shell.
+      {
+        const card=plain.locator('.planner-view > section.planner-intro');
+        await card.scrollIntoViewIfNeeded();
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-motion],[data-appnotas-planner-clip]'));
+        await plain.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+        const read=()=>card.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),input=n.querySelector('#plan-year'),q=input.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],control:[q.x-r.x,q.y-r.y,q.width,q.height],fill:s.backgroundImage,background:s.backgroundColor,opacity:s.opacity,transform:s.transform,shadow:s.boxShadow};});
+        const pointer=(type,ratio,pointerType='mouse')=>card.evaluate((n,{type,ratio,pointerType})=>{
+          const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:81,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+        },{type,ratio,pointerType});
+        await pointer('pointerout',.1);
+        const before=await read();
+        const waitLight=sign=>plain.waitForFunction(sign=>{
+          const n=document.querySelector('.planner-view > section.planner-intro');
+          const offset=getComputedStyle(n).boxShadow.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+          return n.hasAttribute('data-appnotas-card-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-rim-x'))*sign>5&&offset&&Number(offset[1])*sign>4;
+        },sign);
+        await pointer('pointermove',.1);await waitLight(1);
+        const first=await read();assert.notEqual(first.shadow,before.shadow);assert.deepEqual({...first,shadow:before.shadow},before);
+        await pointer('pointermove',.9);await waitLight(-1);
+        const second=await read();assert.notEqual(second.shadow,first.shadow);assert.deepEqual({...second,shadow:before.shadow},before);
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),1);
+        await plain.screenshot({path:'glass-screenshots/'+name+'-planner-directional-light.png',animations:'disabled'});
+        await plain.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]')&&!document.querySelector('.planner-intro').style.getPropertyValue('--appnotas-rim-base'));
+        await pointer('pointermove',.1,'touch');
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await pointer('pointermove',.1);await waitLight(1);
+        await plain.emulateMedia({reducedMotion:'reduce'});
+        await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-card-glint]'));
+        await pointer('pointermove',.9);
+        await plain.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
+        await plain.emulateMedia({reducedMotion:'no-preference'});
+      }
       await plain.screenshot({path:'glass-screenshots/'+name+'-fallback.png',animations:'disabled'});
       assert.deepEqual(fallbackErrors,[]);
       await fallback.close();

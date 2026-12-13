@@ -128,3 +128,8 @@ La auditoría óptica 49011403755 superó Chromium y WebKit. En la auditoría ge
 ### Conciliación con la llegada de agenda publicada
 
 La fase 14 de llegada de tarjetas de agenda fue publicada en #112 (10d5af5) mientras se validaba el eco táctil. Esta candidata conserva esa fase y sus pruebas, vuelve a incorporar la fase de eco táctil como 15 y mantiene el presupuesto conjunto de ocho animaciones. Se limpia el eco si la llegada de un panel abarca su botón, y ambas decoraciones se cancelan en los cambios de preferencias, desplazamientos y pérdida de foco. Los dos efectos se ocultan al imprimir. La nueva caché v257 diferencia este paquete de v256 ya publicado. Nueva validación completa de ambos efectos y revisión visual.
+
+
+## Decimosexta fase: luz direccional de las tarjetas de agenda
+
+Adaptación CSS del reflejo interior GlassCard de ScholaClassica #219 (5da433c1), limitada a las dos cabeceras nativas de la agenda. El desplazamiento geométrico se acota a ±8/6 px, con transición de 210 ms y composición sobre la sombra original, sin alterar relleno, texto, foco, tamaño o área pulsable. Se reutiliza el único seguimiento de puntero; solo ratón o lápiz sobre zonas no interactivas, sin captura DOM, nuevos lienzos, nuevos observadores ni acceso a datos docentes. Se excluyen tablas, vistas individuales, menús, diálogos, entrada de texto, animaciones de llegada y eco táctil. Limpieza al cambiar tema, estilo, accesibilidad, foco, scroll, visibilidad o reconstrucción del shell. Pruebas numéricas y sobre agenda ficticia Chromium/WebKit: esquinas, sombra calculada, geometría, cancelación, toque y movimiento reducido. Caché v258 y manifiesto de integridad; pendiente CI completa, revisión visual e iPad físico. No equivale al shader completo de GlassCard.
