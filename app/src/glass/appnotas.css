@@ -172,6 +172,21 @@
  html[data-appnotas-style="glass"] .shell>.topbar>.academic-year-tools #academic-course-select option{
    color:#fff;background:#293b4b;
  }
+ /* Some WebKit menulist appearances suppress authored inner shadows.
+    Paint only these three fixed consultation selects, retaining the native
+    picker, focus, options, constraints and change events. */
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
+   -webkit-appearance:none;appearance:none;
+   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+   background-position:right 15px center,right 11px center;
+   background-size:4px 4px;background-repeat:no-repeat;
+   padding-inline-end:28px;box-sizing:border-box;
+ }
+ @media(forced-colors:active){
+   html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){
+     -webkit-appearance:auto;appearance:auto;background-image:none;padding-inline-end:12px;
+   }
+ }
  /* GlassInput / GlassSearch material only on allowlisted shell fields.
     The opaque dark course picker remains dark even in light appearance. */
  html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar>.academic-year-tools select#academic-course-select,.header-tools[open] .header-tools-panel select:is(#theme-select,#appnotas-style),input#curr-search[type="search"],.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language){

@@ -324,8 +324,12 @@ try{
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="week"]')?.getAttribute('aria-pressed')==='true');
       await month.click();
       await page.waitForFunction(()=>document.querySelector('[data-plan-mode="month"]')?.getAttribute('aria-pressed')==='true');
-      await page.waitForFunction(()=>document.querySelector('.planner-view-tabs')?.hasAttribute('data-appnotas-lens'));
-      assert.equal(await page.locator('.planner-view-tabs').evaluate(n=>getComputedStyle(n.querySelector(':scope > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]')).pointerEvents),'none');
+      // A native reconstruction may leave the marker before its decoration
+      // is reattached. Require the actual connected ring and its inertness.
+      await page.waitForFunction(()=>{
+        const n=document.querySelector('.planner-view-tabs[data-appnotas-lens] > [data-appnotas-lens-clip] > [data-appnotas-lens-ring]');
+        return n instanceof HTMLElement&&n.isConnected&&getComputedStyle(n).pointerEvents==='none';
+      });
       assert.ok(await page.locator('[data-appnotas-finish]').count()<=24);
       await page.locator('[data-plan-mode="schedule"]').click();
       const summer=page.locator('#plan-summer-toggle');
@@ -443,16 +447,22 @@ try{
         },{type,ratio,pointerType});
         await pointer('pointerout',.5);
         await plain.waitForFunction(()=>!document.querySelector('[data-appnotas-field-glint],[data-appnotas-card-glint]'));
+        await plain.waitForFunction(()=>document.documentElement.dataset.appnotasStyle==='glass'&&matchMedia('(prefers-reduced-motion:no-preference)').matches);
         const before=await read();assert.equal(before.focused,true);
+        assert.equal(before.appearance,'none',name+' '+label+' appearance');
+        assert.notEqual(before.shadow,'none',name+' '+label+' baseline shadow');
+        assert.match(before.image,/linear-gradient/);
+        const reserved=await field.evaluate(n=>{const s=getComputedStyle(n);return {end:parseFloat(s.paddingInlineEnd),native:n instanceof HTMLSelectElement,options:n.options.length,arrow:s.backgroundPosition};});
+        assert.ok(reserved.native&&reserved.options>0&&reserved.end>=28,JSON.stringify(reserved));
         const id=await field.getAttribute('id');
         const waitLight=sign=>plain.waitForFunction(({id,sign})=>{
           const n=document.getElementById(id);
           return n?.hasAttribute('data-appnotas-field-glint')&&parseFloat(n.style.getPropertyValue('--appnotas-field-light-x'))*sign>2;
         },{id,sign});
         await pointer('pointermove',.08);await waitLight(1);
-        const left=await read();assert.notEqual(left.shadow,before.shadow);assert.deepEqual({...left,shadow:before.shadow},before);
+        const left=await read();assert.notEqual(left.shadow,before.shadow,name+' '+label+' painted left reflection');assert.deepEqual({...left,shadow:before.shadow},before);
         await pointer('pointermove',.92);await waitLight(-1);
-        const right=await read();assert.notEqual(right.shadow,left.shadow);assert.deepEqual({...right,shadow:before.shadow},before);
+        const right=await read();assert.notEqual(right.shadow,left.shadow,name+' '+label+' painted right reflection');assert.deepEqual({...right,shadow:before.shadow},before);
         assert.equal(await plain.locator('[data-appnotas-card-glint]').count(),0);
         await plain.screenshot({path:'glass-screenshots/'+name+'-'+label+'-field-light.png',animations:'disabled'});
         await pointer('pointerout',.92);

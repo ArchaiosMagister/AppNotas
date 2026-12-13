@@ -304,7 +304,11 @@ test('Evaluation directional light stays on the fixed header, not academic data'
 test('GlassInput consultation scope: only the three additional native selects, no participation or grades',async()=>{
  const selectors='.planner-view > section.planner-intro .planner-year-chooser select#plan-year,.evaluation-workspace > header.eval-workspace-header select#eval-workspace-year,.extracurricular > .extracurricular-tools select#extracurricular-language';
  const css=await readFile(new URL('../src/glass/appnotas.css',import.meta.url),'utf8');
- for(const selector of selectors.split(','))assert.equal(css.split(selector).length,3);
+ for(const selector of selectors.split(','))assert.equal(css.split(selector).length,5);
+ assert.ok(css.includes(':is('+selectors+'){\n   -webkit-appearance:none;appearance:none;'));
+ assert.ok(css.includes('padding-inline-end:28px;box-sizing:border-box;'));
+ assert.ok(css.includes('background-position:right 15px center,right 11px center;'));
+ assert.ok(css.includes('-webkit-appearance:auto;appearance:auto;background-image:none;'));
  const node={matches:s=>s.endsWith(selectors),closest:s=>s==='.shell:not(.student-focus)'?{}:null};
  assert.equal(isNativeGlassField(node),true);
  assert.equal(isNativeGlassField({...node,matches:s=>s.endsWith(selectors)||s.includes('aria-disabled')}),false);
