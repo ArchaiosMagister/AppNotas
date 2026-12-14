@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {assertStudentLayout} from './student-layout-check.mjs';
+import {auditGradeRecovery} from './grade-recovery.browser.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
@@ -285,6 +286,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  await assertStudentLayout(detailPage,name+' ficha con competencia personalizada larga');
  assert.deepEqual(errors,[]);console.log(name+': official, key and custom competency results centered, 44 px badges, uniform 92 px columns, safe scrolling, all themes passed');
  }finally{await detailsContext.close();}
+ await auditGradeRecovery(browser,opts,url,pw,name);
  }finally{await browser.close();}
 }
 }finally{await new Promise(ok=>server.close(ok));}

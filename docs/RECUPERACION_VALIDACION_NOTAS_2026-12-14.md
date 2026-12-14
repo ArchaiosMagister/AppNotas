@@ -1,0 +1,7 @@
+# Recuperación de la edición de calificaciones (14/12/2026)
+
+La cola de mutaciones y la validación del modelo rechazan las puntuaciones fuera de escala sin escribirlas. Sin embargo, la representación completa de la tabla se aplaza mientras un editor está activo. El manejador de error reutilizaba ese aplazamiento y podía dejar tanto el texto inválido como las notas siguientes sin actualizar el formato; la edición manual anual reconstruía la tabla directamente tras un rechazo, con riesgo de interrumpir otro editor.
+
+Se restaura la representación del valor persistido al resolver cada edición, siempre que el campo y la vista sigan siendo los mismos y no se haya iniciado un borrador posterior. Las celdas que han terminado se repintan desde el mismo renderizador que la tabla completa, incluso si otro editor sigue enfocado, sin sustituir el DOM de ese editor. Se actualizan las medias visibles, los colores y los estados de cada celda. La reconstrucción completa se conserva cuando resulta segura. La nota bruta, las escalas, las reglas de cálculo, la validación y la persistencia cifrada no cambian.
+
+Cobertura prevista por CI: pruebas de la recuperación de campos y recorrido de navegador Chromium/WebKit (incluidos iPhone/iPad emulados), con 5/4 rechazado, nota previa preservada, notas posteriores convertidas, escala bruta, nota sobre diez, edición manual anual, borradores concurrentes y reapertura cifrada. La caché PWA se incrementa para entregar la corrección a instalaciones existentes.
