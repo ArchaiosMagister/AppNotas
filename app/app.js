@@ -176,6 +176,8 @@ const STATE={evaluationWorkspaceTab:'sesiones',plannerMode:'week',plannerDate:lo
 const periodPreferences=createPeriodPreferenceStore({state:STATE});
 let periodGroup=null,periodBook=null,preferenceError=false,preferenceSyncState='';
 let deferredPeriod=false,deferredRender=false,refreshTimer=null;
+// Local grade cells awaiting a paint from the last persisted model, not drafts.
+const deferredGradePaints=new Map();
 const activePointers=new Set(),pendingPeriodChoices=new Map();
 function localPreferredPeriod(){
  const choice=pendingPeriodChoices.get(STATE.groupId);
@@ -197,7 +199,8 @@ function scheduleDeferredRefresh(){
  clearTimeout(refreshTimer);
  refreshTimer=setTimeout(()=>{
   refreshTimer=null;
-  if(!STATE.doc||STATE.pending||!canRefreshView())return;
+  if(!STATE.doc||STATE.pending)return;
+  if(!canRefreshView()){paintDeferredGradeCells();return;}
   const view=currentView(),table=$('.table-scroller'),tracking=$('.tracking-scroller');
   const scroll=(table||tracking)&&{left:table?.scrollLeft??0,top:table?.scrollTop??0,trackingLeft:tracking?.scrollLeft??0,trackingTop:tracking?.scrollTop??0,x:window.scrollX,y:window.scrollY};
   const changed=applyDeferredPeriod();
@@ -908,7 +911,7 @@ function showUnlock(isNew,callback=null){
   dropboxCallback=callback?.mode===(isNew?'restore':'link')?callback:null;
   dropboxSession.stop();
   unbindGradeTableHeaders();
-  periodPreferences.reset();periodGroup=null;periodBook=null;preferenceError=false;preferenceSyncState='';deferredPeriod=false;deferredRender=false;clearTimeout(refreshTimer);pendingPeriodChoices.clear();
+  periodPreferences.reset();periodGroup=null;periodBook=null;preferenceError=false;preferenceSyncState='';deferredPeriod=false;deferredRender=false;deferredGradePaints.clear();clearTimeout(refreshTimer);pendingPeriodChoices.clear();
   STATE.doc=null;STATE.key=null;STATE.salt=null;STATE.history=emptyHistory();STATE.studentPresentation=false;STATE.classroomUI=null;
   const lockedDropbox=dropboxConfigured(location.origin)?`<div class="unlock-dropbox"><button class="btn dropbox-sync-btn" type="button" id="dropbox-restore-locked" aria-describedby="unlock-dropbox-hint">${dropboxIcon}${isNew?(dropboxCallback?.mode==='restore'?'Continuar recuperación de Dropbox':'Sincronizar con Dropbox'):'Desbloquear y sincronizar con Dropbox'}</button><p class="hint" id="unlock-dropbox-hint" role="status">${isNew?'¿Ya tienes un cuaderno en Dropbox? Recupéralo sin crear otro. Necesitarás su contraseña.':'Desbloquea tu cuaderno para sincronizarlo. Si aún no está vinculado, podrás hacerlo en Ajustes.'}</p></div>`:'';
   root.innerHTML=`<main class="unlock-screen classical-entry"><div class="unlock-box classical-entry-card"><div class="entry-brand"><div class="entry-emblem">${appnotasEmblem()}</div><h1>AppNotas</h1><p class="entry-subtitle">Cuaderno docente</p><div class="entry-rule" aria-hidden="true"></div><p class="entry-caption">Latín · Griego · Evaluación</p></div>${isDropboxTest(location.origin)?'<p class="section-note"><strong>PRUEBAS: solo datos ficticios.</strong> No importes tu cuaderno real.</p>':''}<p>${isNew?'Elige un cuaderno vacío o uno de demostración con ocho alumnos ficticios. Ambos se guardan cifrados en este dispositivo.':'Desbloquea tu cuaderno local cifrado para continuar.'}</p>${STATE.reloadProbe?`<p class="${STATE.reloadProbe.ok?'section-note':'unlock-error'}" role="status">${STATE.reloadProbe.ok?'Recarga verificada: la misma copia cifrada continúa en IndexedDB. Desbloquéala para validar las notas.':'No se ha podido verificar el guardado tras recargar. Revisa el almacenamiento y no introduzcas más datos hasta comprobar la copia.'}</p>`:''}${isNew?lockedDropbox:''}<form id="unlock-form"><label for="password">${isNew?'Crea una contraseña de 12 caracteres como mínimo':'Contraseña del cuaderno'}</label><input id="password" class="text-field" type="password" required minlength="12" autocomplete="off" spellcheck="false"/>${isNew?'<label for="confirm-password">Repite la contraseña</label><input id="confirm-password" class="text-field" type="password" required minlength="12" autocomplete="off" spellcheck="false"/>':''}<div id="unlock-error" class="unlock-error" role="alert"></div>${isNew?'<div class="modal-actions"><button class="btn primary" type="submit" data-create-mode="empty">Crear cuaderno vacío</button><button class="btn" type="submit" data-create-mode="demo">Crear cuaderno de demostración</button></div>':'<button class="btn primary" type="submit">Desbloquear</button>'}</form><div class="entry-security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 3.5 5.5V12c0 4.5 3.5 8 8.5 10 5-2 8.5-5.5 8.5-10V5.5L12 2Z"/><rect x="8" y="10" width="8" height="6" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/></svg><div><strong>Acceso protegido</strong><small>Cuaderno cifrado en este dispositivo.</small></div></div><div class="entry-secondary">${pwaButtons()}<button type="button" class="btn unlock-help-primary" id="how-it-works" aria-label="Cómo funciona AppNotas y cómo guardar copias de seguridad">¿Cómo funciona? <span aria-hidden="true">ⓘ</span></button>${!isNew?lockedDropbox:''}<p class="hint">La contraseña no se envía ni se almacena. Si la pierdes, no podrás recuperar los datos cifrados.</p><p class="hint">Almacena los cuadernos cifrados únicamente en dispositivos autorizados. Guarda y verifica copias de seguridad independientes en ubicaciones locales no sincronizadas. ${dropboxConfigured(location.origin)?'Dropbox es opcional y solo recibe el cuaderno cifrado cuando lo vinculas.':'No uses servicios en la nube.'}</p>${dropboxCallback?.mode==='link'?'<p class="hint">Dropbox autorizado. Desbloquea tu cuaderno para confirmar la vinculación.</p>':''}<button class="btn" id="restore-locked">Restaurar una copia cifrada</button><input class="hidden" type="file" id="restore-locked-file" accept=".cuaderno,.cdoc,.json,application/json,application/octet-stream"/>${STATE.recovery?'<div class="recovery-choice"><p class="hint">Hay una copia cifrada de rescate anterior a la última restauración.</p><button class="btn" id="recover-locked">Recuperar versión anterior</button><button class="btn" id="download-recovery-locked">Descargar copia de rescate</button></div>':''}</div></div></main>`;
@@ -1108,7 +1111,7 @@ async function restoreBackup(file){
   });
 }
 async function adoptRestoredNotebook(envelope,recovery,opened,doc){
-  periodPreferences.reset();periodGroup=null;periodBook=null;deferredPeriod=false;deferredRender=false;clearTimeout(refreshTimer);pendingPeriodChoices.clear();
+  periodPreferences.reset();periodGroup=null;periodBook=null;deferredPeriod=false;deferredRender=false;deferredGradePaints.clear();clearTimeout(refreshTimer);pendingPeriodChoices.clear();
   clearDropboxOnboarding();dropboxSession.stop();dropboxStatus='not-linked';
   STATE.envelope=envelope;STATE.recovery=recovery;
   STATE.doc=doc;STATE.key=opened.key;STATE.salt=opened.salt;STATE.saveError=null;
@@ -1659,7 +1662,7 @@ function render(){
   const matching=groupsForSubject();
   if(!matching.some(g=>g.id===STATE.groupId)){STATE.groupId=matching[0]?.id||null;STATE.studentId=null;STATE.competencyVersion='auto';}
   if(periodBook!==STATE.doc.id||periodGroup!==STATE.groupId||!currentPeriod())restoreOrdinaryPeriod();
-  deferredRender=false;applyDeferredPeriod();
+  deferredGradePaints.clear();deferredRender=false;applyDeferredPeriod();
   const period=currentPeriod();
   const group=currentGroup();
   applyTheme();
@@ -2643,7 +2646,7 @@ function renderFinalEvaluation(){
   return `<section class="panel panel-pad"><h2>Evaluación final del curso</h2><p class="subtitle">Pestaña independiente de los periodos. Recupera automáticamente la nota final de cada evaluación. Para sustituirla, escribe una nota manual de 0 a 10; deja la casilla vacía para volver a la automática.</p><div class="final-config"><label>Regla final<select id="final-rule">${Object.entries(FINAL_RULE_LABELS).map(([k,v])=>opt(k,v,rule)).join('')}</select></label><div class="final-weights">${periods.map(p=>`<label class="final-weight-block"><span>${esc(p.name)}</span><span class="final-include"><input type="checkbox" data-finalinclude="${esc(p.id)}" ${(cfg?.excludedPeriodIds||[]).includes(p.id)?'':'checked'}/>Incluir en final</span><span class="hint">Peso relativo</span><input type="number" min="0" max="1000" step="any" value="${esc(cfg?.weights?.[p.id]??1)}" data-finalweight="${esc(p.id)}" ${rule==='weighted_mean'?'':'disabled'} /></label>`).join('')}</div></div><p class="hint">Los pesos son relativos, no necesitan sumar 100. Los periodos sin nota o desmarcados se excluyen del cálculo; los pesos solo se usan con media ponderada. Se conserva la precisión completa hasta mostrar el resultado.</p></section><section class="panel"><div class="panel-header"><strong>Resumen anual</strong><span class="hint">${esc(currentGroup().name)}</span></div><div class="student-order-bar">${studentSortControls()}</div><div class="table-scroller"><table class="grade-table final-table"><thead><tr><th class="name-col">Alumno</th>${periods.map(p=>`<th><span class="class-stat-heading">${esc(p.name)} ${classStatButton('annual-period',p.id,p.name)}</span><small>Media final /10</small></th>`).join('')}<th class="final-col"><span class="class-stat-heading">Nota final curso ${classStatButton('course',STATE.groupId,'nota final del curso')}</span></th></tr></thead>${bodies}</table></div></section>`;
 }
 function bindFinalEvaluation(){
-  const groupId=STATE.groupId;
+  const view=currentView(),groupId=STATE.groupId;
   $('#final-rule').onchange=e=>{
     const rule=e.target.value;
     commit(d=>setFinalConfig(d,groupId,{rule})).catch(fail);
@@ -2660,11 +2663,15 @@ function bindFinalEvaluation(){
   document.querySelectorAll('[data-finalweight]').forEach(input=>input.onchange=()=>{
     const {value}=input,id=input.dataset.finalweight;
     commit(d=>setFinalConfig(d,groupId,{weights:{[id]:parseScore(value)}}))
-      .catch(err=>{fail(err);render();});
+      .catch(err=>{
+        fail(err);
+        if(input.isConnected&&sameView(view)&&input.value===value){
+          input.value=String(STATE.doc.finalConfigs.find(c=>c.groupId===groupId)?.weights?.[id]??1);
+        }
+        deferredRender=true;scheduleDeferredRefresh();
+      });
   });
-  document.querySelectorAll('[data-finalstudent][data-finalperiod]').forEach(input=>input.onchange=async e=>{
-    const val=e.target.value.trim(),studentId=e.target.dataset.finalstudent,periodId=e.target.dataset.finalperiod;try{await commit(d=>setFinalOverride(d,studentId,periodId,val===''?null:val.replace(',','.')),'Nota manual de periodo');}catch(err){fail(err);render();}
-  });
+  bindFinalGradeFields(document,view);
 }
 
 function openCopyActivities(){
@@ -2843,12 +2850,7 @@ function bindCommon(){
       [...document.querySelectorAll('[data-group-choice]')].find(x=>x.dataset.groupChoice===groupId)?.focus({preventScroll:true});
     };
   });
-  document.querySelectorAll('[data-focus-original]').forEach(button=>button.onclick=()=>{
-    const pair=button.dataset.focusOriginal;
-    const fields=[...document.querySelectorAll('input[data-assessment][data-student]')];
-    const input=fields.find(f=>f.dataset.assessment+':'+f.dataset.student===pair);
-    input?.focus();input?.select();
-  });
+  bindConvertedGradeButtons(document);
   document.querySelectorAll('[data-period-choice]').forEach(b=>{
     let pointerType='';
     b.addEventListener('pointerdown',e=>{pointerType=e.pointerType;});
@@ -3374,16 +3376,94 @@ function bindNotebook(){
     const groupId=view.groupId,rule=e.target.value;
     commit(doc=>setItacaGroupRule(doc,groupId,rule),'Redondeo general Nota Ítaca').catch(fail);
   });
-  document.querySelectorAll('[data-itaca-student]').forEach(button=>button.onclick=()=>openItacaStudentRule(button.dataset.itacaStudent));
   $('#copy-structure')?.addEventListener('click',openCopyActivities);
   $('#schedule-exam')?.addEventListener('click',()=>openPlannerExam());
   document.querySelectorAll('[data-view-student]').forEach(b=>b.onclick=()=>{STATE.studentId=b.dataset.viewStudent;STATE.studentPeriodId=STATE.periodId;STATE.tab='alumno';render();});
   document.querySelectorAll('[data-edit-student]').forEach(b=>b.onclick=()=>openStudentTools(b.dataset.editStudent));
-  document.querySelectorAll('[data-observation-student]').forEach(b=>b.onclick=()=>openGradeObservation(b.dataset.observationStudent,b.dataset.observationAssessment));
-  document.querySelectorAll('[data-grade-cell-actions-student]').forEach(b=>b.onclick=()=>openGradeCellActions(b.dataset.gradeCellActionsStudent,b.dataset.gradeCellActionsAssessment));
-  document.querySelectorAll('[data-rubric-grade]').forEach(b=>b.onclick=()=>openRubricGrade(b.dataset.rubricStudent,b.dataset.rubricGrade));
-  document.querySelectorAll('[data-orthography-grade]').forEach(b=>b.onclick=()=>openOrthographyGrade(b.dataset.orthographyStudent,b.dataset.orthographyGrade));
-  document.querySelectorAll('[data-aj-student]').forEach(button=>button.onclick=async()=>{
+  bindGradeCellControls(document);
+  $('#new-student').onclick=()=>fieldsModal('Añadir alumno',[
+    {id:'lastName',label:'Apellidos',value:'',maxlength:100},
+    {id:'firstName',label:'Nombre',value:'',maxlength:80},
+    {id:'originGroup',label:'Grupo de procedencia (p. ej., 1.º A)',value:'',maxlength:60,required:false}
+  ],async v=>commit(d=>addStudent(d,view.groupId,{firstName:v.firstName,lastName:v.lastName,originGroup:v.originGroup})),'El grupo de procedencia es una etiqueta para las sesiones de evaluación; no separa las calificaciones de la optativa.');
+  document.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>openAssessmentTools(button.dataset.edit));
+  bindNotebookGradeFields(document,view);
+  bindNotebookTotals(document);
+}
+
+// Reconcile only cells whose local edits have finished. The editor of another
+// student/activity stays connected, including its selection and unsaved text.
+// A rejected grade is restored from the authoritative persisted model.
+function settleGradeField(field,view,submitted,storedValue){
+  if(!field.isConnected||!sameView(view)||field.value!==submitted)return;
+  const value=storedValue();
+  field.value=value;field.defaultValue=value;
+  deferredGradePaints.set(field,view);deferredRender=true;
+  if(!STATE.pending&&canRefreshView()){
+    const table=$('.table-scroller'),position={left:table?.scrollLeft??0,top:table?.scrollTop??0,x:window.scrollX,y:window.scrollY};
+    render();
+    const next=$('.table-scroller');if(next){next.scrollLeft=position.left;next.scrollTop=position.top;}
+    window.scrollTo(position.x,position.y);
+  }else{
+    paintDeferredGradeCells();
+    scheduleDeferredRefresh();
+  }
+}
+function paintDeferredGradeCells(){
+  if(!deferredGradePaints.size||!STATE.doc||STATE.pending||activePointers.size||dialog.open||STATE.studentPresentation||isClassroomProjection(STATE))return;
+  const ready=[];
+  for(const [field,view] of deferredGradePaints){
+    if(!field.isConnected||!sameView(view)){deferredGradePaints.delete(field);continue;}
+    const cell=field.closest('td');
+    // Keep an active editor and any newer unsubmitted edit intact.
+    if(cell&&!cell.contains(document.activeElement)&&field.value===field.defaultValue)ready.push({field,view,cell});
+  }
+  if(!ready.length)return;
+  const notebook=STATE.tab==='cuaderno';
+  if(!notebook&&STATE.tab!=='final')return;
+  const selector=notebook?'input[data-student][data-assessment]':'input[data-finalstudent][data-finalperiod]';
+  const keys=notebook?['student','assessment']:['finalstudent','finalperiod'];
+  const template=document.createElement('template');
+  // Same renderer as the complete table: converted grade, colors, NP/AJ,
+  // original value and totals cannot diverge from the canonical presentation.
+  template.innerHTML=notebook?renderNotebook():renderFinalEvaluation();
+  const fresh=[...template.content.querySelectorAll(selector)];
+  for(const {field,view,cell} of ready){
+    const replacement=fresh.find(input=>keys.every(key=>input.dataset[key]===field.dataset[key]));
+    if(!replacement)continue;
+    const sourceCell=replacement.closest('td'),sourceRow=sourceCell.closest('tr'),row=cell.closest('tr');
+    if(!sourceRow||!row)continue;
+    cell.innerHTML=sourceCell.innerHTML;
+    deferredGradePaints.delete(field);
+    if(notebook){
+      bindGradeCellControls(cell);bindConvertedGradeButtons(cell);bindNotebookGradeFields(cell,view);
+    }else bindFinalGradeFields(cell,view);
+    paintGrades(cell);
+    for(const selector of notebook?['.final-col','.itaca-col']:['.final-col']){
+      const current=row.querySelector(selector),next=sourceRow.querySelector(selector);
+      if(current&&next&&!current.contains(document.activeElement)){
+        current.innerHTML=next.innerHTML;paintGrades(current);
+      }
+    }
+    if(notebook)bindNotebookTotals(row);
+  }
+  const footer=root.querySelector('.notebook-panel .table-foot'),nextFooter=template.content.querySelector('.notebook-panel .table-foot');
+  if(footer&&nextFooter)footer.innerHTML=nextFooter.innerHTML;
+}
+function bindConvertedGradeButtons(scope){
+  scope.querySelectorAll('[data-focus-original]').forEach(button=>button.onclick=()=>{
+    const pair=button.dataset.focusOriginal;
+    const fields=[...document.querySelectorAll('input[data-assessment][data-student]')];
+    const input=fields.find(f=>f.dataset.assessment+':'+f.dataset.student===pair);
+    input?.focus();input?.select();
+  });
+}
+function bindGradeCellControls(scope){
+  scope.querySelectorAll('[data-observation-student]').forEach(b=>b.onclick=()=>openGradeObservation(b.dataset.observationStudent,b.dataset.observationAssessment));
+  scope.querySelectorAll('[data-grade-cell-actions-student]').forEach(b=>b.onclick=()=>openGradeCellActions(b.dataset.gradeCellActionsStudent,b.dataset.gradeCellActionsAssessment));
+  scope.querySelectorAll('[data-rubric-grade]').forEach(b=>b.onclick=()=>openRubricGrade(b.dataset.rubricStudent,b.dataset.rubricGrade));
+  scope.querySelectorAll('[data-orthography-grade]').forEach(b=>b.onclick=()=>openOrthographyGrade(b.dataset.orthographyStudent,b.dataset.orthographyGrade));
+  scope.querySelectorAll('[data-aj-student]').forEach(button=>button.onclick=async()=>{
     const {ajStudent:studentId,ajAssessment:assessmentId}=button.dataset;
     const enabled=button.getAttribute('aria-pressed')!=='true';
     const scroller=$('.table-scroller'),left=scroller?.scrollLeft||0,top=scroller?.scrollTop||0;
@@ -3392,7 +3472,7 @@ function bindNotebook(){
     catch(error){fail(error);}
     finally{const table=$('.table-scroller');if(table){table.scrollLeft=left;table.scrollTop=top;}}
   });
-  document.querySelectorAll('[data-np-student]').forEach(button=>button.onclick=async()=>{
+  scope.querySelectorAll('[data-np-student]').forEach(button=>button.onclick=async()=>{
     const {npStudent:studentId,npAssessment:assessmentId}=button.dataset;
     const enabled=button.getAttribute('aria-pressed')!=='true';
     const scroller=$('.table-scroller');
@@ -3411,12 +3491,8 @@ function bindNotebook(){
       if(replacement){const table=$('.table-scroller');table.scrollLeft=left;table.scrollTop=top;replacement.focus({preventScroll:true});}
     }
   });
-  $('#new-student').onclick=()=>fieldsModal('Añadir alumno',[
-    {id:'lastName',label:'Apellidos',value:'',maxlength:100},
-    {id:'firstName',label:'Nombre',value:'',maxlength:80},
-    {id:'originGroup',label:'Grupo de procedencia (p. ej., 1.º A)',value:'',maxlength:60,required:false}
-  ],async v=>commit(d=>addStudent(d,view.groupId,{firstName:v.firstName,lastName:v.lastName,originGroup:v.originGroup})),'El grupo de procedencia es una etiqueta para las sesiones de evaluación; no separa las calificaciones de la optativa.');
-  document.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>openAssessmentTools(button.dataset.edit));
+}
+function bindNotebookGradeFields(scope,view){
   // Conservar ambos desplazamientos en el iPad. commit() reconstruye toda
   // la tabla y focus() sin preventScroll desplaza la página hacia arriba.
   const snapshotGradeScroll=()=>{
@@ -3443,10 +3519,10 @@ function bindNotebook(){
     // fotograma siguiente. No desplazar la tabla ni saltar al principio.
     requestAnimationFrame(()=>{if(sameView(view)&&!activePointers.size){restoreGradeScroll(position);requestAnimationFrame(()=>{if(sameView(view)&&!activePointers.size)restoreGradeScroll(position);});}});
   };
-  document.querySelectorAll('[data-student][data-assessment]').forEach(field=>{
-    let move=0,positionAtEnter=null,lastInputScroll=null;
+  scope.querySelectorAll('input[data-student][data-assessment]').forEach(field=>{
+    let move=0,positionAtEnter=null,lastInputScroll=null,revision=0;
     // Registrar el desplazamiento ANTES de que el blur/teclado iPadOS lo altere.
-    field.addEventListener('input',()=>{lastInputScroll=snapshotGradeScroll();});
+    field.addEventListener('input',()=>{revision++;lastInputScroll=snapshotGradeScroll();});
     field.addEventListener('keydown',e=>{
       if(e.key==='Enter'){
         e.preventDefault();move=e.shiftKey?-1:1;
@@ -3459,18 +3535,25 @@ function bindNotebook(){
     });
     field.addEventListener('change',async()=>{
       const position=positionAtEnter||lastInputScroll||snapshotGradeScroll();
-      const {student:studentId,assessment:assessmentId}=field.dataset,value=field.value.trim(),direction=move;
+      const {student:studentId,assessment:assessmentId}=field.dataset,submitted=field.value,value=submitted.trim(),direction=move,attempt=++revision;
       positionAtEnter=null;lastInputScroll=null;move=0;
+      let accepted=false;
       try{
         await commit(d=>setGrade(d,studentId,assessmentId,value===''?null:value.replace(',','.')),'Editar nota');
-        restoreFocus(studentId,assessmentId,direction,position,field);
-      }catch(err){
-        fail(err);renderAfterMutation();
-        restoreFocus(studentId,assessmentId,0,position,field);
-      }
+        accepted=true;
+      }catch(err){fail(err);}
+      if(attempt!==revision)return;
+      settleGradeField(field,view,submitted,()=>{
+        const saved=STATE.doc.grades.find(g=>g.studentId===studentId&&g.assessmentId===assessmentId);
+        return saved&&!saved.notSubmitted&&!saved.pendingJustified?rawFmt(saved.score):'';
+      });
+      restoreFocus(studentId,assessmentId,accepted?direction:0,position,field);
     });
   });
-  document.querySelectorAll('[data-explain]').forEach(b=>b.onclick=()=>{
+}
+function bindNotebookTotals(scope){
+  scope.querySelectorAll('[data-itaca-student]').forEach(button=>button.onclick=()=>openItacaStudentRule(button.dataset.itacaStudent));
+  scope.querySelectorAll('[data-explain]').forEach(b=>b.onclick=()=>{
     const s=STATE.doc.students.find(s=>s.id===b.dataset.explain);
     const breakdown=calculationBreakdown(STATE.doc,s.id,STATE.groupId,STATE.periodId);
     const sum=breakdown.reduce((total,x)=>total+x.weight,0);
@@ -3479,6 +3562,22 @@ function bindNotebook(){
     dialog.querySelectorAll('[data-set-individual-rule]').forEach(btn=>btn.addEventListener('click',()=>openIndividualRule(s.id,btn.dataset.setIndividualRule)));
   });
 }
+function bindFinalGradeFields(scope,view){
+  scope.querySelectorAll('input[data-finalstudent][data-finalperiod]').forEach(input=>{
+    let revision=0;
+    input.addEventListener('input',()=>{revision++;});
+    input.onchange=async()=>{
+      const submitted=input.value,val=submitted.trim(),studentId=input.dataset.finalstudent,periodId=input.dataset.finalperiod,attempt=++revision;
+      try{await commit(d=>setFinalOverride(d,studentId,periodId,val===''?null:val.replace(',','.')),'Nota manual de periodo');}
+      catch(err){fail(err);}
+      if(attempt===revision)settleGradeField(input,view,submitted,()=>{
+        const saved=STATE.doc.finalOverrides.find(g=>g.studentId===studentId&&g.periodId===periodId);
+        return saved?String(saved.score).replace('.',','):'';
+      });
+    };
+  });
+}
+
 const INDIVIDUAL_LABELS={general:'Aplicar regla general del grupo',np_mean:'Media obligatoria si un NP computa como cero',mean:'Media aritmética siempre',last:'Última actividad sustitutiva (aunque baje la nota)'};
 /** Previsualizar con copia independiente; la configuración solo se guarda al confirmar. */
 function openIndividualRule(studentId,categoryId){
@@ -3657,7 +3756,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/student-rubrics.js','./src/classroom.js','./src/seat-allocation.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf','./src/glass/engine.js','./src/glass/dom-snapshot.js','./src/glass/runtime.js','./src/glass/surface.js','./src/glass/styles.css','./src/glass/LICENSE.txt','./src/glass/upstream.json','./src/glass/adapter.js','./src/glass/appnotas.css','./src/glass/provenance.json'];
-      const cache=await caches.open('cuaderno-docente-static-v262-dev');
+      const cache=await caches.open('cuaderno-docente-static-v263-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;
