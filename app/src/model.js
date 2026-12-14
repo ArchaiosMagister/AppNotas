@@ -1363,13 +1363,13 @@ function rubricEditCriteria(old,criteria){
 }
 const rubricRatingFits=(criterion,score)=>Number.isFinite(score)&&score>=0&&score<=criterion.maxScore&&
   (!criterion.levels||criterion.levels.some(l=>l.score===score));
-const rubricEditEqual=(a,b)=>Math.abs(a-b)<=1e-10;
+const rubricEditEqual=(a,b)=>Math.abs(a-b)<=1e-12;
 const rubricEditShape=criteria=>JSON.stringify(criteria.map(c=>[c.id,c.name,c.maxScore,c.weight,c.levels??null]));
 export function planRubricUpdate(doc,id,name,criteria){
   const old=doc.rubrics.find(r=>r.id===id);
   if(!old)throw new Error('Rúbrica inexistente.');
   const n=String(name??'').trim();if(!n||n.length>150)throw new Error('Nombre inválido.');
-  const normalized=rubricEditCriteria(old,criteria),candidate={id,name:n,criteria:normalized};
+  const normalized=Array.isArray(criteria)&&rubricEditShape(old.criteria)===rubricEditShape(criteria)?structuredClone(old.criteria):rubricEditCriteria(old,criteria),candidate={id,name:n,criteria:normalized};
   const all=doc.assessments.filter(a=>a.rubricId===id);
   const closed=all.filter(a=>(doc.evaluationClosures??[]).some(c=>c.groupId===a.groupId&&c.periodId===a.periodId));
   const open=all.filter(a=>!closed.includes(a)),openIds=new Set(open.map(a=>a.id));
