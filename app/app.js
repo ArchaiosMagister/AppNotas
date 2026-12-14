@@ -3522,7 +3522,8 @@ function bindNotebookGradeFields(scope,view){
   scope.querySelectorAll('input[data-student][data-assessment]').forEach(field=>{
     let move=0,positionAtEnter=null,lastInputScroll=null,revision=0;
     // Registrar el desplazamiento ANTES de que el blur/teclado iPadOS lo altere.
-    field.addEventListener('input',()=>{revision++;lastInputScroll=snapshotGradeScroll();});
+    field.addEventListener('input',()=>{lastInputScroll=snapshotGradeScroll();});
+    field.addEventListener('input',()=>{revision++;});
     field.addEventListener('keydown',e=>{
       if(e.key==='Enter'){
         e.preventDefault();move=e.shiftKey?-1:1;
