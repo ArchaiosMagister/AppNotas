@@ -3,7 +3,7 @@ import {TRACKING_KINDS,trackingOptions,trackingDefinitions,trackingStatus,studen
 import {studentRubricDisclosure} from './src/student-rubrics.js';
 import {rolloverAcademicYear,ACADEMIC_ROLLOVER_OPTIONS,academicCourseNames,academicSubjectAccent,setAcademicSubjectAccent} from './src/model.js';
 import {renderExtracurricular,bindExtracurricular} from './src/extracurricular-ui.js';
-import {initialNotebook,emptyNotebook,assertModel,migrateNotebook,effectiveCategories,setPeriodCategory,setPeriodCategoryEnabled,addPeriodCategory,resetPeriodCategories,copyPeriodCategories,updateAssessment,moveAssessment,removeAssessment,addGroup,addPeriod,addStudent,addAssessment,addCategory,removeCategoryFromGroup,availableCategories,copyPeriodAssessments,setGrade,setNotSubmitted,setPendingJustified,individualCategoryRule,setIndividualCategoryRule,addCompetency,setCompetencyLink,COURSE_SUBJECTS,SUBJECT_COLORS,subjectKey,validSubject,catalogForNotebook,addNotebookSubject,removeNotebookSubject,defaultSubjectAccent,setSubjectAccent,classifyGroup,createRubric,updateRubric,duplicateRubric,setRubricGrade,setFinalConfig,setFinalOverride,renameStudent,updateStudentIdentity,sortStudents,STUDENT_SORT_MODES,STUDENT_ACTIVITY_SORT_MODES,sortStudentPeriodActivities,moveStudent,removeStudent,updateGroupInfo,setGroupWeeklyHours,setStudentOriginGroups,originGroupOptions,assignStudentOriginGroup,levelForSubject,renamePeriod,movePeriod,removePeriod,recordedScore,parseScore,setOrthographyGrade,setOrthographyDefaults,groupOrthographyRefundable,setGroupOrthographyRefundable,ORTHOGRAPHY_DEFAULTS,ITACA_ROUNDING,itacaGroupRule,itacaStudentRule,setItacaGroupRule,setItacaStudentRule,setItacaAttitudeCondition,itacaAttitudeCondition,setCategoryColumnColor,categoryColumnColor,getGradeObservation,setGradeObservation} from './src/model.js';
+import {initialNotebook,emptyNotebook,assertModel,migrateNotebook,effectiveCategories,setPeriodCategory,setPeriodCategoryEnabled,addPeriodCategory,resetPeriodCategories,copyPeriodCategories,updateAssessment,moveAssessment,removeAssessment,addGroup,addPeriod,addStudent,addAssessment,addCategory,removeCategoryFromGroup,availableCategories,copyPeriodAssessments,setGrade,setNotSubmitted,setPendingJustified,individualCategoryRule,setIndividualCategoryRule,addCompetency,setCompetencyLink,COURSE_SUBJECTS,SUBJECT_COLORS,subjectKey,validSubject,catalogForNotebook,addNotebookSubject,removeNotebookSubject,defaultSubjectAccent,setSubjectAccent,classifyGroup,createRubric,planRubricUpdate,updateRubric,duplicateRubric,setRubricGrade,setFinalConfig,setFinalOverride,renameStudent,updateStudentIdentity,sortStudents,STUDENT_SORT_MODES,STUDENT_ACTIVITY_SORT_MODES,sortStudentPeriodActivities,moveStudent,removeStudent,updateGroupInfo,setGroupWeeklyHours,setStudentOriginGroups,originGroupOptions,assignStudentOriginGroup,levelForSubject,renamePeriod,movePeriod,removePeriod,recordedScore,parseScore,setOrthographyGrade,setOrthographyDefaults,groupOrthographyRefundable,setGroupOrthographyRefundable,ORTHOGRAPHY_DEFAULTS,ITACA_ROUNDING,itacaGroupRule,itacaStudentRule,setItacaGroupRule,setItacaStudentRule,setItacaAttitudeCondition,itacaAttitudeCondition,setCategoryColumnColor,categoryColumnColor,getGradeObservation,setGradeObservation} from './src/model.js';
 import {categoryGrade,categoryEvidence,overallGrade,competencyGrade,competencyArithmeticMean,gradeToFour,competencyAcquisitionLevel,competencyAcquisitionLabel,COMPETENCY_ACQUISITION_LABELS,formatGrade,gradeTone,calculationBreakdown,finalEvidence,finalGrade,normalizedScore,periodCalculationWarnings,effectiveAssessmentScore,orthographyPenalty,greekEtymologyBonusApplied,itacaGrade,itacaAttitudeBlock} from './src/calculations.js';
 import {studentsFromCsv} from './src/csv.js';
 import {parseRubricText} from './src/rubric-import.js';
@@ -2207,46 +2207,192 @@ function renderSettings(){
 }
 function renderRubrics(){
   const rubrics=STATE.doc.rubrics;
-  return `<div class="grid-two"><section class="panel panel-pad"><h2>Plantillas de rúbricas</h2><p class="subtitle">Define criterios, puntuaciones máximas y pesos. Se pueden reutilizar para Trabajos y Actitud y se convierten a /10.</p><div class="actions"><button class="btn primary" id="create-rubric">+ Crear rúbrica</button><button class="btn" id="import-rubric">↑ Importar Excel/CSV/JSON</button><input id="rubric-import-file" class="hidden" type="file" accept=".xlsx,.json,.csv,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></div>${rubrics.map(r=>{
-    const used=STATE.doc.assessments.some(a=>a.rubricId===r.id&&STATE.doc.grades.some(g=>g.assessmentId===a.id));
-    const descriptive=r.criteria.some(c=>c.levels?.length);
-    return `<div class="competency-item"><div class="section-title-row"><h3>${esc(r.name)}</h3><div class="actions"><button class="btn small" data-copy-rubric="${esc(r.id)}">Duplicar</button><button class="btn small" data-edit-rubric="${esc(r.id)}" ${used||descriptive?'disabled':''} title="${descriptive?'Para cambiar descriptores, edita el Excel y vuelve a importarlo':'Editar criterios'}">Editar</button></div></div><p class="hint">${r.criteria.length} criterios · ${used?'Con notas: bloqueada para evitar recalcular notas antiguas; puedes duplicarla.':descriptive?'Con niveles descriptivos: edítala en Excel y vuelve a importarla.':'Editable'}</p><table class="comp-table full-width"><thead><tr><th>Criterio</th><th>Máximo</th><th>Peso</th></tr></thead><tbody>${r.criteria.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.maxScore)}</td><td>${esc(c.weight)}</td></tr>`).join('')}</tbody></table></div>`;
-  }).join('')||'<p class="hint">No hay rúbricas. Crea una para poder seleccionarla al añadir una actividad.</p>'}</section><section class="panel panel-pad"><h2>Calificación con rúbrica</h2><p>Desde el cuaderno, pulsa <strong>Evaluar</strong> en la columna que tenga una rúbrica. Verás la nota calculada mientras introduces cada criterio, con botones de puntuación rápida y la opción «Guardar y siguiente alumno».</p><p>Para importar, admite <strong>Excel XLSX</strong> con niveles descriptivos, <strong>CSV</strong> con <code>criterio;maximo;peso</code> o <strong>JSON</strong> con <code>name</code> y <code>criteria</code>.</p><div class="section-note">Una rúbrica con notas queda bloqueada frente a ediciones que reinterpretarían sus resultados. «Duplicar» genera una plantilla nueva y no altera las calificaciones existentes.</div></section></div>`;
+  return `<div class="grid-two"><section class="panel panel-pad"><h2>Plantillas de rúbricas</h2><p class="subtitle">Edita criterios, niveles, máximos y pesos. Las notas compatibles se pueden conservar; las demás requieren revisión.</p><div class="actions"><button class="btn primary" id="create-rubric">+ Crear rúbrica</button><button class="btn" id="import-rubric">↑ Importar Excel/CSV/JSON</button><input id="rubric-import-file" class="hidden" type="file" accept=".xlsx,.json,.csv,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></div>${rubrics.map(r=>{
+    const uses=STATE.doc.assessments.filter(a=>a.rubricId===r.id),ids=new Set(uses.map(a=>a.id));
+    const graded=STATE.doc.grades.filter(g=>ids.has(g.assessmentId)&&!g.notSubmitted&&!g.pendingPlaceholder).length;
+    const closed=uses.filter(a=>evaluationClosure(STATE.doc,a.groupId,a.periodId)).length;
+    return `<div class="competency-item"><div class="section-title-row"><h3>${esc(r.name)}</h3><div class="actions"><button class="btn small" data-rename-rubric="${esc(r.id)}">Renombrar</button><button class="btn small" data-edit-rubric="${esc(r.id)}">Editar</button><button class="btn small" data-copy-rubric="${esc(r.id)}">Duplicar</button></div></div><p class="hint">${r.criteria.length} criterios · ${graded} valoraciones · ${uses.length} actividades${closed?' · '+closed+' cerradas (versión histórica protegida)':''}</p><table class="comp-table full-width"><thead><tr><th>Criterio</th><th>Máximo</th><th>Peso</th></tr></thead><tbody>${r.criteria.map(c=>`<tr><td>${esc(c.name)}${c.levels?.length?' <small>('+c.levels.length+' niveles)</small>':''}</td><td>${esc(c.maxScore)}</td><td>${esc(c.weight)}</td></tr>`).join('')}</tbody></table></div>`;
+  }).join('')||'<p class="hint">No hay rúbricas. Crea una para poder seleccionarla al añadir una actividad.</p>'}</section><section class="panel panel-pad"><h2>Calificación con rúbrica</h2><p>Desde el cuaderno, pulsa <strong>Evaluar</strong> en la columna con rúbrica. Puedes guardar y pasar al siguiente alumno.</p><div class="section-note">Al editar una rúbrica utilizada, se comparan las notas antes de guardar. Puedes conservar las que no cambien o reevaluarlas. Si una nota cambia o falta una puntuación, la revisión es obligatoria. Las evaluaciones cerradas conservan su versión histórica.</div><p>Importación: Excel XLSX con niveles descriptivos, CSV con <code>criterio;maximo;peso</code> o JSON con <code>name</code> y <code>criteria</code>.</p></section></div>`;
 }
-function editRubricModal(rubric=null){
-  const items=rubric?.criteria||[{name:'Contenido',maxScore:5,weight:2},{name:'Presentación',maxScore:3,weight:1},{name:'Corrección',maxScore:2,weight:1}];
-  dialog.classList.add('rubric-modal');
-  dialog.addEventListener('close',()=>dialog.classList.remove('rubric-modal'),{once:true});
-  const row=(c={name:'',maxScore:5,weight:1})=>`<div class="rubric-edit-row" data-editor-row><label>Criterio<input type="text" data-criterion-name maxlength="150" required value="${esc(c.name)}" placeholder="Descripción"/></label><label>Máximo<input type="number" data-criterion-max min="0.01" max="1000" step="any" required value="${esc(c.maxScore)}"/></label><label>Peso<input type="number" data-criterion-weight min="0.01" max="1000" step="any" required value="${esc(c.weight)}"/></label><button type="button" class="btn small" data-remove-criterion title="Quitar criterio" aria-label="Quitar criterio">×</button></div>`;
-  dialog.innerHTML=`<form class="modal-inner rubric-dialog" id="rubric-editor"><h2 id="modal-heading">${rubric?'Editar':'Crear'} rúbrica</h2><p class="subtitle">Cada criterio tiene un máximo y un peso relativo. Puedes añadirlos y quitarlos sin escribir fórmulas.</p><label class="rubric-editor-name">Nombre de la rúbrica<input class="text-field" id="rubric-editor-name" maxlength="150" required value="${esc(rubric?.name||'Trabajo escrito')}"/></label><div class="rubric-edit-head"><strong>Criterios</strong><span id="rubric-editor-count"></span></div><div id="rubric-criterion-list">${items.map(row).join('')}</div><button class="btn small" type="button" id="add-criterion">+ Añadir criterio</button><p class="hint" id="rubric-editor-weight"></p><p class="modal-error" role="alert"></p><div class="modal-actions"><button type="button" class="btn" id="cancel-rubric-editor">Cancelar</button><button type="submit" class="btn primary">Guardar rúbrica</button></div></form>`;
-  const list=$('#rubric-criterion-list',dialog);
+function renameRubricModal(rubric){
+  if(!rubric)return;
+  const closed=STATE.doc.assessments.some(a=>a.rubricId===rubric.id&&evaluationClosure(STATE.doc,a.groupId,a.periodId));
+  fieldsModal('Renombrar rúbrica',[{id:'name',label:'Nombre',value:rubric.name,maxlength:150}],async values=>{
+    await commit(d=>{
+      const current=d.rubrics.find(r=>r.id===rubric.id);
+      if(JSON.stringify(current)!==JSON.stringify(rubric))throw new Error('La rúbrica ha cambiado. Vuelve a abrir el editor.');
+      updateRubric(d,rubric.id,values.name,current.criteria);
+    },'Renombrar rúbrica');
+  },closed?'Las evaluaciones cerradas conservan la rúbrica histórica; se crea una versión con el nombre nuevo para las actividades abiertas.':'Solo cambia el nombre. Los criterios y las calificaciones se conservan.');
+}
+function editRubricModal(rubric=null,draft=null){
+  const items=draft?.criteria||rubric?.criteria||[{name:'Contenido',maxScore:5,weight:2},{name:'Presentación',maxScore:3,weight:1},{name:'Corrección',maxScore:2,weight:1}];
+  if(!dialog.open){dialog.classList.add('rubric-modal');dialog.addEventListener('close',()=>dialog.classList.remove('rubric-modal'),{once:true});}
+  const levelRow=(l={score:'',label:'',description:''})=>`<div class="rubric-level-row" data-level-row><label>Puntos<input class="text-field" type="number" min="0" max="1000" step="any" data-level-score required value="${esc(l.score)}"/></label><label>Nivel<input class="text-field" data-level-label maxlength="100" required value="${esc(l.label)}"/></label><button type="button" class="btn small" data-remove-level aria-label="Quitar nivel">×</button><label class="rubric-level-description">Descriptor<textarea class="text-field" data-level-description maxlength="2000" rows="2">${esc(l.description??'')}</textarea></label></div>`;
+  const row=(c={name:'',maxScore:5,weight:1})=>`<div class="rubric-edit-row" data-editor-row data-criterion-id="${esc(c.id||crypto.randomUUID())}"><label>Criterio<input class="text-field" type="text" data-criterion-name maxlength="150" required value="${esc(c.name)}" placeholder="Descripción"/></label><label>Máximo<input class="text-field" type="number" data-criterion-max min="0.01" max="1000" step="any" required value="${esc(c.maxScore)}"/></label><label>Peso<input class="text-field" type="number" data-criterion-weight min="0.01" max="1000" step="any" required value="${esc(c.weight)}"/></label><button type="button" class="btn small" data-remove-criterion title="Quitar criterio" aria-label="Quitar criterio">×</button><details class="rubric-level-editor"><summary>Niveles y descriptores <span data-level-count></span></summary><div data-level-list>${(c.levels??[]).map(levelRow).join('')}</div><button class="btn small" type="button" data-add-level>+ Añadir nivel</button><p class="hint">Sin niveles: puntuación libre. Con niveles: incluye el máximo del criterio.</p></details></div>`;
+  dialog.innerHTML=`<form class="modal-inner rubric-dialog" id="rubric-editor"><h2 id="modal-heading">${rubric?'Editar':'Crear'} rúbrica</h2><p class="subtitle">Edita el nombre, los criterios o los niveles. Las calificaciones existentes se revisan antes de guardar.</p><label class="rubric-editor-name">Nombre de la rúbrica<input class="text-field" id="rubric-editor-name" maxlength="150" required value="${esc(draft?.name??rubric?.name??'Trabajo escrito')}"/></label><div class="rubric-edit-head"><strong>Criterios</strong><span id="rubric-editor-count"></span></div><div id="rubric-criterion-list">${items.map(row).join('')}</div><button class="btn small" type="button" id="add-criterion">+ Añadir criterio</button><p class="hint" id="rubric-editor-weight"></p><p class="modal-error" role="alert"></p><div class="modal-actions"><button type="button" class="btn" id="cancel-rubric-editor">Cancelar</button><button type="submit" class="btn primary">Guardar rúbrica</button></div></form>`;
+  const list=$('#rubric-criterion-list',dialog),form=$('#rubric-editor',dialog);
   function updateIndicators(){
     const rows=[...list.querySelectorAll('[data-editor-row]')];
-    $('#rubric-editor-count',dialog).textContent=`${rows.length} de 40`;
+    $('#rubric-editor-count',dialog).textContent=rows.length+' de 40';
     const weights=rows.map(r=>Number($('[data-criterion-weight]',r).value));
-    $('#rubric-editor-weight',dialog).textContent=weights.every(w=>Number.isFinite(w)&&w>0)?`Peso total: ${weights.reduce((a,b)=>a+b,0)} (los pesos son relativos)`:'Introduce pesos mayores que cero.';
+    $('#rubric-editor-weight',dialog).textContent=weights.every(w=>Number.isFinite(w)&&w>0)?'Peso total: '+weights.reduce((a,b)=>a+b,0)+' (pesos relativos)':'Introduce pesos mayores que cero.';
     list.querySelectorAll('[data-remove-criterion]').forEach(b=>b.disabled=rows.length===1);
     $('#add-criterion',dialog).disabled=rows.length>=40;
+    for(const r of rows){
+      const count=r.querySelectorAll('[data-level-row]').length;
+      $('[data-level-count]',r).textContent=count?'· '+count:'· Sin niveles';
+      $('[data-add-level]',r).disabled=count>=20;
+    }
   }
   list.addEventListener('input',updateIndicators);
-  list.addEventListener('click',e=>{if(!e.target.closest('[data-remove-criterion]'))return;e.target.closest('[data-editor-row]').remove();updateIndicators();});
+  list.addEventListener('click',e=>{
+    const remove=e.target.closest('[data-remove-criterion]'),addLevel=e.target.closest('[data-add-level]'),removeLevel=e.target.closest('[data-remove-level]');
+    if(remove){if(list.children.length>1)remove.closest('[data-editor-row]').remove();}
+    else if(removeLevel)removeLevel.closest('[data-level-row]').remove();
+    else if(addLevel){
+      const r=addLevel.closest('[data-editor-row]'),levels=$('[data-level-list]',r);
+      if(levels.children.length>=20)return;
+      levels.insertAdjacentHTML('beforeend',levelRow({score:levels.children.length?'':$('[data-criterion-max]',r).value,label:'',description:''}));
+      $('[data-level-label]',levels.lastElementChild).focus({preventScroll:true});
+    }
+    updateIndicators();
+  });
   $('#add-criterion',dialog).onclick=()=>{if(list.children.length>=40)return;list.insertAdjacentHTML('beforeend',row());updateIndicators();list.lastElementChild.querySelector('input').focus();};
   $('#cancel-rubric-editor',dialog).onclick=()=>dialog.close();
-  $('#rubric-editor',dialog).onsubmit=async e=>{
-    e.preventDefault();const form=e.currentTarget;
+  form.onsubmit=async e=>{
+    e.preventDefault();const submit=form.querySelector('[type="submit"]');
     try{
-      const criteria=validateRubricDraft([...list.querySelectorAll('[data-editor-row]')].map(r=>({name:$('[data-criterion-name]',r).value,maxScore:$('[data-criterion-max]',r).value,weight:$('[data-criterion-weight]',r).value})));
-      form.querySelector('[type="submit"]').disabled=true;
+      const rows=[...list.querySelectorAll('[data-editor-row]')];
+      const criteria=validateRubricDraft(rows.map(r=>({name:$('[data-criterion-name]',r).value,maxScore:$('[data-criterion-max]',r).value,weight:$('[data-criterion-weight]',r).value}))).map((c,i)=>{
+        const r=rows[i],levels=[...r.querySelectorAll('[data-level-row]')].map(l=>{
+          const raw=$('[data-level-score]',l).value;
+          if(raw.trim()==='')throw new Error('Completa la puntuación de cada nivel.');
+          return {score:Number(raw),label:$('[data-level-label]',l).value,description:$('[data-level-description]',l).value};
+        });
+        return {...c,id:r.dataset.criterionId,...(levels.length?{levels}:{})};
+      });
       const name=$('#rubric-editor-name',dialog).value;
-      await commit(d=>rubric?updateRubric(d,rubric.id,name,criteria):createRubric(d,name,criteria),rubric?'Editar rúbrica':'Crear rúbrica');
+      if(rubric){
+        const current=STATE.doc.rubrics.find(r=>r.id===rubric.id);
+        if(JSON.stringify(current)!==JSON.stringify(rubric))throw new Error('La rúbrica ha cambiado. Vuelve a abrir el editor.');
+        const plan=planRubricUpdate(STATE.doc,rubric.id,name,criteria);
+        if(!plan.changed){dialog.close();return;}
+        if(plan.criteriaChanged&&plan.rows.length){openRubricEditReview(rubric,plan);return;}
+        if(plan.closedIds.length&&!window.confirm('Las evaluaciones cerradas conservarán la rúbrica histórica. ¿Crear una versión nueva para las actividades abiertas?'))return;
+        submit.disabled=true;
+        await commit(d=>updateRubric(d,rubric.id,plan.candidate.name,plan.candidate.criteria,{expected:plan.signature,mode:'keep'}),'Editar rúbrica');
+      }else{
+        submit.disabled=true;await commit(d=>createRubric(d,name,criteria),'Crear rúbrica');
+      }
       dialog.close();
-    }catch(err){$('.modal-error',dialog).textContent=err.message;form.querySelector('[type="submit"]').disabled=false;}
+    }catch(err){
+      if(form.isConnected){$('.modal-error',form).textContent=err.message;submit.disabled=false;}
+    }
   };
-  updateIndicators();dialog.showModal();$('#rubric-editor-name',dialog).focus();
+  updateIndicators();if(!dialog.open)dialog.showModal();$('#rubric-editor-name',dialog).focus();
+}
+function openRubricEditReview(original,plan){
+  const candidate=plan.candidate,rows=plan.rows,confirmed=new Map(),drafts=new Map(),dirty=new Set();
+  const number=v=>v===null?'Sin calcular':v.toLocaleString('es-ES',{maximumFractionDigits:6});
+  const label=r=>{
+    const student=STATE.doc.students.find(s=>s.id===r.studentId),a=STATE.doc.assessments.find(a=>a.id===r.assessmentId);
+    const group=STATE.doc.groups.find(g=>g.id===a?.groupId),period=STATE.doc.periods.find(p=>p.id===a?.periodId);
+    return [student?.name,a?.name,group?.name,group?.course,period?.name].filter(Boolean).join(' · ');
+  };
+  const requiredCount=rows.filter(r=>r.required).length;
+  let mode='keep',selected=rows.find(r=>r.required)??rows[0],saving=false;
+  const defaults=r=>Object.fromEntries(r.retained.map(x=>[x.criterionId,String(x.score)]));
+  const pending=r=>!confirmed.has(r.id)&&(r.required||mode==='review'||dirty.has(r.id));
+  dialog.innerHTML=`<div class="modal-inner rubric-dialog" id="rubric-edit-review"><h2 id="modal-heading">Revisar calificaciones</h2><p class="subtitle">${esc(candidate.name)} · ${rows.length} valoraciones · ${requiredCount} requieren revisión${plan.closedIds.length?' · '+plan.closedIds.length+' actividades cerradas conservarán la versión histórica':''}</p><fieldset class="rubric-review-mode"><legend>Qué hacer con las valoraciones</legend><label><input type="radio" name="rubric-edit-mode" value="keep" checked/> Mantener las compatibles y reevaluar las obligatorias</label><label><input type="radio" name="rubric-edit-mode" value="review"/> Reevaluar todas</label></fieldset><p class="hint">No se modifica ninguna nota ni la rúbrica hasta confirmar el conjunto. Si falta un ítem o cambia la nota sin redondear, no se puede conservar automáticamente.</p><label class="rubric-editor-name">Alumno y actividad<select class="text-field" id="rubric-review-student"></select></label><div class="rubric-review-status" id="rubric-review-status" role="status" aria-live="polite"></div><div id="rubric-review-ratings"></div><div class="rubric-preview"><div><strong id="rubric-review-preview"></strong><p class="hint" id="rubric-review-error"></p></div></div><div class="actions rubric-review-actions"><button class="btn primary" type="button" id="rubric-confirm-review">Confirmar reevaluación</button><button class="btn" type="button" id="rubric-keep-review">Mantener esta</button><button class="btn" type="button" id="rubric-next-review">Siguiente pendiente</button></div><p class="hint" id="rubric-review-count" role="status" aria-live="polite"></p><p class="modal-error" role="alert"></p><div class="modal-actions"><button type="button" class="btn" id="rubric-back-edit">Volver a editar</button><button type="button" class="btn" id="rubric-cancel-review">Cancelar</button><button type="button" class="btn primary" id="rubric-save-edits">Guardar cambios</button></div></div>`;
+  const form=$('#rubric-edit-review',dialog),selector=$('#rubric-review-student',form),ratings=$('#rubric-review-ratings',form);
+  const values=()=>Object.fromEntries([...ratings.querySelectorAll('[data-review-rating]')].map(el=>[el.dataset.reviewRating,el.value]));
+  const options=()=>{
+    selector.innerHTML=rows.map(r=>`<option value="${esc(r.id)}" ${selected.id===r.id?'selected':''}>${esc((confirmed.has(r.id)?'✓ ':pending(r)?'• ':'')+label(r))}</option>`).join('');
+  };
+  const refresh=()=>{
+    const count=rows.filter(pending).length,canKeep=!selected.required&&mode==='keep';
+    $('#rubric-review-count',form).textContent=count?count+' valoraciones pendientes de confirmar.':'Todas las valoraciones están resueltas.';
+    $('#rubric-save-edits',form).disabled=saving||count>0;
+    $('#rubric-keep-review',form).disabled=saving||!canKeep;
+    $('#rubric-next-review',form).disabled=saving||!count;
+    $('#rubric-review-status',form).textContent='Anterior: '+number(selected.before)+' / 10 · Con las puntuaciones anteriores: '+number(selected.after)+(selected.after===null?'':' / 10')+' · '+(selected.required?'Reevaluación obligatoria':confirmed.has(selected.id)?'Reevaluación confirmada':canKeep?'Compatible: puede conservarse':'Revisión elegida')+(selected.pendingJustified?' · AJ: seguirá pendiente':'');
+    try{
+      const p=previewRubric(candidate,values());
+      $('#rubric-review-preview',form).textContent=p.grade===null?'Completa los criterios ('+p.completed+'/'+p.total+')':'Nueva nota: '+number(p.grade)+' / 10';
+      $('#rubric-review-error',form).textContent='';
+      $('#rubric-confirm-review',form).disabled=saving||p.grade===null;
+    }catch(err){
+      $('#rubric-review-preview',form).textContent='Revisa las puntuaciones';
+      $('#rubric-review-error',form).textContent=err.message;
+      $('#rubric-confirm-review',form).disabled=true;
+    }
+    options();
+  };
+  const showRow=row=>{
+    selected=row;const current=drafts.get(row.id)??defaults(row);
+    ratings.innerHTML=candidate.criteria.map(c=>{
+      const v=current[c.id]??'';
+      const control=c.levels?.length?`<select class="text-field" data-review-rating="${esc(c.id)}"><option value="">Selecciona un nivel</option>${c.levels.map(l=>`<option value="${esc(l.score)}" ${String(v)===String(l.score)?'selected':''}>${esc(l.label+' ('+l.score+')')}</option>`).join('')}</select><p class="hint" data-review-description="${esc(c.id)}"></p>`:`<input class="text-field" type="text" inputmode="decimal" maxlength="15" data-review-rating="${esc(c.id)}" value="${esc(v)}" placeholder="—"/>`;
+      return `<label class="rubric-review-item"><span>${esc(c.name)} <small>· Máx. ${esc(c.maxScore)} · Peso ${esc(c.weight)}</small></span>${control}</label>`;
+    }).join('');
+    for(const el of ratings.querySelectorAll('[data-review-rating]')){
+      const updateDescriptor=()=>{
+        const c=candidate.criteria.find(c=>c.id===el.dataset.reviewRating),dest=[...ratings.querySelectorAll('[data-review-description]')].find(x=>x.dataset.reviewDescription===c.id);
+        if(dest)dest.textContent=c.levels?.find(l=>String(l.score)===el.value)?.description??'';
+      };
+      updateDescriptor();el.addEventListener('input',updateDescriptor);el.addEventListener('change',updateDescriptor);
+    }
+    refresh();
+  };
+  const advance=()=>{
+    const at=rows.indexOf(selected);
+    const next=[...rows.slice(at+1),...rows.slice(0,at+1)].find(pending);
+    if(next)showRow(next);else refresh();
+  };
+  selector.onchange=()=>{const r=rows.find(r=>r.id===selector.value);if(r)showRow(r);};
+  ratings.addEventListener('input',()=>{
+    drafts.set(selected.id,values());confirmed.delete(selected.id);dirty.add(selected.id);refresh();
+  });
+  // Some touch browsers emit change for select controls without input.
+  ratings.addEventListener('change',()=>{
+    const v=values();
+    if(JSON.stringify(v)!==JSON.stringify(drafts.get(selected.id)??defaults(selected))){
+      drafts.set(selected.id,v);confirmed.delete(selected.id);dirty.add(selected.id);refresh();
+    }
+  });
+  form.querySelectorAll('[name="rubric-edit-mode"]').forEach(el=>el.onchange=()=>{mode=el.value;refresh();});
+  $('#rubric-confirm-review',form).onclick=()=>{
+    try{
+      const p=previewRubric(candidate,values());
+      if(p.grade===null)throw new Error('Completa todos los criterios.');
+      const v=values();drafts.set(selected.id,v);confirmed.set(selected.id,Object.fromEntries(p.criteria.map(c=>[c.id,c.score])));
+      dirty.delete(selected.id);advance();
+    }catch(err){$('.modal-error',form).textContent=err.message;}
+  };
+  $('#rubric-keep-review',form).onclick=()=>{if(mode!=='keep'||selected.required)return;confirmed.delete(selected.id);drafts.delete(selected.id);dirty.delete(selected.id);showRow(selected);advance();};
+  $('#rubric-next-review',form).onclick=advance;
+  $('#rubric-back-edit',form).onclick=()=>{
+    if((confirmed.size||dirty.size)&&!window.confirm('Volver a editar descarta las reevaluaciones aún no guardadas. ¿Continuar?'))return;
+    editRubricModal(original,candidate);
+  };
+  $('#rubric-cancel-review',form).onclick=()=>dialog.close();
+  $('#rubric-save-edits',form).onclick=async()=>{
+    if(saving||rows.some(pending))return;
+    saving=true;form.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+    try{
+      await commit(d=>updateRubric(d,original.id,candidate.name,candidate.criteria,{expected:plan.signature,mode,reviews:Object.fromEntries(confirmed)}),'Editar rúbrica y revisar calificaciones');
+      dialog.close();toast('Rúbrica guardada. Las calificaciones conservadas mantienen su nota.');
+    }catch(err){
+      saving=false;form.querySelectorAll('button,input,select').forEach(el=>el.disabled=false);refresh();$('.modal-error',form).textContent=err.message;
+    }
+  };
+  showRow(selected);selector.focus({preventScroll:true});
 }
 function bindRubrics(){
   $('#create-rubric').onclick=()=>editRubricModal();
   document.querySelectorAll('[data-edit-rubric]').forEach(b=>b.onclick=()=>editRubricModal(STATE.doc.rubrics.find(r=>r.id===b.dataset.editRubric)));
+  document.querySelectorAll('[data-rename-rubric]').forEach(b=>b.onclick=()=>renameRubricModal(STATE.doc.rubrics.find(r=>r.id===b.dataset.renameRubric)));
   document.querySelectorAll('[data-copy-rubric]').forEach(b=>b.onclick=async()=>{try{await commit(d=>duplicateRubric(d,b.dataset.copyRubric),'Duplicar rúbrica');toast('Copia creada; puedes editarla sin modificar las notas anteriores.');}catch(err){fail(err);}});
   $('#import-rubric').onclick=()=>$('#rubric-import-file').click();
   $('#rubric-import-file').onchange=async e=>{
@@ -3757,7 +3903,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/student-rubrics.js','./src/classroom.js','./src/seat-allocation.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf','./src/glass/engine.js','./src/glass/dom-snapshot.js','./src/glass/runtime.js','./src/glass/surface.js','./src/glass/styles.css','./src/glass/LICENSE.txt','./src/glass/upstream.json','./src/glass/adapter.js','./src/glass/appnotas.css','./src/glass/provenance.json'];
-      const cache=await caches.open('cuaderno-docente-static-v263-dev');
+      const cache=await caches.open('cuaderno-docente-static-v264-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

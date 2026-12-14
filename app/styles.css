@@ -5052,3 +5052,21 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
     line-height:1.4;overflow-wrap:anywhere
   }
 }
+
+/* Rubric revisions: responsive editors for levels and mandatory review. */
+.rubric-level-editor{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:5px}
+.rubric-level-editor>summary{cursor:pointer;font-size:12px;font-weight:600;min-height:32px;align-content:center}
+.rubric-level-row{display:grid;grid-template-columns:80px minmax(0,1fr) 36px;gap:8px;align-items:end;margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.rubric-level-description{grid-column:1/-1}
+.rubric-level-row textarea{resize:vertical;min-height:52px;width:100%;min-width:0;font:inherit}
+.rubric-review-mode{display:grid;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.rubric-review-mode label{display:flex;align-items:center;gap:8px;font-size:13px}
+.rubric-review-status{padding:10px;border:1px solid var(--line);border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.rubric-review-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rubric-review-item span{min-width:0;overflow-wrap:anywhere}
+.rubric-review-item small{font-weight:400}
+.rubric-review-item input,.rubric-review-item select{min-width:0;width:100%}
+.rubric-review-item p{grid-column:1/-1;margin:0}
+.rubric-review-actions{flex-wrap:wrap;margin-top:8px}
+#rubric-review-student{max-width:100%;min-width:0;width:100%}
+@media(max-width:470px){.rubric-level-row{grid-template-columns:64px minmax(0,1fr) 32px}.rubric-review-item{grid-template-columns:1fr}}
