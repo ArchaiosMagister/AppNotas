@@ -1341,14 +1341,114 @@ export function createRubric(doc,name,criteria){
   const rubric=mark({id:uid(),name:n,criteria:normalized,createdAt:now()});
   doc.rubrics.push(rubric);doc.updatedAt=now();return rubric;
 }
-export function updateRubric(doc,id,name,criteria){
+// Editing a rubric is a transaction: preview every affected grade, preserve
+// existing criterion IDs, and never manufacture marks for newly added items.
+function rubricEditCriteria(old,criteria){
+  if(!Array.isArray(criteria))throw new Error('Faltan criterios de rúbrica.');
+  const normalized=criteria.map(c=>{
+    const previous=old.criteria.find(x=>x.id===c.id);
+    // IDs supplied by the editor identify an existing item or a new UUID.
+    const id=c.id??uid();
+    const item={id,name:String(c.name??'').trim(),maxScore:Number(c.maxScore),weight:Number(c.weight??1),
+      ...(c.levels?{levels:c.levels.map(l=>({score:Number(l.score),label:String(l.label??'').trim(),description:String(l.description??'')}))}:{})};
+    // Legacy precision is preserved for an unchanged scale, but new scores
+    // and altered scales must meet the current two-decimal input contract.
+    const previousScores=previous&&[previous.maxScore,...(previous.levels??[]).map(l=>l.score)];
+    const scores=[item.maxScore,...(item.levels??[]).map(l=>l.score)];
+    if(!previous||JSON.stringify(previousScores)!==JSON.stringify(scores))validateRubricInputPrecision([item]);
+    if(item.name.length>150)throw new Error('El nombre del criterio no puede superar 150 caracteres.');
+    return item;
+  });
+  validateCriteria(normalized);return normalized;
+}
+const rubricRatingFits=(criterion,score)=>Number.isFinite(score)&&score>=0&&score<=criterion.maxScore&&
+  (!criterion.levels||criterion.levels.some(l=>l.score===score));
+const rubricEditEqual=(a,b)=>Math.abs(a-b)<=1e-10;
+const rubricEditShape=criteria=>JSON.stringify(criteria.map(c=>[c.id,c.name,c.maxScore,c.weight,c.levels??null]));
+export function planRubricUpdate(doc,id,name,criteria){
   const old=doc.rubrics.find(r=>r.id===id);
   if(!old)throw new Error('Rúbrica inexistente.');
-  if(doc.assessments.some(a=>a.rubricId===id&&doc.grades.some(g=>g.assessmentId===a.id)))throw new Error('Esta rúbrica tiene calificaciones. Crea una copia antes de modificarla.');
-  if(doc.assessments.some(a=>a.rubricId===id&&itacaUsesAssessment(doc,a.id)))throw new Error('Esta rúbrica tiene criterios vinculados a Ítaca. Desactiva la condición antes de editarla.');
   const n=String(name??'').trim();if(!n||n.length>150)throw new Error('Nombre inválido.');
-  const normalized=criteria.map(c=>({id:uid(),name:String(c.name??'').trim(),maxScore:Number(c.maxScore),weight:Number(c.weight??1),...(c.levels?{levels:c.levels.map(l=>({score:Number(l.score),label:String(l.label),description:String(l.description??'')}))}:{})}));validateCriteria(normalized);validateRubricInputPrecision(normalized);
-  Object.assign(old,{name:n,criteria:normalized,updatedAt:now()});doc.updatedAt=now();return old;
+  const normalized=rubricEditCriteria(old,criteria),candidate={id,name:n,criteria:normalized};
+  const all=doc.assessments.filter(a=>a.rubricId===id);
+  const closed=all.filter(a=>(doc.evaluationClosures??[]).some(c=>c.groupId===a.groupId&&c.periodId===a.periodId));
+  const open=all.filter(a=>!closed.includes(a)),openIds=new Set(open.map(a=>a.id));
+  const constraints=[];
+  for(const group of doc.groups)for(const [periodId,condition] of Object.entries(group.itacaAttitudeConditions??{})){
+    if(condition.mode!=='criterion'||!openIds.has(condition.assessmentId))continue;
+    const c=normalized.find(c=>c.id===condition.criterionId);
+    if(!c||condition.minScore>c.maxScore)throw new Error('Un criterio de esta rúbrica es requisito de Nota Ítaca en '+group.name+'. Cambia primero esa condición de Actitud; no se ha modificado nada.');
+    constraints.push([group.id,periodId,condition]);
+  }
+  const grades=doc.grades.filter(g=>openIds.has(g.assessmentId));
+  const rows=grades.filter(g=>!g.notSubmitted&&!g.pendingPlaceholder).map(g=>{
+    const previous=Object.fromEntries((g.rubricRatings??[]).map(r=>[r.criterionId,r.score]));
+    const retained=normalized.flatMap(c=>rubricRatingFits(c,previous[c.id])?[{criterionId:c.id,score:previous[c.id]}]:[]);
+    const complete=retained.length===normalized.length;
+    const before=rubricGradeFromRatings(old,g.rubricRatings),after=complete?rubricGradeFromRatings(candidate,retained):null;
+    return {id:g.id,studentId:g.studentId,assessmentId:g.assessmentId,pendingJustified:!!g.pendingJustified,
+      before,after,retained,required:!complete||!rubricEditEqual(before,after)};
+  });
+  const criteriaChanged=rubricEditShape(old.criteria)!==rubricEditShape(normalized);
+  // Snapshot only the affected academic records. Unrelated notebook edits
+  // are allowed, but a stale preview can never overwrite a newer evaluation.
+  const signature=JSON.stringify({old,all,grades,closed:closed.map(a=>a.id),constraints});
+  return {candidate,rows,openIds:[...openIds],closedIds:closed.map(a=>a.id),
+    changed:criteriaChanged||old.name!==n,criteriaChanged,signature};
+}
+export function updateRubric(doc,id,name,criteria,options={}){
+  const plan=planRubricUpdate(doc,id,name,criteria),old=doc.rubrics.find(r=>r.id===id);
+  if(options.expected!==undefined&&options.expected!==plan.signature)
+    throw new Error('La rúbrica o sus calificaciones han cambiado desde la revisión. Vuelve a abrir el editor.');
+  if(!plan.changed)return old;
+  const mode=options.mode;
+  // Renaming alone is safe without re-evaluating. A criterion edit with
+  // existing grades requires explicit approval, even when the score matches.
+  if(plan.criteriaChanged&&plan.rows.length&&!['keep','review'].includes(mode))
+    throw new Error('Esta rúbrica tiene calificaciones. Revisa cuáles pueden conservarse y cuáles deben reevaluarse.');
+  const reviews=options.reviews??{};
+  if(!reviews||typeof reviews!=='object'||Array.isArray(reviews))throw new Error('Reevaluaciones inválidas.');
+  if(Object.keys(reviews).some(key=>!plan.rows.some(r=>r.id===key)))throw new Error('Reevaluación sin calificación correspondiente.');
+  const updates=[];
+  for(const row of plan.rows){
+    const g=doc.grades.find(g=>g.id===row.id);
+    const mustReview=plan.criteriaChanged&&(row.required||mode==='review');
+    const provided=Object.hasOwn(reviews,row.id);
+    if(mustReview&&!provided)throw new Error('Hay calificaciones que requieren reevaluación antes de guardar la rúbrica.');
+    let entries=row.retained,score=g.score;
+    if(provided){
+      const values=reviews[row.id];
+      if(!values||typeof values!=='object'||Array.isArray(values)||Object.keys(values).length!==plan.candidate.criteria.length)
+        throw new Error('Completa todos los criterios de la reevaluación.');
+      entries=plan.candidate.criteria.map(c=>{
+        if(!Object.hasOwn(values,c.id))throw new Error('Completa todos los criterios de la reevaluación.');
+        const value=parseScore(values[c.id]);
+        if(!rubricRatingFits(c,value))throw new Error('Puntuación de rúbrica fuera de escala.');
+        return {criterionId:c.id,score:value};
+      });
+      score=rubricGradeFromRatings(plan.candidate,entries);
+    }else if(row.required){
+      // A name-only edit must not change any academic evidence.
+      throw new Error('No se puede conservar una calificación incompatible con la nueva rúbrica.');
+    }
+    const sameRatings=entries.length===g.rubricRatings.length&&entries.every(e=>g.rubricRatings.some(r=>r.criterionId===e.criterionId&&r.score===e.score));
+    if(!sameRatings||score!==g.score)updates.push({g,entries,score});
+  }
+  // All validation has finished. Closed evaluations keep the exact historical
+  // rubric and references; a new template version serves editable activities.
+  const stamp=now();
+  let target=old;
+  if(plan.closedIds.length){
+    target=mark({id:uid(),name:plan.candidate.name,criteria:plan.candidate.criteria,createdAt:stamp},stamp);
+    doc.rubrics.push(target);
+    for(const activity of doc.assessments.filter(a=>plan.openIds.includes(a.id))){
+      activity.rubricId=target.id;activity.updatedAt=stamp;
+    }
+  }else Object.assign(old,{name:plan.candidate.name,criteria:plan.candidate.criteria,updatedAt:stamp});
+  // Preserve AJ/NP state and grade identity. NP and ungraded AJ are excluded
+  // from the review list, not converted into numeric ratings.
+  for(const {g,entries,score} of updates)Object.assign(g,{rubricRatings:entries,score,updatedAt:stamp});
+  doc.updatedAt=stamp;return target;
 }
 export function duplicateRubric(doc,id){
   const original=doc.rubrics.find(r=>r.id===id);
