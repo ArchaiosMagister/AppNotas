@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,stat,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,join,extname,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
+import {auditRubricEditing} from './rubric-editing.browser.mjs';
 const dist=resolve('dist'),engine=process.argv[2];
 assert.ok(['chromium','webkit'].includes(engine));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -101,6 +102,7 @@ try{
   }
   await context.close();context=null;
  }
+ await auditRubricEditing(browser,base,engine);
 }catch(e){
  errors.push(String(e.stack||e));console.error('AUDIT_ERROR '+JSON.stringify(errors.at(-1)));
  if(context?.pages().length)await context.pages()[0].screenshot({path:join(out,'failure.png'),animations:'disabled'}).catch(()=>{});
