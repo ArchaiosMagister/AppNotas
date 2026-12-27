@@ -1,7 +1,7 @@
 import {trackingStatus,effectiveCategories,recordedScore,individualCategoryRule,itacaGroupRule,itacaStudentRule,itacaAttitudeCondition} from './model.js';
 /** Cálculos puros; las notas se expresan internamente en escala 0-10. */
 export const mean = values => values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
-export function normalizedScore(score,maxScore,convertToTen=true){return convertToTen?(score/maxScore)*10:score;}
+export function normalizedScore(score,maxScore,convertToTen=true){return convertToTen&&maxScore!==10?(score/maxScore)*10:score;}
 export const isTenGrade=value=>Number.isFinite(value)&&value>=0&&value<=10+1e-8;
 /** La nota original se preserva siempre. La penalización se descuenta después de normalizar a /10. */
 export function orthographyPenalty(assessment,grade){
