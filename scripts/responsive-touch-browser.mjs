@@ -51,12 +51,11 @@ async function scan(page,name,selector,{toggle=false,disabled=false,desktop=fals
   }
  }
 }
-async function preferences(page,theme,style){
+async function preferences(page,theme){
  await disclosure(page,'.header-tools',true);
  await page.locator('#theme-select').selectOption(theme);
+ await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
  await disclosure(page,'.header-tools',true);
- await page.locator('#appnotas-style').selectOption(style);
- await page.waitForFunction(([theme,style])=>document.documentElement.dataset.appnotasStyle===style&&document.documentElement.dataset.theme===theme,[theme,style]);
  await disclosure(page,'.header-tools',false);
 }
 async function tab(page,key){
@@ -83,17 +82,17 @@ try{
   for(const [width,height] of desktop?[[1280,900]]:[[320,844],[390,844],[820,1180],[1180,820]]){
    await page.setViewportSize({width,height});
    for(const theme of ['light','dark','oled']){
-    for(const style of ['classic','glass']){
-     await preferences(page,theme,style);
+    {
+     await preferences(page,theme);
      await tab(page,'cuaderno');await closeResources(page);
-     const state=width+' '+theme+' '+style;
+     const state=width+' '+theme;
      await scan(page,'convocatorias '+state,'.notebook-eval-open',{desktop});
      await page.locator('[data-academic-quick=calculos]').click();
      await scan(page,'restablecer color '+state,'.category-color-reset',{desktop,disabled:true});
      await page.locator('[data-academic-quick=competencias]').click();
      await scan(page,'competencias '+state,'.comp-weights > summary',{desktop,toggle:true});
      await scan(page,'competencias personalizadas '+state,'.custom-competencies > summary',{desktop,toggle:true});
-     await disclosure(page,'.academic-disclosure',true);
+     if(width<=900)await disclosure(page,'.academic-disclosure',true);
      await tab(page,'curriculo');await closeResources(page);
      await scan(page,'descripcion curricular '+state,'.curr-details > summary',{desktop,toggle:true});
      await tab(page,'cuaderno');

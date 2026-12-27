@@ -646,7 +646,7 @@ h3{letter-spacing:-.01em}
 .legend .note{color:var(--muted)}
 /* Modal sections use native details so keyboard, pointer and touch work. */
 dialog{background:var(--surface);color:var(--ink);border:1px solid var(--stone-line);border-radius:16px;box-shadow:0 28px 90px #0005}
-dialog::backdrop{background:#0c1721ad;backdrop-filter:blur(2px)}
+dialog::backdrop{background:#0c1721ad}
 .modal-inner{padding:24px 26px}
 .modal-inner h2{margin-bottom:8px;color:var(--ink)}
 .modal-inner .modal-fields{gap:13px}
@@ -5090,21 +5090,38 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 @media screen and (pointer:coarse),screen and (max-width:900px){
  html[data-redesign]{--action-size:44px}
 }
-@media screen and (prefers-reduced-transparency:no-preference){
- html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar,.tabs,.toolbar,.panel-header,.header-tools-panel,.group-actions-panel,.notebook-more-panel),
- html[data-appnotas-style="glass"] #modal[open]{
-   background-color:color-mix(in srgb,var(--surface,#fff) 82%,transparent)!important;
-   background-image:radial-gradient(ellipse at 12% 0%,var(--an-glass-highlight),transparent 52%),linear-gradient(125deg,var(--an-glass-sheen),transparent 55%,color-mix(in srgb,var(--accent,#528acc) 14%,transparent))!important;
-   box-shadow:inset 1px 1px 1px var(--an-glass-highlight),inset -1px -1px 1px var(--an-glass-rim),0 8px 26px var(--an-glass-depth)!important;
- }
- /* El filtro crea un bloque de referencia para los menús fijos. Solo aplicarlo al menú. */
- html[data-appnotas-style="glass"] :is(.header-tools-panel,.group-actions-panel,.notebook-more-panel,#modal[open]){
-   backdrop-filter:saturate(165%) blur(20px);
-   -webkit-backdrop-filter:saturate(165%) blur(20px);
- }
- html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.btn,.tab,.term-button,.group-choice):not(table *){
-   border-radius:999px;
-   background-image:linear-gradient(170deg,var(--an-glass-sheen),transparent 55%,rgb(0 20 60 / .06))!important;
-   box-shadow:inset 0 1px 1px var(--an-glass-highlight),inset 0 -1px 2px var(--an-glass-rim),0 2px 6px var(--an-glass-depth)!important
- }
+/* Navegación opaca, independiente del color de la materia. */
+@media screen {
+ .shell{--menu-bg:#f4f8fa;--menu-text:#233649;--menu-selected:#d9eeeb;--menu-active:#075b56}
+ html:is([data-theme=dark],[data-theme=oled]) .shell{--menu-bg:var(--surface);--menu-text:#eef5fa;--menu-selected:#15443f;--menu-active:#a4f5e5}
+ .shell .tabs .nav-section{display:none}
+ .shell .workspace .tabs,.shell .workspace .tabs .nav-academic-links{background:var(--menu-bg);color:var(--menu-text)}
+ .shell .workspace .tabs :is(button,summary){background:var(--menu-bg);color:var(--menu-text);box-shadow:none}
+ .shell .workspace .tabs :is(.tab.active,button:hover,summary:hover){background:var(--menu-selected);color:var(--menu-active)}
+ .shell .tabs :is(.nav-text,.nav-glyph){color:inherit}
+ .shell .work-area .academic-quick-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+ .shell .work-area .academic-quick-nav .btn{width:auto;flex:1 1 98px;background:var(--surface);color:var(--menu-text);box-shadow:none;border:0;border-bottom:3px solid transparent;border-radius:0}
+ .shell .work-area .academic-quick-nav .btn:is(.academic-quick-active,:hover){color:var(--menu-active);border-bottom-color:currentColor;background:var(--menu-selected)}
+ #backup-heading{scroll-margin:100px}
+}
+@media screen and (min-width:901px){
+ .shell:not(.student-focus) .workspace{display:grid;grid-template-columns:198px minmax(0,1fr);align-items:start;gap:16px}
+ .shell.nav-collapsed:not(.student-focus) .workspace{grid-template-columns:64px minmax(0,1fr)}
+ .shell:not(.student-focus) .workspace .tabs{position:sticky;top:8px;display:flex;flex-direction:column;align-items:stretch;width:100%;padding:8px;gap:4px;max-height:calc(100dvh - 16px);overflow:auto;border:1px solid var(--line);border-radius:12px}
+ .shell .workspace .tabs .academic-disclosure>summary{display:none}
+ .shell .workspace .tabs .nav-academic-links{display:flex;position:static;width:auto;padding:0;gap:4px;border:0;box-shadow:none}
+ .shell .workspace .tabs :is(.tab,.nav-collapse){display:flex;flex:none;width:100%;height:auto;min-height:44px;align-items:center;justify-content:flex-start;text-align:left;gap:9px;padding:8px;font-size:13px;border:0;border-radius:8px}
+ .shell .workspace .tabs .tab.active{box-shadow:inset 3px 0 currentColor}
+ .shell:not(.nav-collapsed) .workspace .tabs .nav-text{display:inline;flex:0 1 auto}
+ .shell:not(.nav-collapsed) .tabs .nav-section{display:block;padding:14px 8px 5px;text-transform:uppercase;letter-spacing:1.2px;font-size:11px}
+ .shell.nav-collapsed .workspace .tabs .nav-text{display:none}
+ .shell.nav-collapsed .workspace .tabs :is(.tab,.nav-collapse){justify-content:center}
+}
+@media screen{
+ html .shell :is(.tabs,.topbar,.academic-quick-nav,.class-toolbar){--action-size:44px}
+ html .shell .workspace .tabs .tab .nav-glyph{color:inherit}
+ html .shell .workspace .tabs .tab.active{background:var(--menu-selected);color:var(--menu-active)}
+ .settings-index{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+ .settings-index button{background:var(--menu-bg);color:var(--menu-text)}
+ .work-area h2[tabindex="-1"]{scroll-margin:110px}
 }

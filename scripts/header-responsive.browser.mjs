@@ -62,7 +62,7 @@ try{
        const captions=courses.map(c=>{const label=c.querySelector('.course-group-caption');return !!label&&getComputedStyle(label).display!=='none'&&label.getBoundingClientRect().height>0;});
        const courseTops=courses.slice(0,5).map(c=>c.getBoundingClientRect().top);
        const nav=document.querySelector('.tabs');
-       const bottom=Math.max(...[...nav.querySelectorAll('.nav-primary>.tab,.academic-disclosure>summary')]
+       const bottom=Math.max(...[...nav.querySelectorAll('.tab,.academic-disclosure>summary')]
         .map(el=>el.getBoundingClientRect().bottom));
        const navGap=nav.getBoundingClientRect().bottom-bottom;
        return {screen:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,bounds,controls,navGap,captions,courseTops};
@@ -89,7 +89,7 @@ try{
     assert.equal(await page.locator('#backup-restore').count(),1);
     await page.locator('.nav-primary [data-tab="cuaderno"]').click();
     assert.equal(await page.locator('.grade-table').count(),1);
-    await page.locator('.academic-disclosure>summary').click();
+    if(await page.locator('.academic-disclosure>summary').isVisible())await page.locator('.academic-disclosure>summary').click();
     await page.locator('.nav-academic-links [data-tab="rubricas"]').click();
     await page.getByRole('heading',{name:'Plantillas de rúbricas'}).waitFor();
     await page.locator('.nav-primary [data-tab="cuaderno"]').click();

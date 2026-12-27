@@ -31,8 +31,8 @@ test('cuatro accesos principales, dos recursos y cinco vistas de cuaderno separa
   for(const key of ids)assert(html.includes('data-tab="'+key+'"'));
   assert(html.includes('id="toggle-navigation"'),'La opción de plegar el menú permanece');
   assert(html.includes('aria-label="Trabajo diario"'));
-  assert(html.includes('aria-label="Recursos académicos"'));
-  assert(html.includes('Recursos'));
+  assert(html.includes('aria-label="Docencia y gestión"'));
+  assert(html.includes('data-settings-link="copias"'));assert(html.includes('data-settings-link="ajustes"'));
   const secondary=await navigationFor('final');
   for(const key of ['cuaderno','calculos','competencias','alumno'])
     assert(secondary.quick.includes('data-academic-quick="'+key+'"'));
@@ -42,7 +42,7 @@ test('cuatro accesos principales, dos recursos y cinco vistas de cuaderno separa
   assert(html.includes('aria-current="page"'));
 });
 
-test('el destino activo se marca y Recursos abre automáticamente el panel secundario',async()=>{
+test('el destino activo se marca y Más mantiene cerrado el panel secundario',async()=>{
   const main=await navigationFor('alumno');
   assert(main.html.includes('data-tab="cuaderno" class="tab active" aria-current="page"'));
   assert(main.quick.includes('data-academic-quick="alumno"'));
@@ -50,7 +50,7 @@ test('el destino activo se marca y Recursos abre automáticamente el panel secun
   for(const screen of ['curriculo','rubricas']){
     const result=await navigationFor(screen);
     assert(result.html.includes('data-tab="'+screen+'" class="tab active" aria-current="page"'));
-    assert(/class="academic-disclosure"[^>]*\bopen\b/.test(result.html),screen);
+    assert(!/class="academic-disclosure"[^>]*\bopen\b/.test(result.html),screen);
   }
   for(const screen of ['calculos','competencias']){
     const result=await navigationFor(screen);
