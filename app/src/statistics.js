@@ -1,5 +1,4 @@
-import {recordedScore} from './model.js';
-import {categoryGrade,competencyGrade,effectiveAssessmentScore,finalEvidence,finalGrade,normalizedScore,overallGrade} from './calculations.js';
+import {categoryGrade,competencyGrade,effectiveAssessmentScore,finalEvidence,finalGrade,overallGrade} from './calculations.js';
 
 /** Estadísticas puras, efímeras y agrupadas: no se guardan ni crean nuevos datos personales. */
 export function summarizeClass(values,maximum=10){
@@ -22,8 +21,7 @@ export function assessmentClassStatistics(doc,groupId,assessmentId){
   const values=members(doc,groupId).map(s=>{
     const grade=byStudent.get(s.id);
     if(!grade||grade.pendingJustified)return null;
-    if(a.rubricId||a.orthography?.enabled)return effectiveAssessmentScore(doc,a,grade);
-    return normalizedScore(recordedScore(doc,a,grade),a.maxScore,a.convertToTen);
+    return effectiveAssessmentScore(doc,a,grade);
   });
   return summarizeClass(values,maximum);
 }

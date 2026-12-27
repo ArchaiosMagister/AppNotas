@@ -5070,3 +5070,38 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
 .rubric-review-actions{flex-wrap:wrap;margin-top:8px}
 #rubric-review-student{max-width:100%;min-width:0;width:100%}
 @media(max-width:470px){.rubric-level-row{grid-template-columns:64px minmax(0,1fr) 32px}.rubric-review-item{grid-template-columns:1fr}}
+
+.penalty-editor{margin-block:16px}
+.penalty-editor details{border-top:1px solid var(--line)}
+.penalty-editor summary{cursor:pointer;padding:12px 0;font-weight:600;overflow-wrap:anywhere}
+.penalty-editor label{display:grid;grid-template-columns:1fr 6rem;align-items:center;gap:8px;margin-bottom:6px}
+.penalty-label,.grade-table .column-weight{display:block;font-size:.78rem;line-height:1.35;font-weight:600;margin-top:4px;white-space:normal}
+.penalty-label{color:var(--danger,#a52b23)}
+@media screen{
+ html[data-redesign]{--action-size:40px}
+ html[data-redesign] body :is(.btn,.tab,.term-button,.group-choice,.planner-view-btn,.eval-workspace-tab):not(table *, .room-scroll *, .rubric-rating-row *){
+   box-sizing:border-box;min-height:var(--action-size)!important;height:auto!important;
+   min-width:min(var(--action-size),100%);line-height:1.25;padding-block:6px;font-size:.875rem;
+   border-radius:12px;touch-action:manipulation
+ }
+ html[data-redesign] .notebook-panel .panel-header .btn{padding-inline:12px}
+ .table-scroller{overflow-anchor:none}
+}
+@media screen and (pointer:coarse),screen and (max-width:900px){
+ html[data-redesign]{--action-size:44px}
+}
+@media screen and (prefers-reduced-transparency:no-preference){
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.topbar,.tabs,.toolbar,.panel-header,.header-tools-panel,.group-actions-panel,.notebook-more-panel),
+ html[data-appnotas-style="glass"] #modal[open]{
+   background-color:color-mix(in srgb,var(--surface,#fff) 82%,transparent)!important;
+   background-image:radial-gradient(ellipse at 12% 0%,var(--an-glass-highlight),transparent 52%),linear-gradient(125deg,var(--an-glass-sheen),transparent 55%,color-mix(in srgb,var(--accent,#528acc) 14%,transparent))!important;
+   backdrop-filter:saturate(165%) blur(20px);
+   -webkit-backdrop-filter:saturate(165%) blur(20px);
+   box-shadow:inset 1px 1px 1px var(--an-glass-highlight),inset -1px -1px 1px var(--an-glass-rim),0 8px 26px var(--an-glass-depth)!important;
+ }
+ html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.btn,.tab,.term-button,.group-choice):not(table *){
+   border-radius:999px;
+   background-image:linear-gradient(170deg,var(--an-glass-sheen),transparent 55%,rgb(0 20 60 / .06))!important;
+   box-shadow:inset 0 1px 1px var(--an-glass-highlight),inset 0 -1px 2px var(--an-glass-rim),0 2px 6px var(--an-glass-depth)!important
+ }
+}

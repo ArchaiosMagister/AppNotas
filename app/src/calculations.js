@@ -1,4 +1,4 @@
-import {effectiveCategories,recordedScore,individualCategoryRule,itacaGroupRule,itacaStudentRule,itacaAttitudeCondition} from './model.js';
+import {trackingStatus,effectiveCategories,recordedScore,individualCategoryRule,itacaGroupRule,itacaStudentRule,itacaAttitudeCondition} from './model.js';
 /** Cálculos puros; las notas se expresan internamente en escala 0-10. */
 export const mean = values => values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
 export function normalizedScore(score,maxScore,convertToTen=true){return convertToTen?(score/maxScore)*10:score;}
@@ -18,7 +18,7 @@ export function greekEtymologyBonusApplied(doc,assessment,grade){
   if(afterSpelling<5)return 0;
   return grade.greekEtymologyBonus??0;
 }
-export function effectiveAssessmentScore(doc,assessment,grade){
+export function scoreBeforeTracking(doc,assessment,grade){
   if(!grade||grade.pendingJustified)return null;
   const base=normalizedScore(recordedScore(doc,assessment,grade),assessment.maxScore,assessment.convertToTen);
   const afterSpelling=Math.max(0,base-orthographyPenalty(assessment,grade));
@@ -26,6 +26,18 @@ export function effectiveAssessmentScore(doc,assessment,grade){
   // Sin bonificación conservar también los valores brutos >10: la auditoría
   // de escalas debe detectarlos, nunca truncarlos silenciosamente.
   return bonus>0?Math.min(10,afterSpelling+bonus):afterSpelling;
+}
+
+export function effectiveAssessmentScore(doc,assessment,grade){
+  const score=scoreBeforeTracking(doc,assessment,grade);
+  if(score===null||score>10)return score;
+  let deduction=0;
+  for(const t of doc.trackingActivities??[]){
+    if(!t.penalties?.length||t.groupId!==assessment.groupId||t.periodId!==assessment.periodId)continue;
+    const status=trackingStatus(t,grade.studentId);
+    deduction+=t.penalties.find(r=>r.assessmentId===assessment.id&&r.status===status)?.points??0;
+  }
+  return Math.max(0,score-deduction);
 }
 
 function weightedGrade(entries, valueOf, weightOf){

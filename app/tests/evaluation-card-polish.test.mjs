@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {mock} from 'node:test';
+// Las sesiones de la prueba deben estar en el futuro.
+mock.timers.enable({apis:['Date'],now:Date.UTC(2026,10,15)});
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initialNotebook,addGroup,addStudent,assertModel} from '../src/model.js';

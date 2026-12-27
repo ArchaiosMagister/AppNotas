@@ -41,7 +41,7 @@ test('v1.12: tema clásico adapta claro, oscuro y OLED sin sustituir el acento p
 });
 
 test('v1.12: no se rompen las notas ni las tarjetas de estadísticas en la UI',()=>{
-  for(const token of ['gradeChip(', 'gradeTone(', 'normalizedScore(', 'orthographyPenalty(', 'overallGrade(', 'classStatButton('])
+  for(const token of ['gradeChip(', 'gradeTone(', 'effectiveAssessmentScore(', 'orthographyPenalty(', 'overallGrade(', 'classStatButton('])
     assert(js.includes(token),`Falta ${token}`);
   assert(css.includes('.grade-table'));
   assert(css.includes('.grade-table tbody tr:nth-child(even)'));

@@ -111,3 +111,25 @@ test('entrega tardía: estado independiente, visible, válido solo para entregas
  assert.throws(()=>assertModel(invalid),/seguimiento inválido/);
  assert.deepEqual(doc.grades,initial);assertModel(doc);
 });
+
+test('penalizaciones reversibles por estado y actividad, sin modificar las notas',async()=>{
+ const {doc,group,period,student}=setup();
+ const {effectiveAssessmentScore}=await import('../src/calculations.js');
+ const targets=doc.assessments.filter(a=>a.groupId===group.id&&a.periodId===period.id).slice(0,2);
+ assert.equal(targets.length,2);
+ const grades=targets.map(a=>({studentId:student.id,assessmentId:a.id,score:7}));
+ const scores=()=>targets.map((a,i)=>effectiveAssessmentScore(doc,a,grades[i]));
+ const base=scores();
+ const t=add(doc,group,period,{penalties:targets.flatMap(({id:assessmentId})=>[
+  {assessmentId,status:'no',points:10},{assessmentId,status:'partial',points:0.5}
+ ])});
+ assertModel(doc);
+ assert.deepEqual(scores(),base);
+ setTrackingStatus(doc,t.id,student.id,'partial');
+ assert.deepEqual(scores(),base.map(x=>Math.max(0,x-0.5)));
+ setTrackingStatus(doc,t.id,student.id,'no');
+ assert.deepEqual(scores(),[0,0]);
+ setTrackingStatus(doc,t.id,student.id,'yes');
+ assert.deepEqual(scores(),base);
+ assert.throws(()=>updateTrackingActivity(doc,t.id,{penalties:[{...t.penalties[0],points:-1}]}));
+});

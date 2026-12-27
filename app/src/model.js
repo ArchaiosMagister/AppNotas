@@ -568,6 +568,17 @@ function validateTrackingDefinition(doc,activity){
     !Object.hasOwn(TRACKING_KINDS,activity.kind)||!validTrackingDate(activity.date)||typeof activity.visibleToStudent!=='boolean'||!Array.isArray(activity.records))
     throw Error('Actividad de seguimiento inválida.');
   const ids=new Set(),allowed=new Set(trackingOptions(activity.kind).map(([k])=>k).filter(Boolean));
+  if(activity.penalties!==undefined){
+    if(!Array.isArray(activity.penalties))throw Error('Formato de penalizaciones inválido.');
+    const seen=new Set();
+    for(const {assessmentId,status,points} of activity.penalties){
+      const key=assessmentId+'|'+status;
+      if(seen.has(key)||!allowed.has(status)||!Number.isFinite(points)||points<=0||points>10||
+        !doc.assessments.some(a=>a.id===assessmentId&&a.groupId===activity.groupId&&a.periodId===activity.periodId))
+        throw Error('Revisa la actividad, el estado y los puntos de la penalización.');
+      seen.add(key);
+    }
+  }
   for(const record of activity.records){
     if(!record||!doc.students.some(s=>s.id===record.studentId&&s.groupId===activity.groupId)||ids.has(record.studentId)||!allowed.has(record.status))
       throw Error('Registro de seguimiento inválido o duplicado.');
@@ -587,20 +598,21 @@ export function assertTrackingActivities(doc){
   return true;
 }
 
-export function addTrackingActivity(doc,{name,groupId,periodId,kind='delivery',date='',visibleToStudent=false}){
-  const activity={id:uid(),name:typeof name==='string'?name.trim():name,groupId,periodId,kind,date,visibleToStudent,records:[]};
+export function addTrackingActivity(doc,{name,groupId,periodId,kind='delivery',date='',visibleToStudent=false,penalties=[]}){
+  const activity={id:uid(),name:typeof name==='string'?name.trim():name,groupId,periodId,kind,date,visibleToStudent,...(penalties.length?{penalties}:{}),records:[]};
   validateTrackingDefinition(doc,activity);
   (doc.trackingActivities??=[]).push(activity);
   doc.updatedAt=now();
   return activity;
 }
 
-export function updateTrackingActivity(doc,id,{name,kind,date,visibleToStudent}){
+export function updateTrackingActivity(doc,id,{name,kind,date,visibleToStudent,penalties}){
   const activity=getTrackingActivity(doc,id);
   const next={...activity,name:name===undefined?activity.name:typeof name==='string'?name.trim():name,
     kind:kind===undefined?activity.kind:kind,date:date===undefined?activity.date:date,
     visibleToStudent:visibleToStudent===undefined?activity.visibleToStudent:visibleToStudent};
   if(next.kind!==activity.kind&&activity.records.length)throw Error('No se puede cambiar el tipo de seguimiento con estados registrados. Crea otra actividad.');
+  if(penalties!==undefined)next.penalties=penalties;
   validateTrackingDefinition(doc,next);
   if(JSON.stringify(next)===JSON.stringify(activity))return activity;
   Object.assign(activity,next);doc.updatedAt=now();return activity;
@@ -1163,6 +1175,7 @@ export function removeAssessment(doc,id){
   if(itacaUsesAssessment(doc,id))throw new Error('La actividad es requisito de una condición de Ítaca. Desactiva primero la condición en la cabecera de Nota Ítaca.');
   if(doc.assessments.some(x=>x.recoveryOf===id))throw new Error('Elimina primero la recuperación vinculada.');
   if(!doc.assessments.some(x=>x.id===id))throw new Error('Actividad inexistente.');
+  for(const t of doc.trackingActivities??[])if(t.penalties)t.penalties=t.penalties.filter(r=>r.assessmentId!==id);
   doc.assessments=doc.assessments.filter(x=>x.id!==id);
   doc.grades=doc.grades.filter(x=>x.assessmentId!==id);
   if(doc.gradeObservations)doc.gradeObservations=doc.gradeObservations.filter(x=>x.assessmentId!==id);

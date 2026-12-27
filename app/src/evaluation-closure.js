@@ -18,6 +18,8 @@ export function evaluationSignature(doc,g,p){
  return JSON.stringify(clean({
   group:{subject:group.subject,level:group.level,course:group.course,rounding:itacaGroupRule(doc,g),attitude:itacaAttitudeCondition(doc,g,p),orthographyRefundable:group.orthographyRefundable},
   students:students.map(s=>({id:s.id,rounding:itacaStudentRule(doc,s.id,p)})),
+  penalties:byId((doc.trackingActivities??[]).filter(t=>t.groupId===g&&t.periodId===p&&t.penalties?.length))
+    .map(({id,records,penalties})=>({id,records,penalties})),
   assessments,grades:byId(doc.grades.filter(x=>aids.has(x.assessmentId))),
   rubrics:byId(doc.rubrics.filter(x=>rubrics.has(x.id))),
   categories:cats.map(c=>({id:c.id,name:c.name,weight:c.weight,rule:c.rule,bestCount:c.bestCount})),

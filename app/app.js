@@ -3,8 +3,8 @@ import {TRACKING_KINDS,trackingOptions,trackingDefinitions,trackingStatus,studen
 import {studentRubricDisclosure} from './src/student-rubrics.js';
 import {rolloverAcademicYear,ACADEMIC_ROLLOVER_OPTIONS,academicCourseNames,academicSubjectAccent,setAcademicSubjectAccent} from './src/model.js';
 import {renderExtracurricular,bindExtracurricular} from './src/extracurricular-ui.js';
-import {initialNotebook,emptyNotebook,assertModel,migrateNotebook,effectiveCategories,setPeriodCategory,setPeriodCategoryEnabled,addPeriodCategory,resetPeriodCategories,copyPeriodCategories,updateAssessment,moveAssessment,removeAssessment,addGroup,addPeriod,addStudent,addAssessment,addCategory,removeCategoryFromGroup,availableCategories,copyPeriodAssessments,setGrade,setNotSubmitted,setPendingJustified,individualCategoryRule,setIndividualCategoryRule,addCompetency,setCompetencyLink,COURSE_SUBJECTS,SUBJECT_COLORS,subjectKey,validSubject,catalogForNotebook,addNotebookSubject,removeNotebookSubject,defaultSubjectAccent,setSubjectAccent,classifyGroup,createRubric,planRubricUpdate,updateRubric,duplicateRubric,setRubricGrade,setFinalConfig,setFinalOverride,renameStudent,updateStudentIdentity,sortStudents,STUDENT_SORT_MODES,STUDENT_ACTIVITY_SORT_MODES,sortStudentPeriodActivities,moveStudent,removeStudent,updateGroupInfo,setGroupWeeklyHours,setStudentOriginGroups,originGroupOptions,assignStudentOriginGroup,levelForSubject,renamePeriod,movePeriod,removePeriod,recordedScore,parseScore,setOrthographyGrade,setOrthographyDefaults,groupOrthographyRefundable,setGroupOrthographyRefundable,ORTHOGRAPHY_DEFAULTS,ITACA_ROUNDING,itacaGroupRule,itacaStudentRule,setItacaGroupRule,setItacaStudentRule,setItacaAttitudeCondition,itacaAttitudeCondition,setCategoryColumnColor,categoryColumnColor,getGradeObservation,setGradeObservation} from './src/model.js';
-import {categoryGrade,categoryEvidence,overallGrade,competencyGrade,competencyArithmeticMean,gradeToFour,competencyAcquisitionLevel,competencyAcquisitionLabel,COMPETENCY_ACQUISITION_LABELS,formatGrade,gradeTone,calculationBreakdown,finalEvidence,finalGrade,normalizedScore,periodCalculationWarnings,effectiveAssessmentScore,orthographyPenalty,greekEtymologyBonusApplied,itacaGrade,itacaAttitudeBlock} from './src/calculations.js';
+import {initialNotebook,emptyNotebook,assertModel,migrateNotebook,effectiveCategories,setPeriodCategory,setPeriodCategoryEnabled,addPeriodCategory,resetPeriodCategories,copyPeriodCategories,updateAssessment,moveAssessment,removeAssessment,addGroup,addPeriod,addStudent,addAssessment,addCategory,removeCategoryFromGroup,availableCategories,copyPeriodAssessments,setGrade,setNotSubmitted,setPendingJustified,individualCategoryRule,setIndividualCategoryRule,addCompetency,setCompetencyLink,COURSE_SUBJECTS,SUBJECT_COLORS,subjectKey,validSubject,catalogForNotebook,addNotebookSubject,removeNotebookSubject,defaultSubjectAccent,setSubjectAccent,classifyGroup,createRubric,planRubricUpdate,updateRubric,duplicateRubric,setRubricGrade,setFinalConfig,setFinalOverride,renameStudent,updateStudentIdentity,sortStudents,STUDENT_SORT_MODES,STUDENT_ACTIVITY_SORT_MODES,sortStudentPeriodActivities,moveStudent,removeStudent,updateGroupInfo,setGroupWeeklyHours,setStudentOriginGroups,originGroupOptions,assignStudentOriginGroup,levelForSubject,renamePeriod,movePeriod,removePeriod,parseScore,setOrthographyGrade,setOrthographyDefaults,groupOrthographyRefundable,setGroupOrthographyRefundable,ORTHOGRAPHY_DEFAULTS,ITACA_ROUNDING,itacaGroupRule,itacaStudentRule,setItacaGroupRule,setItacaStudentRule,setItacaAttitudeCondition,itacaAttitudeCondition,setCategoryColumnColor,categoryColumnColor,getGradeObservation,setGradeObservation} from './src/model.js';
+import {scoreBeforeTracking,categoryGrade,categoryEvidence,overallGrade,competencyGrade,competencyArithmeticMean,gradeToFour,competencyAcquisitionLevel,competencyAcquisitionLabel,COMPETENCY_ACQUISITION_LABELS,formatGrade,gradeTone,calculationBreakdown,finalEvidence,finalGrade,periodCalculationWarnings,effectiveAssessmentScore,orthographyPenalty,greekEtymologyBonusApplied,itacaGrade,itacaAttitudeBlock} from './src/calculations.js';
 import {studentsFromCsv} from './src/csv.js';
 import {parseRubricText} from './src/rubric-import.js';
 import {parseRubricFile} from './src/rubric-xlsx.js';
@@ -860,11 +860,7 @@ const CLASSICAL_SKIN_TITLES={marmorea:'SCHOLA MARMOREA',tabularium:'TABULARIUM',
 function applyTheme(){
   document.documentElement.dataset.redesign='yes';
   document.documentElement.dataset.redesignSubject=STATE.subject||'';
-  if(!document.documentElement.dataset.redesignDensity){
-    let saved='compact';
-    try{const value=localStorage.getItem('appnotas-notebook-density');if(['compact','normal','wide'].includes(value))saved=value;}catch{}
-    document.documentElement.dataset.redesignDensity=saved;
-  }
+  document.documentElement.dataset.redesignDensity='compact';
   document.documentElement.dataset.theme=STATE.theme;
   document.documentElement.dataset.courseSkin=classicalSkinFor(STATE.level,STATE.subject);
   // El carácter visual griego se distingue también en cabecera, bordes y tablas.
@@ -1865,19 +1861,19 @@ function renderTrackingPanel(doc,groupId,periodId,students){
     const late=a.kind==='delivery'?students.filter(s=>trackingStatus(a,s.id)==='late').length:0;
     const pending=students.filter(s=>!trackingStatus(a,s.id)).length;
     const label=TRACKING_KINDS[a.kind].yes;
-    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(a.date.split('-').reverse().join('/')):''}</small><small>${yes+late}/${students.length}${a.kind==='delivery'?' entregas · '+late+' tardías':''} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
+    return `<th scope="col"><div class="tracking-title">${esc(a.name)} <button class="btn small tracking-edit" type="button" data-edit-tracking="${esc(a.id)}" aria-label="Editar ${esc(a.name)}">⋯</button></div><small>${esc(TRACKING_KINDS[a.kind].label)}${a.date?' · '+esc(a.date.split('-').reverse().join('/')):''}</small><small>${a.penalties?.length?a.penalties.length+" penalizaciones · ":""}${yes+late}/${students.length}${a.kind==='delivery'?' entregas · '+late+' tardías':''} · ${pending} sin registrar</small><button type="button" class="btn small tracking-bulk" data-bulk-tracking="${esc(a.id)}" ${pending?'':'disabled'} title="Solo alumnos sin estado registrado">Pendientes → ${esc(label)}</button></th>`;
   }).join('');
   const rows=students.map(s=>`<tr><th scope="row" class="tracking-student">${esc(s.name)}</th>${activities.map(a=>{
     const value=trackingStatus(a,s.id);
     return `<td><select class="tracking-select" data-tracking-select="${esc(a.id)}" data-tracking-student="${esc(s.id)}" data-tracking-status="${esc(value)}" aria-label="${esc(a.name+' · '+s.name)}">${trackingOptions(a.kind).map(([key,label])=>opt(key,label,value)).join('')}</select></td>`;
   }).join('')}</tr>`).join('');
-  return `<section class="panel tracking-panel" aria-label="Actividades no evaluables"><div class="panel-header"><div><strong>Seguimiento · No evaluable</strong><p>No computa en las calificaciones.</p></div><span class="hint">${activities.length} actividades</span></div><div class="tracking-scroller"><table class="tracking-table"><thead><tr><th scope="col" class="tracking-student">Alumno</th>${headers}</tr></thead><tbody>${rows||`<tr><td colspan="${activities.length+1}">Aún no hay alumnos en este grupo.</td></tr>`}</tbody></table></div></section>`;
+  return `<section class="panel tracking-panel" aria-label="Seguimiento de actividades"><div class="panel-header"><div><strong>Seguimiento</strong><p>Solo se descuentan puntos si configuras penalizaciones.</p></div><span class="hint">${activities.length} actividades</span></div><div class="tracking-scroller"><table class="tracking-table"><thead><tr><th scope="col" class="tracking-student">Alumno</th>${headers}</tr></thead><tbody>${rows||`<tr><td colspan="${activities.length+1}">Aún no hay alumnos en este grupo.</td></tr>`}</tbody></table></div></section>`;
 }
 
 function renderStudentTracking(doc,groupId,periodId,studentId,presenting){
   const activities=studentTracking(doc,groupId,periodId,studentId,presenting);
   if(!activities.length)return '';
-  return `<section class="panel panel-pad student-tracking" data-student-section="tracking"><h3>Seguimiento · No evaluable</h3><div class="student-summary-list">${activities.map(a=>`<div class="student-summary-row tracking-summary-row"><span>${esc(a.name)}${a.date?`<small> · ${esc(a.date.split('-').reverse().join('/'))}</small>`:''}${!presenting&&!a.visibleToStudent?'<small> · Privada</small>':''}</span><span class="tracking-chip" data-tracking-status="${esc(a.status)}">${esc(a.label)}</span></div>`).join('')}</div></section>`;
+  return `<section class="panel panel-pad student-tracking" data-student-section="tracking"><h3>Seguimiento</h3><div class="student-summary-list">${activities.map(a=>`<div class="student-summary-row tracking-summary-row"><span>${esc(a.name)}${a.date?`<small> · ${esc(a.date.split('-').reverse().join('/'))}</small>`:''}${!presenting&&!a.visibleToStudent?'<small> · Privada</small>':''}</span><span class="tracking-chip" data-tracking-status="${esc(a.status)}">${esc(a.label)}</span></div>`).join('')}</div></section>`;
 }
 
 function openTrackingEditor(id=null){
@@ -1891,10 +1887,34 @@ function openTrackingEditor(id=null){
     {id:'date',label:'Fecha (opcional)',type:'date',value:a?.date??'',required:false},
     {id:'visible',label:'Mostrar en la sesión individual del alumno',type:'select',value:a?.visibleToStudent?'yes':'no',options:[{value:'no',label:'No · Solo docente'},{value:'yes',label:'Sí · Mostrar al alumno'}]}
   ];
-  fieldsModal(a?'Editar seguimiento':'Nueva actividad no evaluable',fields,async v=>{
+  fieldsModal(a?'Editar seguimiento':'Nueva actividad de seguimiento',fields,async v=>{
     const data={name:v.name,kind:v.kind??a?.kind??'delivery',date:v.date,visibleToStudent:v.visible==='yes'};
+    data.penalties=[];
+    targets.forEach((target,i)=>{
+      for(const [status] of trackingOptions(data.kind).slice(1)){
+        const points=Number(v['points-'+i+'-'+status]);
+        if(points)data.penalties.push({assessmentId:target.id,status,points});
+      }
+    });
     await commit(d=>a?updateTrackingActivity(d,id,data):addTrackingActivity(d,{...data,groupId,periodId}),a?'Editar actividad de seguimiento':'Crear actividad de seguimiento');
-  },'Los estados no afectan a notas, medias ni competencias.');
+  },'Las penalizaciones son opcionales. El alumno verá los puntos descontados incluso si el seguimiento es privado.');
+  const targets=allAssessments();
+  const panel=document.createElement('section');
+  panel.className='penalty-editor';
+  $('.modal-fields',dialog).after(panel);
+  const kind=$('select[name=kind]',dialog);
+  function showRules(){
+    const options=trackingOptions(kind?.value??a.kind).slice(1);
+    panel.innerHTML=`<strong>Penalizaciones por actividad</strong>
+      <p class="hint">${targets.length?'Abre una o varias actividades e indica los puntos que se restan de la nota calculada. Deja en blanco para no descontar. La nota mínima es 0.':'Crea primero una actividad calificable en esta evaluación.'}</p>
+      ${targets.map((target,i)=>{
+        const rules=(a?.penalties??[]).filter(r=>r.assessmentId===target.id);
+        return `<details ${rules.length?'open':''}><summary>${esc(target.name)}</summary>
+          ${options.map(([status,label])=>`<label>${esc(label)}<input class="text-field" type="number" inputmode="decimal" min="0" max="10" step="0.01" placeholder="0" name="points-${i}-${status}" value="${rules.find(r=>r.status===status)?.points??''}"></label>`).join('')}</details>`;
+      }).join('')}`;
+  }
+  showRules();
+  kind?.addEventListener('change',showRules);
   if(!a)return;
   const remove=document.createElement('button');
   remove.type='button';remove.className='btn small warn';remove.textContent='Eliminar actividad';
@@ -1973,13 +1993,24 @@ function renderNotebook(){
     if(!gradesByStudent.has(grade.studentId))gradesByStudent.set(grade.studentId,new Map());
     gradesByStudent.get(grade.studentId).set(grade.assessmentId,grade);
   }
+  const categoriesForWeights=effectiveCategories(STATE.doc,STATE.groupId,STATE.periodId);
+  function columnWeight(a,c){
+    if(!c)return 'Sin categoría';
+    if(a.recoveryOf)return 'Recuperación · sin peso propio';
+    const base=assessments.filter(x=>x.categoryId===c.id&&!x.recoveryOf);
+    if(!['mean','weighted_mean'].includes(c.rule))return c.weight+' % categoría · '+(RULE_LABELS[c.rule]||'variable');
+    const share=c.rule==='mean'?1/base.length:a.weight/base.reduce((n,x)=>n+x.weight,0);
+    return (share*c.weight).toLocaleString('es-ES',{maximumFractionDigits:2})+' % previsto';
+  }
   const headers=assessments.map(a=>{
-    const c=STATE.doc.categories.find(c=>c.id===a.categoryId);
-    return `<th class="category-tinted" data-column-category="${esc(a.categoryId)}" data-column-details="${a.recoveryOf?'Recuperación · ':''}${esc(c?.name||'')} · ${a.rubricId?'Rúbrica /10':'/'+esc(a.maxScore)+(a.convertToTen?' → /10':' · sin conversión')}${a.weight!==1?' · ×'+esc(a.weight):''}${a.orthography?.enabled?' · faltas recuperables':''}${a.greekEtymologyBonusEnabled?' · +1 etimología griega':''}"><span class="column-heading"><span class="assessment-column-title" title="${esc(a.name)}">${esc(a.name)}</span>${classStatButton('assessment',a.id,a.name)}<button type="button" class="assessment-menu" data-edit="${esc(a.id)}" aria-label="Configurar ${esc(a.name)}" title="Editar, ordenar o eliminar actividad">⋯</button></span></th>`;
+    const c=categoriesForWeights.find(c=>c.id===a.categoryId);
+    return `<th class="category-tinted" data-column-category="${esc(a.categoryId)}" data-column-details="${a.recoveryOf?'Recuperación · ':''}${esc(c?.name||'')} · ${a.rubricId?'Rúbrica /10':'/'+esc(a.maxScore)+(a.convertToTen?' → /10':' · sin conversión')}${a.weight!==1?' · ×'+esc(a.weight):''}${a.orthography?.enabled?' · faltas recuperables':''}${a.greekEtymologyBonusEnabled?' · +1 etimología griega':''}"><span class="column-heading"><span class="assessment-column-title" title="${esc(a.name)}">${esc(a.name)}</span>${classStatButton('assessment',a.id,a.name)}<button type="button" class="assessment-menu" data-edit="${esc(a.id)}" aria-label="Configurar ${esc(a.name)}" title="Editar, ordenar o eliminar actividad">⋯</button></span><small class="column-weight" title="Peso con todas las actividades calificadas y sin excepciones individuales">${esc(columnWeight(a,c))}</small></th>`;
   }).join('');
   const categoryCell=a=>` class="category-tinted" data-column-category="${esc(a.categoryId)}"`;
   const bodies=renderGradeTableBodies(students,s=>`<tr><td class="name-col"><div class="student-name-cell"><span class="student-name-label">${esc(s.name)}</span>${studentOriginSelector(s,originOptions)}<button class="view-student" type="button" title="Mostrar solo las notas de este alumno" data-view-student="${esc(s.id)}">Ver</button><button class="view-student" type="button" title="Editar, ordenar o quitar alumno" data-edit-student="${esc(s.id)}">⋯</button></div></td>${assessments.map(a=>{
     const g=gradesByStudent.get(s.id)?.get(a.id);
+    const deduction=g?scoreBeforeTracking(STATE.doc,a,g)-effectiveAssessmentScore(STATE.doc,a,g):0;
+    const adjustment=deduction>0?`<small class="penalty-label">−${gradeFmt(deduction)} → ${gradeFmt(effectiveAssessmentScore(STATE.doc,a,g))}</small>`:'';
     const npLabel=g?.notSubmitted?'Quitar «No presentado»':'Marcar «No presentado»';
     const ajButton=`<button type="button" class="aj-button ${g?.pendingJustified?'active':''}" data-aj-student="${esc(s.id)}" data-aj-assessment="${esc(a.id)}" aria-pressed="${!!g?.pendingJustified}" aria-label="${g?.pendingJustified?'Quitar':'Marcar'} ausencia justificada pendiente: ${esc(s.name)} · ${esc(a.name)}" title="${g?.pendingJustified?'Reactivar calificación anterior':'Pendiente por ausencia justificada (no computa)'}">AJ</button>`;
     const npButton=`<button type="button" class="np-button" data-np-student="${esc(s.id)}" data-np-assessment="${esc(a.id)}" aria-pressed="${!!g?.notSubmitted}" aria-label="${npLabel}: ${esc(s.name)} · ${esc(a.name)}" title="${npLabel}">NP</button>`;
@@ -1987,10 +2018,10 @@ function renderNotebook(){
     // calificación sigue abriendo su editor, sin cambiar el valor registrado.
     const npGradeMarker='<span class="np-grade-marker" aria-label="No presentado">NP</span>';
     if(a.rubricId){
-      const score=g?recordedScore(STATE.doc,a,g):null;
+      const score=g?effectiveAssessmentScore(STATE.doc,a,g):null;
       const main=`<button class="rubric-grade-button" type="button" data-rubric-grade="${esc(a.id)}" data-rubric-student="${esc(s.id)}"
         aria-label="Evaluar ${esc(s.name)} en ${esc(a.name)} con rúbrica">${g?.pendingJustified?'<span class="aj-badge">AJ · Pendiente</span>':g?.notSubmitted?npGradeMarker:g?gradeChip(score):'Evaluar'}</button>`;
-      return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton))}</td>`;
+      return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton))}${adjustment}</td>`;
     }
     if(a.orthography?.enabled){
       const value=g?effectiveAssessmentScore(STATE.doc,a,g):null;
@@ -2004,10 +2035,10 @@ function renderNotebook(){
       const main=`<button class="orthography-grade-button" type="button" data-orthography-grade="${esc(a.id)}" data-orthography-student="${esc(s.id)}"
         aria-label="Corregir ${esc(s.name)} en ${esc(a.name)}: nota, faltas y entrega">${g?.pendingJustified?'<span class="aj-badge">AJ · Pendiente</span>':g?.notSubmitted?npGradeMarker:g?gradeChip(value):'<strong>+ Nota</strong>'}</button>`;
       const info=g?.notSubmitted||g?.pendingJustified?'':note;
-      return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton),'',info)}</td>`;
+      return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton),'',info)}${adjustment}</td>`;
     }
     const isTenScale=a.maxScore===10||a.convertToTen;
-    const converted=g&&!g.notSubmitted&&!g.pendingJustified&&isTenScale?normalizedScore(g.score,a.maxScore,a.convertToTen):null;
+    const converted=g&&!g.notSubmitted&&!g.pendingJustified&&isTenScale?effectiveAssessmentScore(STATE.doc,a,g):null;
     const showConverted=g&&!g.notSubmitted&&!g.pendingJustified&&a.convertToTen&&a.maxScore!==10;
     const main=showConverted
       ?`<button type="button" class="converted-primary" data-focus-original="${esc(a.id)}:${esc(s.id)}" aria-label="Nota sobre diez: ${esc(gradeFmt(converted))}; editar nota original">${gradeChip(converted)}</button>`
@@ -2015,11 +2046,11 @@ function renderNotebook(){
     const secondary=showConverted
       ?`<small class="original-score">(<input class="note-input original-note-input" type="text" inputmode="decimal" spellcheck="false" maxlength="12" aria-label="Nota original de ${esc(s.name)} en ${esc(a.name)}, sobre ${esc(rawFmt(a.maxScore))}" data-student="${esc(s.id)}" data-assessment="${esc(a.id)}" value="${esc(rawFmt(g.score))}"/> /${esc(rawFmt(a.maxScore))})</small>`
       :'';
-    return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton),secondary)}</td>`;
+    return `<td${categoryCell(a)}>${gradeCellStack(main,gradeCellActions(s,a,g,npButton,ajButton),secondary)}${adjustment}</td>`;
   }).join('')}<td class="final-col">${gradeCellStack(`<button type="button" class="score-button" title="Ver desglose" data-explain="${esc(s.id)}">${gradeChip(overallGrade(STATE.doc,s.id,STATE.groupId,STATE.periodId))}</button>`)}</td><td class="itaca-col">${gradeCellStack(`<button type="button" class="itaca-edit" data-itaca-student="${esc(s.id)}" title="Nota Ítaca: ${esc(s.name)}. Configurar redondeo individual de esta evaluación" aria-label="Configurar Nota Ítaca de ${esc(s.name)}">${itacaChip(STATE.doc,s.id,STATE.groupId,STATE.periodId)}${itacaStudentRule(STATE.doc,s.id,STATE.periodId)!=='general'?'<span class="itaca-exception" title="Excepción individual">*</span>':''}</button>`)}</td></tr>`,assessments.length+3,'Aún no hay alumnos en este grupo.');
   const sum=effectiveCategories(STATE.doc,STATE.groupId,STATE.periodId).reduce((s,c)=>s+c.weight,0);
   const problems=students.flatMap(st=>periodCalculationWarnings(STATE.doc,st.id,STATE.groupId,STATE.periodId)).filter(v=>v.includes('sin conversión'));
-  return `<section class="panel notebook-panel"><div class="panel-header"><div class="notebook-heading"><strong>Calificaciones</strong></div><div class="notebook-primary-actions"><button class="btn primary" id="new-student">+ Alumno</button><button class="btn primary" id="new-assessment">+ Actividad</button><button type="button" class="btn" id="new-tracking" title="Crear actividad no evaluable">+ Seguimiento</button><details class="notebook-more-actions">
+  return `<section class="panel notebook-panel"><div class="panel-header"><div class="notebook-heading"><strong>Calificaciones</strong></div><div class="notebook-primary-actions"><button class="btn primary" id="new-student">+ Alumno</button><button class="btn primary" id="new-assessment">+ Actividad</button><button type="button" class="btn" id="new-tracking" title="Crear actividad de seguimiento">+ Seguimiento</button><details class="notebook-more-actions">
     <summary>Acciones de la tabla <span aria-hidden="true">⌄</span></summary>
     <div class="notebook-more-panel">
       <div class="action-group" role="group" aria-labelledby="notebook-students-label">
@@ -2033,7 +2064,7 @@ function renderNotebook(){
         <button type="button" class="btn" id="schedule-exam">Programar examen</button>
       </div>
     </div>
-  </details></div></div><div class="notebook-organize-tools" role="group" aria-label="Organización y visualización"><details class="notebook-student-options"><summary>Alumnado <span aria-hidden="true">⌄</span></summary><div class="notebook-grade-options-body"><div class="student-order-bar">${studentSortControls(false)}</div><div class="origin-manage-tools"><button type="button" class="btn small" id="manage-origin-groups" title="Asignar tutoría de procedencia a los alumnos de esta optativa">Gestionar procedencias</button></div></div></details><details class="notebook-grade-options"><summary>Ítaca <span aria-hidden="true">⌄</span></summary><div class="notebook-grade-options-body"><div class="itaca-global"><label for="itaca-general-rule">Redondeo general de Nota Ítaca</label><select id="itaca-general-rule" aria-label="Redondeo general de Nota Ítaca para el grupo">${ITACA_OPTIONS.map(([key,label])=>opt(key,label,itacaGroupRule(STATE.doc,STATE.groupId))).join('')}</select><small>La media original no cambia. Puedes ajustar cada alumno pulsando su Nota Ítaca.</small></div><button type="button" class="btn small" id="configure-itaca-attitude-toolbar">Condición de actitud para subir la nota</button></div></details><div class="notebook-zoom-tools" role="group" aria-label="Zoom del cuaderno"><label class="redesign-density">Densidad <select id="notebook-density"><option value="compact">Compacta</option><option value="normal">Normal</option><option value="wide">Amplia</option></select></label><span>Zoom</span><button class="btn small" type="button" id="notebook-zoom-out" aria-label="Reducir zoom de la tabla" ${STATE.notebookZoom<=NOTEBOOK_ZOOM_MIN?'disabled':''}>−</button><output id="notebook-zoom-value" aria-live="polite">${STATE.notebookZoom} %</output><button class="btn small" type="button" id="notebook-zoom-in" aria-label="Aumentar zoom de la tabla" ${STATE.notebookZoom>=NOTEBOOK_ZOOM_MAX?'disabled':''}>+</button></div></div><div class="table-scroller"><table class="grade-table"><thead><tr><th class="name-col" scope="col"><div class="student-name-heading"><span>Alumno</span>${studentGroupSwitch()}</div></th>${headers}<th class="final-col"><span class="class-stat-heading"><span class="assessment-column-title">Nota final</span>${classStatButton('period',STATE.periodId,'nota final de la evaluación')}</span></th><th class="itaca-col"><button type="button" id="configure-itaca-attitude" class="itaca-column-config" title="Configurar el requisito de Actitud para subir la Nota Ítaca · /10 · ${itacaAttitudeCondition(STATE.doc,STATE.groupId,STATE.periodId)?'Condición activa':'Sin condición activa'}" aria-label="Configurar condición de Actitud para subir la Nota Ítaca. ${itacaAttitudeCondition(STATE.doc,STATE.groupId,STATE.periodId)?'Condición activa':'Sin condición activa'}"><span class="assessment-column-title">Nota Ítaca</span><span class="itaca-header-gear" aria-hidden="true">⚙</span></button></th></tr></thead>${bodies}</table></div><div class="table-foot"><span>${students.length} alumnos · ${assessments.length} actividades · ${esc(currentPeriod()?.name)}</span><span>${Math.abs(sum-100)>1e-8?'⚠ Porcentajes de este periodo: '+sum+' %. Corrige la suma para calcular la nota.':'Porcentajes: 100 %. Las categorías sin evaluar redistribuyen el peso.'}${problems.length?`<span class="warning-calculation">⚠ Hay calificaciones sin conversión que superan 10: su cálculo queda bloqueado.</span>`:''}</span></div></section>${renderTrackingPanel(STATE.doc,STATE.groupId,STATE.periodId,students)}<details class="legend notebook-legend"><summary>ⓘ Ayuda: notas, acciones y colores</summary><span class="note">Introduce notas directamente. Pulsa «⋯» en una celda para NP, AJ y observaciones; «⋯» en una columna para configurarla.</span><span class="note">● NP significa «No presentado» y computa como 0; AJ indica ausencia justificada pendiente y no computa. Una casilla vacía tampoco computa.</span><span class="note">● Las recuperaciones sustituyen o mejoran su examen de origen; nunca cuentan dos veces.</span><span class="note">● Los resultados se redondean solo para mostrarlos.</span><span class="note">● Colores: 0–3,49 granate; 3,50–4,99 rojo; 5–5,99 amarillo; 6–6,99 verde; 7–9,99 azul gradual; 10 morado.</span></details>`;
+  </details></div></div><div class="notebook-organize-tools" role="group" aria-label="Organización y visualización"><details class="notebook-student-options"><summary>Alumnado <span aria-hidden="true">⌄</span></summary><div class="notebook-grade-options-body"><div class="student-order-bar">${studentSortControls(false)}</div><div class="origin-manage-tools"><button type="button" class="btn small" id="manage-origin-groups" title="Asignar tutoría de procedencia a los alumnos de esta optativa">Gestionar procedencias</button></div></div></details><details class="notebook-grade-options"><summary>Ítaca <span aria-hidden="true">⌄</span></summary><div class="notebook-grade-options-body"><div class="itaca-global"><label for="itaca-general-rule">Redondeo general de Nota Ítaca</label><select id="itaca-general-rule" aria-label="Redondeo general de Nota Ítaca para el grupo">${ITACA_OPTIONS.map(([key,label])=>opt(key,label,itacaGroupRule(STATE.doc,STATE.groupId))).join('')}</select><small>La media original no cambia. Puedes ajustar cada alumno pulsando su Nota Ítaca.</small></div><button type="button" class="btn small" id="configure-itaca-attitude-toolbar">Condición de actitud para subir la nota</button></div></details><div class="notebook-zoom-tools" role="group" aria-label="Zoom del cuaderno"><span>Zoom</span><button class="btn small" type="button" id="notebook-zoom-out" aria-label="Reducir zoom de la tabla" ${STATE.notebookZoom<=NOTEBOOK_ZOOM_MIN?'disabled':''}>−</button><output id="notebook-zoom-value" aria-live="polite">${STATE.notebookZoom} %</output><button class="btn small" type="button" id="notebook-zoom-in" aria-label="Aumentar zoom de la tabla" ${STATE.notebookZoom>=NOTEBOOK_ZOOM_MAX?'disabled':''}>+</button></div></div><div class="table-scroller"><table class="grade-table"><thead><tr><th class="name-col" scope="col"><div class="student-name-heading"><span>Alumno</span>${studentGroupSwitch()}</div></th>${headers}<th class="final-col"><span class="class-stat-heading"><span class="assessment-column-title">Nota final</span>${classStatButton('period',STATE.periodId,'nota final de la evaluación')}</span></th><th class="itaca-col"><button type="button" id="configure-itaca-attitude" class="itaca-column-config" title="Configurar el requisito de Actitud para subir la Nota Ítaca · /10 · ${itacaAttitudeCondition(STATE.doc,STATE.groupId,STATE.periodId)?'Condición activa':'Sin condición activa'}" aria-label="Configurar condición de Actitud para subir la Nota Ítaca. ${itacaAttitudeCondition(STATE.doc,STATE.groupId,STATE.periodId)?'Condición activa':'Sin condición activa'}"><span class="assessment-column-title">Nota Ítaca</span><span class="itaca-header-gear" aria-hidden="true">⚙</span></button></th></tr></thead>${bodies}</table></div><div class="table-foot"><span>${students.length} alumnos · ${assessments.length} actividades · ${esc(currentPeriod()?.name)}</span><span>${Math.abs(sum-100)>1e-8?'⚠ Porcentajes de este periodo: '+sum+' %. Corrige la suma para calcular la nota.':'Porcentajes: 100 %. Las categorías sin evaluar redistribuyen el peso.'}${problems.length?`<span class="warning-calculation">⚠ Hay calificaciones sin conversión que superan 10: su cálculo queda bloqueado.</span>`:''}</span></div></section>${renderTrackingPanel(STATE.doc,STATE.groupId,STATE.periodId,students)}<details class="legend notebook-legend"><summary>ⓘ Ayuda: notas, acciones y colores</summary><span class="note">Introduce notas directamente. Pulsa «⋯» en una celda para NP, AJ y observaciones; «⋯» en una columna para configurarla.</span><span class="note">● NP significa «No presentado» y computa como 0; AJ indica ausencia justificada pendiente y no computa. Una casilla vacía tampoco computa.</span><span class="note">● Las recuperaciones sustituyen o mejoran su examen de origen; nunca cuentan dos veces.</span><span class="note">● Los resultados se redondean solo para mostrarlos.</span><span class="note">● Colores: 0–3,49 granate; 3,50–4,99 rojo; 5–5,99 amarillo; 6–6,99 verde; 7–9,99 azul gradual; 10 morado.</span></details>`;
 }
 const ITACA_OPTIONS=[['half','Redondear desde ,5'],['seven','Redondear desde ,7'],['none','Conservar parte entera (sin subir)']];
 const RULE_LABELS={mean:'Media aritmética',weighted_mean:'Media ponderada por actividad',highest:'Mejor nota',best_n:'Media de las N mejores',last:'Última evaluada',latest_if_highest:'Última si iguala o supera la mejor; si no, media'};
@@ -2559,6 +2590,12 @@ function studentCategoryEvidence(entry,{useLabel=''}={},periodId=STATE.studentPe
   </section>`;
 }
 
+function penaltyLabel(doc,a,g){
+  if(!a||!g||g.pendingJustified)return '';
+  const before=scoreBeforeTracking(doc,a,g),after=effectiveAssessmentScore(doc,a,g);
+  return before>after?`<small class="penalty-label">${esc(a.name)} · Penalización −${gradeFmt(before-after)} · ${gradeFmt(before)} → ${gradeFmt(after)}</small>`:'';
+}
+
 function studentCategoryDisclosure(doc,studentId,groupId,periodId,category,entry){
   const assessed=new Map((entry?.evidence??[]).map(e=>[e.assessmentId,e]));
   const grades=new Map(doc.grades.filter(g=>g.studentId===studentId).map(g=>[g.assessmentId,g]));
@@ -2573,7 +2610,7 @@ function studentCategoryDisclosure(doc,studentId,groupId,periodId,category,entry
     const used=e?(entry.used.includes(e)?'Incluida en la media':'Fuera de la media'):'No computa';
     const observation=getGradeObservation(doc,studentId,a.id);
     const description=[status,used,entry?.rule==='weighted_mean'&&e?'Peso relativo '+studentEvidenceNumber(e.weight):null].filter(Boolean).join(' · ');
-    return `<li class="student-element"><div class="student-element-label"><strong>${esc(a.name)}</strong><small>${esc(description)}</small>${recovery?`<small>Original: ${esc(original)} · ${esc(recovery.name)}: ${esc(recoveryNote)}</small>`:''}${observation?.visibleToStudent?`<p class="student-element-observation">${esc(observation.text)}</p>`:''}${studentRubricDisclosure(doc,studentId,a)}${recovery?studentRubricDisclosure(doc,studentId,recovery):''}</div><span class="student-element-score">${score}</span></li>`;
+    return `<li class="student-element"><div class="student-element-label"><strong>${esc(a.name)}</strong><small>${esc(description)}</small>${penaltyLabel(doc,a,g)}${penaltyLabel(doc,recovery,rg)}${recovery?`<small>Original: ${esc(original)} · ${esc(recovery.name)}: ${esc(recoveryNote)}</small>`:''}${observation?.visibleToStudent?`<p class="student-element-observation">${esc(observation.text)}</p>`:''}${studentRubricDisclosure(doc,studentId,a)}${recovery?studentRubricDisclosure(doc,studentId,recovery):''}</div><span class="student-element-score">${score}</span></li>`;
   }).join('');
   const rule=entry?.rule==='best_n'?'Media de las '+(category.bestCount??2)+' mejores notas':RULE_LABELS[entry?.rule]||'';
   return `<div class="student-category-elements">${rule?`<p class="student-elements-rule">${esc(rule)}</p>`:''}${entry?.issue?'<p class="warning-calculation">Revisa la escala de las notas.</p>':''}${lines?`<ul class="student-element-list">${lines}</ul>`:'<p class="hint">No hay actividades en esta categoría.</p>'}</div>`;
@@ -3495,8 +3532,6 @@ function bindNotebook(){
     menu.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.open){event.preventDefault();event.stopPropagation();closeMenu(menu,true);}});
   }
   $('.shell').addEventListener('click',event=>{for(const menu of menus)if(menu.open&&!menu.contains(event.target))closeMenu(menu);});
-  const density=root.querySelector('#notebook-density');
-  if(density){density.value=document.documentElement.dataset.redesignDensity||'compact';density.addEventListener('change',()=>{document.documentElement.dataset.redesignDensity=density.value;try{localStorage.setItem('appnotas-notebook-density',density.value);}catch{}bindGradeTableHeaders();});}
   const table=root.querySelector('.grade-table');
   if(table){
     let last=null;for(const th of table.querySelectorAll('thead th[data-column-category]')){const cat=th.dataset.columnCategory;if(cat!==last)th.classList.add('redesign-category-start');last=cat;}
@@ -3679,7 +3714,17 @@ function bindNotebookGradeFields(scope,view){
         if(field.value===field.defaultValue){
           restoreFocus(field.dataset.student,field.dataset.assessment,move,positionAtEnter);
           positionAtEnter=null;
-        }else field.blur();
+        }else{
+          // Mover el foco antes del guardado conserva la tabla durante la edición.
+          const column=[...field.closest('table').querySelectorAll('input[data-student][data-assessment]')]
+            .filter(input=>input.dataset.assessment===field.dataset.assessment);
+          const next=column[column.indexOf(field)+move],position=positionAtEnter;
+          if(next){
+            next.focus({preventScroll:true});
+            next.select();
+            restoreGradeScroll(position);
+          }else field.blur();
+        }
       }
     });
     field.addEventListener('change',async()=>{
@@ -3905,7 +3950,7 @@ function bindSettings(){
       const registration=await navigator.serviceWorker.getRegistration('./');
       if(!registration?.active)throw new Error('El servicio offline aún no está activo. Abre de nuevo la aplicación con conexión.');
       const expected=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./src/pwa-controls.js','./src/model.js','./src/cuaderno.js','./src/planner.js','./src/planner-ui.js','./src/evaluation-groups.js','./src/evaluation-ui.js','./src/evaluation-workspace.js','./src/notebook-evaluation-notice.js','./src/evaluation-closure.js','./src/evaluation-period-board.js','./src/evaluation-session-presentation.js','./src/student-link-ui.js','./src/extracurricular.js','./src/extracurricular-export.js','./src/extracurricular-ui.js','./src/timetable-export.js','./src/patio-rotation.js','./src/attitude-template.js','./src/rubric-xlsx.js','./vendor/jszip.min.js','./src/calculations.js','./src/statistics.js','./src/csv.js','./src/rubric-import.js','./src/rubric-ui.js','./src/student-rubrics.js','./src/classroom.js','./src/seat-allocation.js','./src/history.js','./src/dropbox-conflict.js','./src/dropbox-config.js','./src/dropbox-onboarding.js','./src/dropbox-session.js','./src/period-preferences.js','./src/dropbox-controller.js','./src/dropbox-local.js','./src/dropbox-sync.js','./src/dropbox-oauth.js','./src/vault.js','./src/storage.js','./src/diagnostics.js','./src/curriculum-data.js','./src/official-competencies.js','./data/curriculos/gr1y2-nuevo.pdf','./data/curriculos/lat1y2-nuevo.pdf','./data/curriculos/lat4.pdf','./data/curriculos/lat2-2022.pdf','./src/glass/engine.js','./src/glass/dom-snapshot.js','./src/glass/runtime.js','./src/glass/surface.js','./src/glass/styles.css','./src/glass/LICENSE.txt','./src/glass/upstream.json','./src/glass/adapter.js','./src/glass/appnotas.css','./src/glass/provenance.json'];
-      const cache=await caches.open('cuaderno-docente-static-v264-dev');
+      const cache=await caches.open('cuaderno-docente-static-v265-dev');
       const missing=[];
       for(const path of expected)if(!await cache.match(path))missing.push(path);
       el.textContent=missing.length?`Faltan ${missing.length} recursos en caché. Conéctate, recarga y repite la prueba.`:`Los ${expected.length} recursos estáticos están en caché. Falta comprobar el funcionamiento real sin conexión.`;

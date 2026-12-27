@@ -17,7 +17,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  try{
  const context=await browser.newContext(opts),page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await page.locator('#password').fill(pw);await page.locator('#confirm-password').fill(pw);await page.locator('[data-create-mode="demo"]').click();
- await page.locator('.grade-table #configure-itaca-attitude').waitFor();await page.locator('#notebook-density').waitFor();
+ await page.locator('.grade-table #configure-itaca-attitude').waitFor();await page.locator('.grade-table').waitFor();
  // Contextual menu uses the selected group and period, without changing notes.
  const periodButton=page.locator('[data-period-choice][aria-pressed="true"]');
  const menu=page.locator('#period-context-menu');
@@ -57,8 +57,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
   if(await page.locator('.header-tools').getAttribute('open')!==null)await page.locator('#close-header-tools').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   let prior=0;const heights={};
-  for(const density of ['compact','normal','wide']){
-   await page.locator('#notebook-density').selectOption(density);
+  for(const density of ['compact']){
    const metrics=await page.evaluate(()=>{const table=document.querySelector('.grade-table');const row=table.querySelector('tbody tr:not(.student-origin-divider)');const cols=[...table.querySelectorAll('thead th.category-tinted,thead th.final-col,thead th.itaca-col')];const centers=[...row.querySelectorAll('.grade-cell-face')].map(face=>{const r=(face.querySelector('.grade-chip,.np-grade-marker,.grade-empty,.aj-badge,.note-input')||face.firstElementChild).getBoundingClientRect(),td=face.closest('td').getBoundingClientRect();return {dx:Math.abs(r.x+r.width/2-td.x-td.width/2),dy:Math.abs(r.y+r.height/2-td.y-td.height/2),y:r.y+r.height/2};});return {widths:cols.map(c=>c.getBoundingClientRect().width),height:row.getBoundingClientRect().height,scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,centers,colors:[...row.querySelectorAll('.grade-chip')].map(c=>[getComputedStyle(c).color,getComputedStyle(c).backgroundColor])};});
    assert(metrics.centers.every(c=>c.dx<2&&c.dy<2&&Math.abs(c.y-metrics.centers[0].y)<2),name+' '+theme+' '+density+' '+JSON.stringify(metrics.centers));
    assert(metrics.widths.length===6,JSON.stringify(metrics));assert(metrics.widths.every(w=>Math.abs(w-165)<2),name+' '+theme+' '+JSON.stringify(metrics.widths));assert(metrics.height>prior||prior===0,name+' density must change row height '+JSON.stringify(metrics));prior=metrics.height;heights[density]=metrics.height;assert(metrics.scroll<=metrics.client+3,name+' overflow');assert.deepEqual(await page.locator(gradeSelector).allTextContents(),values);
@@ -105,12 +104,11 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
   assert(alignment.before.every(r=>Math.abs(r.w-first.w)<2&&Math.abs(r.h-first.h)<2),JSON.stringify(alignment));
   await page.screenshot({path:out+'/'+name+'-'+theme+'.png'});
  }
- await page.locator('#notebook-density').selectOption('compact');
  await page.locator('#notebook-zoom-in').click();await page.locator('#notebook-zoom-out').click();
  await page.locator('.grade-table tbody [data-view-student]').first().click();
  await assertStudentLayout(page,name+' ficha de alumno');
  await page.screenshot({path:out+'/'+name+'-student.png'});
- await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();await page.locator('#notebook-density').waitFor();assert.equal(await page.locator('#notebook-density').inputValue(),'compact');assert.deepEqual(await page.locator(gradeSelector).allTextContents(),values);const nextPeriod=await page.locator('[data-period-choice]').nth(1).getAttribute('data-period-choice');
+ await page.reload();await page.locator('#password').fill(pw);await page.getByRole('button',{name:'Desbloquear',exact:true}).click();await page.locator('.grade-table').waitFor();assert.equal(await page.locator('html').getAttribute('data-redesign-density'),'compact');assert.deepEqual(await page.locator(gradeSelector).allTextContents(),values);const nextPeriod=await page.locator('[data-period-choice]').nth(1).getAttribute('data-period-choice');
  await page.locator('[data-period-choice]').nth(1).click();
  await page.waitForFunction(id=>document.querySelector('[data-period-choice][aria-pressed="true"]')?.dataset.periodChoice===id,nextPeriod);
  await page.locator('[data-academic-quick="final"]').click();
@@ -220,8 +218,7 @@ for(const [name,engine,opts] of [['desktop-chromium',chromium,{viewport:{width:1
  const info=detailPage.locator('.grade-info-trigger');await info.waitFor();assert.equal(await info.count(),1);
  assert.match(await info.getAttribute('data-grade-info'),/Original: 9,1\/10.*−0,30.*3 faltas.*Etimología \+0,4 \(no computa\)/);
  const tooltip=detailPage.locator('#grade-info-popover');
- for(const density of ['compact','normal','wide']){
-  await detailPage.locator('#notebook-density').selectOption(density);
+ for(const density of ['compact']){
   const geometry=await info.evaluate(button=>{
    const td=button.closest('td'),row=td.closest('tr'),r=button.getBoundingClientRect(),menu=td.querySelector('.grade-cell-actions-trigger').getBoundingClientRect();
    return {overlap:r.left<menu.right-1,centers:[...row.querySelectorAll('.grade-cell-face')].map(f=>{const x=f.getBoundingClientRect(),t=f.closest('td').getBoundingClientRect();return Math.abs(x.y+x.height/2-t.y-t.height/2);})};
