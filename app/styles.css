@@ -5095,9 +5095,12 @@ html[data-theme="oled"] .student-evaluation-tile{background:#000}
  html[data-appnotas-style="glass"] #modal[open]{
    background-color:color-mix(in srgb,var(--surface,#fff) 82%,transparent)!important;
    background-image:radial-gradient(ellipse at 12% 0%,var(--an-glass-highlight),transparent 52%),linear-gradient(125deg,var(--an-glass-sheen),transparent 55%,color-mix(in srgb,var(--accent,#528acc) 14%,transparent))!important;
+   box-shadow:inset 1px 1px 1px var(--an-glass-highlight),inset -1px -1px 1px var(--an-glass-rim),0 8px 26px var(--an-glass-depth)!important;
+ }
+ /* El filtro crea un bloque de referencia para los menús fijos. Solo aplicarlo al menú. */
+ html[data-appnotas-style="glass"] :is(.header-tools-panel,.group-actions-panel,.notebook-more-panel,#modal[open]){
    backdrop-filter:saturate(165%) blur(20px);
    -webkit-backdrop-filter:saturate(165%) blur(20px);
-   box-shadow:inset 1px 1px 1px var(--an-glass-highlight),inset -1px -1px 1px var(--an-glass-rim),0 8px 26px var(--an-glass-depth)!important;
  }
  html[data-appnotas-style="glass"] .shell:not(.student-focus) :is(.btn,.tab,.term-button,.group-choice):not(table *){
    border-radius:999px;
